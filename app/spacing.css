@@ -1,64 +1,126 @@
-/* WorkGraph spacing & radius — 4px increment scale */
+/* WorkGraph spacing & radius — professional 4px base scale with optical adjustments */
 
 :root {
   --wg-radius-sm: 6px;
   --wg-radius-md: 8px;
   --wg-radius-lg: 10px;
-  --wg-radius-xl: 14px;
-  --wg-pad-button-x: 0.875rem;
-  --wg-pad-button-y: 0.5rem;
-  --wg-pad-card: 1rem;
+  --wg-radius-xl: 12px;
+  --wg-radius-2xl: 16px;
+  --wg-radius-3xl: 20px;
+  --wg-radius-full: 9999px;
+  --wg-pad-button-x: 1rem;
+  --wg-pad-button-y: 0.5625rem;
+  --wg-pad-card: 1.25rem;
+  --wg-pad-card-sm: 0.875rem;
+  --wg-pad-section: 1.5rem;
+  --wg-space-1: 0.25rem;   /* 4px */
+  --wg-space-2: 0.5rem;    /* 8px */
+  --wg-space-3: 0.75rem;   /* 12px */
+  --wg-space-4: 1rem;      /* 16px */
+  --wg-space-5: 1.25rem;   /* 20px */
+  --wg-space-6: 1.5rem;    /* 24px */
+  --wg-space-8: 2rem;      /* 32px */
+  --wg-space-10: 2.5rem;   /* 40px */
+  --wg-space-12: 3rem;     /* 48px */
+  --wg-space-16: 4rem;     /* 64px */
+  --wg-space-20: 5rem;     /* 80px */
+  --wg-space-24: 6rem;     /* 96px */
+  --wg-duration: 180ms;
+  --wg-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --wg-ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --wg-ease-in: cubic-bezier(0.4, 0, 1, 1);
 }
 
 @layer components {
   .wg-page {
     display: flex;
     flex-direction: column;
-    gap: 2rem;
+    gap: var(--wg-space-10);
   }
 
   .wg-page-lg {
     display: flex;
     flex-direction: column;
-    gap: 3rem;
+    gap: var(--wg-space-12);
   }
 
   .wg-section {
-    margin-bottom: 2rem;
+    margin-bottom: var(--wg-space-10);
   }
 
   .wg-section-lg {
-    margin-bottom: 3rem;
+    margin-bottom: var(--wg-space-12);
   }
 
   .wg-section-stack {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: var(--wg-space-4);
   }
 
   .wg-section-stack-lg {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: var(--wg-space-6);
   }
 
   .wg-grid {
     display: grid;
-    gap: 1rem;
+    gap: var(--wg-space-5);
   }
 
   .wg-flex-gap {
     display: flex;
-    gap: 1rem;
+    gap: var(--wg-space-4);
   }
 
   .wg-flex-gap-lg {
     display: flex;
-    gap: 1.5rem;
+    gap: var(--wg-space-6);
   }
 
   .wg-card-pad {
     padding: var(--wg-pad-card);
+  }
+
+  .wg-card-pad-sm {
+    padding: var(--wg-pad-card-sm);
+  }
+
+  .wg-container {
+    width: 100%;
+    max-width: 1280px;
+    margin-inline: auto;
+    padding-inline: var(--wg-space-6);
+  }
+
+  .wg-container-narrow {
+    max-width: 800px;
+  }
+
+  .wg-container-wide {
+    max-width: 1440px;
+  }
+}
+
+@layer utilities {
+  .space-y-wg > * + * {
+    margin-top: var(--wg-space-4);
+  }
+
+  .space-y-wg-lg > * + * {
+    margin-top: var(--wg-space-6);
+  }
+
+  .gap-wg {
+    gap: var(--wg-space-4);
+  }
+
+  .gap-wg-lg {
+    gap: var(--wg-space-6);
+  }
+
+  .gap-wg-xl {
+    gap: var(--wg-space-8);
   }
 }

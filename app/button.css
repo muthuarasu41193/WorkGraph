@@ -1,21 +1,26 @@
-/* WorkGraph premium button styles */
+/* WorkGraph premium button styles — refined, professional, accessible */
 
 @layer components {
   .wg-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--wg-space-2);
     border-radius: var(--wg-radius-md);
     font-weight: 500;
+    font-size: var(--wg-text-sm);
     letter-spacing: var(--wg-tracking-body);
+    line-height: 1.4;
+    padding: var(--wg-pad-button-y) var(--wg-pad-button-x);
     transition:
       color var(--wg-duration) var(--wg-ease),
       background-color var(--wg-duration) var(--wg-ease),
       border-color var(--wg-duration) var(--wg-ease),
-      transform var(--wg-duration) var(--wg-ease),
-      box-shadow var(--wg-duration) var(--wg-ease);
+      box-shadow var(--wg-duration) var(--wg-ease),
+      transform 100ms var(--wg-ease-out);
     outline: none;
     user-select: none;
+    white-space: nowrap;
   }
 
   .wg-btn:disabled {
@@ -24,32 +29,40 @@
   }
 
   .wg-btn:not(:disabled):active {
-    transform: scale(0.98);
+    transform: scale(0.99);
   }
 
   .wg-btn:focus-visible {
     box-shadow:
-      0 0 0 2px var(--background),
-      0 0 0 4px #ef4444;
+      0 0 0 2px var(--wg-surface),
+      0 0 0 4px var(--wg-primary);
   }
 
+  /* Primary — refined, less heavy shadow */
   .wg-btn-primary {
     background-color: var(--wg-primary);
     color: var(--wg-primary-foreground);
-    padding: var(--wg-pad-button-y) var(--wg-pad-button-x);
-    box-shadow: var(--wg-shadow-brand);
     border: 1px solid transparent;
+    box-shadow:
+      0 1px 2px rgb(15 23 42 / 0.04),
+      0 1px 3px rgb(225 29 46 / 0.12);
   }
 
   .wg-btn-primary:not(:disabled):hover {
     background-color: var(--wg-primary-hover);
-    box-shadow: var(--wg-shadow-md);
+    box-shadow:
+      0 2px 4px -1px rgb(15 23 42 / 0.06),
+      0 4px 8px -2px rgb(225 29 46 / 0.18);
   }
 
+  .wg-btn-primary:not(:disabled):active {
+    background-color: var(--wg-primary-dark);
+  }
+
+  /* Secondary — clean, understated */
   .wg-btn-secondary {
     background-color: var(--wg-surface);
     color: var(--wg-text-secondary);
-    padding: var(--wg-pad-button-y) var(--wg-pad-button-x);
     border: 1px solid var(--wg-border-default);
     box-shadow: none;
   }
@@ -57,6 +70,114 @@
   .wg-btn-secondary:not(:disabled):hover {
     background-color: var(--wg-surface-hover);
     border-color: var(--wg-border-strong);
-    box-shadow: var(--wg-shadow-sm);
+    color: var(--wg-text-primary);
+    box-shadow: var(--wg-shadow-xs);
+  }
+
+  .wg-btn-secondary:not(:disabled):active {
+    background-color: var(--wg-surface-active);
+  }
+
+  /* Ghost — minimal, for secondary actions */
+  .wg-btn-ghost {
+    background-color: transparent;
+    color: var(--wg-text-secondary);
+    border: 1px solid transparent;
+    box-shadow: none;
+  }
+
+  .wg-btn-ghost:not(:disabled):hover {
+    background-color: var(--wg-bg-secondary);
+    color: var(--wg-text-primary);
+  }
+
+  .wg-btn-ghost:not(:disabled):active {
+    background-color: var(--wg-bg-secondary-hover);
+  }
+
+  /* Outline — visible border, no fill */
+  .wg-btn-outline {
+    background-color: transparent;
+    color: var(--wg-text-secondary);
+    border: 1px solid var(--wg-border-default);
+    box-shadow: none;
+  }
+
+  .wg-btn-outline:not(:disabled):hover {
+    background-color: var(--wg-bg-secondary);
+    border-color: var(--wg-border-strong);
+    color: var(--wg-text-primary);
+  }
+
+  /* Destructive — for dangerous actions */
+  .wg-btn-destructive {
+    background-color: var(--wg-surface);
+    color: var(--wg-error);
+    border: 1px solid var(--wg-error-100);
+    box-shadow: none;
+  }
+
+  .wg-btn-destructive:not(:disabled):hover {
+    background-color: var(--wg-error-50);
+    border-color: var(--wg-error);
+    color: var(--wg-error);
+  }
+
+  /* Size variants */
+  .wg-btn-sm {
+    padding: 0.375rem 0.75rem;
+    font-size: var(--wg-text-xs);
+    gap: var(--wg-space-1);
+    border-radius: var(--wg-radius-sm);
+  }
+
+  .wg-btn-lg {
+    padding: 0.6875rem 1.25rem;
+    font-size: var(--wg-text-base);
+    gap: var(--wg-space-3);
+    border-radius: var(--wg-radius-lg);
+  }
+
+  .wg-btn-icon {
+    padding: var(--wg-pad-button-y);
+    width: 38px;
+    height: 38px;
+  }
+
+  .wg-btn-icon.wg-btn-sm {
+    width: 32px;
+    height: 32px;
+  }
+
+  .wg-btn-icon.wg-btn-lg {
+    width: 44px;
+    height: 44px;
+  }
+
+  /* Loading state */
+  .wg-btn-loading {
+    position: relative;
+    color: transparent !important;
+    pointer-events: none;
+  }
+
+  .wg-btn-loading::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: wg-spin 0.6s linear infinite;
+  }
+
+  .wg-btn-primary.wg-btn-loading::after {
+    border-color: var(--wg-primary-foreground);
+    border-right-color: transparent;
+  }
+
+  @keyframes wg-spin {
+    to { transform: rotate(360deg); }
   }
 }

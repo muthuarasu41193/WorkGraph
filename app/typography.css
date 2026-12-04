@@ -1,28 +1,33 @@
-/* WorkGraph typography system — Plus Jakarta Sans + JetBrains Mono */
+/* WorkGraph typography system — refined Plus Jakarta Sans + JetBrains Mono */
 
 :root {
   --wg-font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --wg-font-heading: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --wg-font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
-  --wg-leading-body: 1.45;
-  --wg-leading-heading: 1.25;
-  --wg-tracking-body: -0.011em;
-  --wg-tracking-heading: -0.022em;
-  --wg-text-xs: 0.75rem; /* 12 */
-  --wg-text-sm: 0.8125rem; /* 13 */
-  --wg-text-base: 0.875rem; /* 14 */
-  --wg-text-md: 0.9375rem; /* 15 */
-  --wg-text-lg: 1.0625rem; /* 17 */
-  --wg-text-xl: 1.25rem; /* 20 */
-  --wg-text-2xl: 1.5rem; /* 24 */
-  --wg-text-3xl: 1.875rem; /* 30 */
+  --wg-leading-body: 1.55;
+  --wg-leading-heading: 1.2;
+  --wg-tracking-body: -0.015em;
+  --wg-tracking-heading: -0.025em;
+  --wg-text-xs: 0.75rem;    /* 12px */
+  --wg-text-sm: 0.8125rem;  /* 13px */
+  --wg-text-base: 0.875rem; /* 14px */
+  --wg-text-md: 0.9375rem;  /* 15px */
+  --wg-text-lg: 1.0625rem;  /* 17px */
+  --wg-text-xl: 1.25rem;    /* 20px */
+  --wg-text-2xl: 1.5rem;    /* 24px */
+  --wg-text-3xl: 1.875rem;  /* 30px */
+  --wg-text-4xl: 2.25rem;   /* 36px */
+  --wg-text-5xl: 3rem;      /* 48px */
 }
 
 @layer base {
   html {
     font-family: var(--wg-font-sans);
     letter-spacing: var(--wg-tracking-body);
-    font-feature-settings: "kern" 1, "liga" 1;
+    font-feature-settings: "kern" 1, "liga" 1, "cv02" 1, "cv03" 1, "cv04" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
@@ -46,15 +51,28 @@
 
   h1 {
     font-weight: 700;
-    font-size: clamp(1.375rem, 4vw + 0.75rem, 1.875rem);
+    font-size: clamp(1.5rem, 4.5vw + 0.5rem, 3rem);
   }
 
-  h2,
-  h3,
-  h4,
+  h2 {
+    font-weight: 600;
+    font-size: clamp(1.375rem, 3.5vw + 0.5rem, 2.25rem);
+  }
+
+  h3 {
+    font-weight: 600;
+    font-size: clamp(1.125rem, 2.5vw + 0.5rem, 1.75rem);
+  }
+
+  h4 {
+    font-weight: 600;
+    font-size: clamp(1rem, 1.5vw + 0.5rem, 1.375rem);
+  }
+
   h5,
   h6 {
     font-weight: 600;
+    font-size: clamp(0.9375rem, 1vw + 0.5rem, 1.125rem);
   }
 
   p,
@@ -137,14 +155,30 @@
     line-height: var(--wg-leading-body);
     color: var(--wg-text-secondary);
   }
+
+  .wg-text-lead {
+    font-size: var(--wg-text-lg);
+    line-height: 1.6;
+    color: var(--wg-text-secondary);
+  }
 }
 
 .wg-hero-heading {
-  font-size: clamp(1.875rem, 5vw, 3.75rem);
-  line-height: 1.1;
+  font-size: clamp(2rem, 6vw, 4rem);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
 }
 
 .wg-section-heading {
-  font-size: clamp(1.875rem, 4vw, 2.75rem);
-  line-height: 1.2;
+  font-size: clamp(1.75rem, 4.5vw, 2.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.wg-eyebrow {
+  font-size: var(--wg-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--wg-text-tertiary);
 }

@@ -1,30 +1,31 @@
 /* WorkGraph dashboard — premium career intelligence shell */
+
 .wg-dash-root {
-  --dash-radius: 10px;
-  --dash-radius-lg: 12px;
-  --dash-topnav-h: 52px;
-  --dash-sidebar-w: 232px;
-  --dash-sidebar-collapsed-w: 64px;
+  --dash-radius: var(--wg-radius-lg);
+  --dash-radius-lg: var(--wg-radius-xl);
+  --dash-topnav-h: 56px;
+  --dash-sidebar-w: 240px;
+  --dash-sidebar-collapsed-w: 72px;
   --dash-content-max: 1280px;
   --dash-page-bg: var(--wg-bg-secondary);
-  --dash-surface: var(--wg-bg);
+  --dash-surface: var(--wg-surface);
   --dash-accent: var(--wg-primary);
   --dash-accent-soft: color-mix(in srgb, var(--wg-primary) 8%, var(--wg-bg));
-  --dash-border: var(--wg-border);
+  --dash-border: var(--wg-border-default);
   --dash-text: var(--wg-text-primary);
-  --dash-text-secondary: var(--wg-text-muted);
+  --dash-text-secondary: var(--wg-text-tertiary);
   height: 100dvh;
   min-height: 100dvh;
   max-width: 100%;
   overflow: hidden;
   background: var(--dash-page-bg);
   scroll-behavior: smooth;
-  transition: background-color 200ms ease;
+  transition: background-color var(--wg-duration) var(--wg-ease);
 }
 
 .dark .wg-dash-root,
 [data-theme="dark"] .wg-dash-root {
-  --dash-page-bg: var(--wg-slate-950);
+  --dash-page-bg: var(--wg-bg);
   --dash-surface: var(--wg-surface);
   --dash-accent: var(--wg-primary);
   --dash-accent-soft: color-mix(in srgb, var(--wg-primary) 12%, transparent);
@@ -40,14 +41,14 @@
 
 @media (min-width: 768px) {
   .wg-dash-main {
-    padding-bottom: 1.5rem;
+    padding-bottom: var(--wg-space-6);
   }
 }
 
 .wg-dash-content {
   max-width: var(--dash-content-max);
   min-width: 0;
-  animation: wg-dash-fade-in 0.28s ease-out;
+  animation: wg-dash-fade-in var(--wg-duration) var(--wg-ease-out);
 }
 
 .wg-dash-sidenav:not(.wg-dash-sidenav--mobile) {
@@ -78,9 +79,9 @@
 }
 
 .wg-dash-section-card {
-  border-radius: 10px;
-  background: var(--wg-bg);
-  border: 1px solid var(--wg-border);
+  border-radius: var(--wg-radius-lg);
+  background: var(--wg-surface);
+  border: 1px solid var(--wg-border-default);
   box-shadow: none;
   transition:
     box-shadow var(--wg-duration) var(--wg-ease),
@@ -99,20 +100,20 @@
 
 .dark .wg-dash-section-card,
 [data-theme="dark"] .wg-dash-section-card {
-  border-color: rgb(51 65 85 / 0.8);
+  border-color: var(--wg-border-default);
 }
 
 .wg-dash-sidenav {
-  background: #ffffff !important;
-  border-right: 1px solid #e2e8f0 !important; /* slate-200 */
+  background: var(--wg-surface) !important;
+  border-right: 1px solid var(--wg-border-default) !important;
   box-shadow: none !important;
-  transition: width 250ms ease-in-out;
+  transition: width var(--wg-duration) var(--wg-ease);
 }
 
 .dark .wg-dash-sidenav,
 [data-theme="dark"] .wg-dash-sidenav {
   background: var(--wg-surface) !important;
-  border-right-color: rgb(51 65 85 / 0.8) !important;
+  border-right-color: var(--wg-border-default) !important;
 }
 
 .wg-dash-topnav {
@@ -179,10 +180,10 @@
 }
 
 .wg-dash-nav-active {
-  background: #fef2f2 !important;
-  color: #dc2626 !important;
+  background: var(--wg-error-50) !important;
+  color: var(--wg-error) !important;
   box-shadow: none !important;
-  border-radius: 8px !important;
+  border-radius: var(--wg-radius-md) !important;
 }
 
 .wg-dash-skeleton-pulse {
@@ -199,3 +200,23 @@
   }
 }
 
+/* Skeleton shimmer */
+.wg-skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--wg-surface-active) 25%,
+    var(--wg-border-default) 50%,
+    var(--wg-surface-active) 75%
+  );
+  background-size: 200% 100%;
+  animation: wg-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes wg-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
