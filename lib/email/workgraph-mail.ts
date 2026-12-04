@@ -85,7 +85,7 @@ export function buildConnectionNotifyEmployerEmail(params: {
       <h1 style="font-size:20px;margin:0 0 12px">New connection on <em>${escapeHtml(params.signalTitle)}</em></h1>
       <p><strong>${escapeHtml(params.seekerName)}</strong> connected with <strong>${params.matchPercent}%</strong> fit alignment.</p>
       <blockquote style="margin:16px 0;padding:12px 16px;border-left:3px solid ${WG_COLORS.primary};background:${WG_COLORS.surfaceHover}">${escapeHtml(preview)}</blockquote>
-      <p><a href="${params.inboxUrl}" style="display:inline-block;background:${WG_COLORS.primary};color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Open Pulse inbox</a></p>
+      <p><a href="${params.inboxUrl}" style="display:inline-block;background:${WG_COLORS.primary};color:${WG_COLORS.accentInk};padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">Open Pulse inbox</a></p>
       <p style="font-size:12px;color:${WG_COLORS.textTertiary};margin-top:24px">${escapeHtml(params.companyName)} · WorkGraph hiring signals</p>
     </div>
   `;
@@ -116,7 +116,7 @@ export function buildStageUpdateSeekerEmail(params: {
       <h1 style="font-size:20px;margin:0 0 12px">Update on your connection</h1>
       <p><strong>${escapeHtml(params.companyName)}</strong> moved your connection to <strong>${escapeHtml(params.stageLabel)}</strong> for <em>${escapeHtml(params.signalTitle)}</em>.</p>
       ${replyBlock}
-      <p><a href="${params.directUrl}" style="display:inline-block;background:${WG_COLORS.primary};color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">View in WorkGraph Direct</a></p>
+      <p><a href="${params.directUrl}" style="display:inline-block;background:${WG_COLORS.primary};color:${WG_COLORS.accentInk};padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">View in WorkGraph Direct</a></p>
     </div>
   `;
 
@@ -125,6 +125,34 @@ export function buildStageUpdateSeekerEmail(params: {
     subject: `${params.companyName}: ${params.stageLabel} — ${params.signalTitle}`,
     html,
     text: `${params.companyName} updated your connection to ${params.stageLabel} for ${params.signalTitle}.${params.employerReply ? `\n\n${params.employerReply}` : ""}\n\n${params.directUrl}`,
+  };
+}
+
+/**
+ * One-time company-email confirmation for Interview Vault contributors.
+ * Callers must not log `code` or `to`.
+ */
+export function buildCompanyEmailConfirmationEmail(params: {
+  to: string;
+  code: string;
+  expiresInMinutes: number;
+}): SendEmailInput {
+  const minutes = Math.max(1, Math.floor(params.expiresInMinutes));
+  const html = `
+    <div style="font-family:Inter,system-ui,sans-serif;max-width:520px;color:${WG_COLORS.textPrimary}">
+      <p style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:${WG_COLORS.primary}">WorkGraph Interview Vault</p>
+      <h1 style="font-size:20px;margin:0 0 12px">Confirm your work email</h1>
+      <p>Use this one-time code in your contributor dashboard. It expires in ${minutes} minutes.</p>
+      <p style="font-size:28px;letter-spacing:.24em;font-weight:700;margin:20px 0">${escapeHtml(params.code)}</p>
+      <p style="font-size:12px;color:${WG_COLORS.textTertiary}">If you did not request this, you can ignore this message. WorkGraph never asks for your work email password.</p>
+    </div>
+  `;
+
+  return {
+    to: params.to,
+    subject: "Your WorkGraph work-email confirmation code",
+    html,
+    text: `Your WorkGraph confirmation code is ${params.code}. It expires in ${minutes} minutes. If you did not request this, ignore this message.`,
   };
 }
 

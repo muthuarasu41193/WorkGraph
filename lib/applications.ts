@@ -10,7 +10,7 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number];
 
 export type ApplicationTimelineEvent = {
   id: string;
-  type: "created" | "status_change" | "note" | "updated";
+  type: "created" | "status_change" | "note" | "updated" | "follow_up";
   status?: ApplicationStatus;
   label: string;
   at: string;
@@ -52,6 +52,7 @@ export type ApplicationUpdate = Partial<
     company: string;
     role: string;
     status: ApplicationStatus;
+    mark_followed_up?: boolean;
   }
 >;
 
@@ -72,7 +73,7 @@ export const APPLICATION_COLUMNS: {
   { id: "screening", label: "Screening", description: "Recruiter or ATS review" },
   { id: "interview", label: "Interview", description: "Active interview loop" },
   { id: "offer", label: "Offer", description: "Offers received" },
-  { id: "rejected", label: "Rejected", description: "Closed or declined" },
+  { id: "rejected", label: "Rejected", description: "The employer closed this application, or you declined it." },
 ];
 
 export function isApplicationStatus(value: string): value is ApplicationStatus {

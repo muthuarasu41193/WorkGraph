@@ -12,6 +12,8 @@ import {
   type ApplicationTimelineEvent,
   type ApplicationUpdate,
 } from "@/lib/applications";
+import { applyMarkFollowedUp, defaultNextStepOnCreate } from "@/lib/applications-followup";
+import { recordEvent } from "@/lib/metrics/record";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 
@@ -58,6 +60,7 @@ export async function createApplicationForUser(input: ApplicationInsert): Promis
   const status: ApplicationStatus = input.status && isApplicationStatus(input.status) ? input.status : "applied";
   const applied_date = input.applied_date ?? new Date().toISOString().slice(0, 10);
   const timeline = buildInitialTimeline(status, applied_date);
+  const followUpDefaults = defaultNextStepOnCreate(applied_date, input.next_step, input.next_step_date);
 
   const { data, error } = await supabase
     .from("applications")
@@ -71,20 +74,26 @@ export async function createApplicationForUser(input: ApplicationInsert): Promis
       notes: input.notes?.trim() || null,
       salary_offered: input.salary_offered?.trim() || null,
       contact_person: input.contact_person?.trim() || null,
-      next_step: input.next_step?.trim() || null,
-      next_step_date: input.next_step_date || null,
+      next_step: followUpDefaults.next_step,
+      next_step_date: followUpDefaults.next_step_date,
       timeline,
     })
     .select("*")
     .single();
 
   if (error) throw new ApplicationsApiError("Could not create application. Please try again.", 500);
+  await recordEvent("application_added", user.id, { status });
   return mapApplicationRow(data as Record<string, unknown>);
 }
 
+export type ApplicationUpdateInput = ApplicationUpdate & {
+  /** When true, append a follow_up timeline entry and reschedule (or stop) the next nudge. */
+  mark_followed_up?: boolean;
+};
+
 export async function updateApplicationForUser(
   id: string,
-  patch: ApplicationUpdate,
+  patch: ApplicationUpdateInput,
 ): Promise<Application> {
   const { user, supabase } = await requireUser();
 
@@ -138,6 +147,14 @@ export async function updateApplicationForUser(
     updates.timeline = timeline;
   }
 
+  if (patch.mark_followed_up === true) {
+    const marked = applyMarkFollowedUp({ ...current, timeline });
+    timeline = marked.timeline;
+    updates.timeline = timeline;
+    updates.next_step = marked.next_step;
+    updates.next_step_date = marked.next_step_date;
+  }
+
   const { data, error } = await supabase
     .from("applications")
     .update(updates)
@@ -147,6 +164,9 @@ export async function updateApplicationForUser(
     .single();
 
   if (error) throw new ApplicationsApiError("Could not update application. Please try again.", 500);
+  if (patch.mark_followed_up === true) {
+    await recordEvent("follow_up_marked", user.id);
+  }
   return mapApplicationRow(data as Record<string, unknown>);
 }
 

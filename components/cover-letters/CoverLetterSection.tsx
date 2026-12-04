@@ -1,9 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { FileText, Sparkles } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import { apiErrorMessage, readApiJson, withSupabaseAuthHeaders } from "@/lib/api-fetch";
+import { coverLetterLimitNotice, parseCoverLetterLimitPayload } from "@/lib/subscription/limit-notice";
+import { PASS_UPGRADE_LABEL, upgradeHrefFromPayload } from "@/lib/subscription/upgrade";
 import { LIMITS } from "@/lib/validation/primitives";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -12,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Text } from "@/components/ui/text";
 import SavedCoverLetterCard from "./SavedCoverLetterCard";
 
 const JOB_DESCRIPTION_MAX = 2000;
@@ -32,11 +36,14 @@ export function CoverLetterSection({ hasResume }: Props) {
   const [company, setCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [letter, setLetter] = useState<string | null>(null);
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [savedId, setSavedId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [listLoading, setListLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [upgradeHref, setUpgradeHref] = useState<string | null>(null);
+  const [limitNotice, setLimitNotice] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [savedLetters, setSavedLetters] = useState<SavedLetterSummary[]>([]);
 
@@ -72,7 +79,10 @@ export function CoverLetterSection({ hasResume }: Props) {
   async function generate() {
     setGenerating(true);
     setError(null);
+    setUpgradeHref(null);
+    setLimitNotice(null);
     setSavedId(null);
+    setWarnings([]);
     try {
       const headers = await withSupabaseAuthHeaders({ "Content-Type": "application/json" });
       const res = await fetch("/api/cover-letters/generate", {
@@ -84,12 +94,25 @@ export function CoverLetterSection({ hasResume }: Props) {
           jobDescription: jobDescription.trim(),
         }),
       });
-      const data = (await readApiJson(res)) as { letter?: string };
+      const data = (await readApiJson(res)) as { letter?: string; warnings?: unknown };
+      if (res.status === 402) {
+        const notice = parseCoverLetterLimitPayload(data);
+        if (notice) {
+          setLimitNotice(notice);
+          setUpgradeHref(upgradeHrefFromPayload(data));
+          return;
+        }
+      }
       if (!res.ok || typeof data.letter !== "string" || !data.letter.trim()) {
         setError(apiErrorMessage(data) ?? "Could not generate a cover letter.");
         return;
       }
       setLetter(data.letter);
+      setWarnings(
+        Array.isArray(data.warnings)
+          ? data.warnings.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
+          : [],
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate a cover letter.");
     } finally {
@@ -175,6 +198,9 @@ export function CoverLetterSection({ hasResume }: Props) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <Text role="body-small" className="text-muted-foreground">
+            Written only from your resume. Review before sending.
+          </Text>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="cl-job-title">Job title</Label>
@@ -220,6 +246,16 @@ export function CoverLetterSection({ hasResume }: Props) {
           <Button type="button" onClick={() => void generate()} disabled={!canGenerate} loading={generating}>
             Generate Cover Letter
           </Button>
+          {limitNotice && upgradeHref ? (
+            <Alert>
+              <AlertDescription>
+                {coverLetterLimitNotice(limitNotice.limit, limitNotice.resetsAt)}{" "}
+                <Link href={upgradeHref} className="underline underline-offset-2">
+                  {PASS_UPGRADE_LABEL}
+                </Link>
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {error ? (
             <Alert variant="destructive">
               <AlertDescription>{error}</AlertDescription>
@@ -253,7 +289,15 @@ export function CoverLetterSection({ hasResume }: Props) {
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-3">
+            <Text role="body-small" className="text-muted-foreground">
+              Written only from your resume. Review before sending.
+            </Text>
+            {warnings.map((warning) => (
+              <Alert key={warning} variant="destructive">
+                <AlertDescription>{warning}</AlertDescription>
+              </Alert>
+            ))}
             <p className="whitespace-pre-wrap text-sm leading-6">{letter}</p>
           </CardContent>
         </Card>

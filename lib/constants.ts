@@ -1,32 +1,32 @@
+import { messages } from "@/lib/messages"
 import { getSiteUrl } from "./site-url";
 
 export const SITE = {
   name: "WorkGraph",
   tagline: "AI-powered job intelligence",
-  description:
-    "Discover hidden roles, sharpen your resume, and make smarter career moves — before everyone else sees the opportunity.",
+  description: "Search the live job index. Match notes are estimates when a profile is available.",
   url: getSiteUrl(),
   email: "hello@getworkgraph.com",
 } as const;
 
 export const NAV_ITEMS = [
-  { label: "Features", href: "#features" },
-  { label: "How it Works", href: "#how-it-works" },
-  { label: "Interview Vault", href: "#interview-vault" },
-  { label: "Pricing", href: "#pricing" },
-  { label: "Contact", href: "#contact" },
+  { label: "Features", href: "/#features" },
+  { label: "How it works", href: "/#how-it-works" },
+  { label: "Interview Vault", href: "/interview-vault" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Contact", href: "/#contact" },
 ] as const;
 
 export const NAV_ANNOUNCEMENT = {
-  message: "We launched this month. Be one of the first.",
-  cta: "Join waitlist →",
+  message: messages.announceMessage,
+  cta: messages.announceCta,
   href: "/waitlist",
 } as const;
 
 export const ANNOUNCEMENT = {
-  message: "Now scanning 50+ hidden job sources in real time",
-  cta: "See what's new",
-  href: "#features",
+  message: "Search the live job index",
+  cta: "See sources",
+  href: "/sources",
 } as const;
 
 export const HERO = {
@@ -97,7 +97,7 @@ export const STEPS = [
   {
     step: "02",
     title: "AI scans the market",
-    description: "Our engine monitors 50+ sources and matches roles to your skills.",
+    description: "The index is searched with the skills on the profile. Match notes are estimates.",
   },
   {
     step: "03",
@@ -116,7 +116,7 @@ export const CTA = {
 export const FOOTER_LINKS = {
   product: [
     { label: "Features", href: "/#features" },
-    { label: "How it Works", href: "/#how-it-works" },
+    { label: "How it works", href: "/#how-it-works" },
     { label: "Interview Vault", href: "/interview-vault" },
     { label: "Pricing", href: "/#pricing" },
   ],

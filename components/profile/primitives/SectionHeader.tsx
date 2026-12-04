@@ -31,14 +31,14 @@ export default function SectionHeader({
               <WgIcon icon={Icon} size="inline" />
             </span>
           ) : null}
-          <h2 className="text-base font-semibold tracking-tight text-[var(--wg-color-text-primary)] sm:text-[1.0625rem]">
+          <h2 className="text-role-subheading text-ink">
             {title}
           </h2>
         </div>
         {description ? (
           <p
             className={[
-              "mt-1.5 max-w-prose text-sm leading-relaxed text-[var(--wg-color-text-primary)]/80",
+              "mt-1.5 max-w-prose text-role-body text-ink-muted",
               Icon ? "sm:pl-[2.625rem]" : "",
             ].join(" ")}
           >

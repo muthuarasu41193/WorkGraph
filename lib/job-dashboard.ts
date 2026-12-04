@@ -9,7 +9,7 @@
 import { unstable_noStore as noStore } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { fetchLiveJobsCatalog, mapJobRowToCard } from "./jobs-catalog";
-import { rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
+import { PROFILE_MATCH_MIN_PERCENT, rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
 import {
   fetchLiveHiringSignalJobCards,
   mergeHiringSignalJobCards,
@@ -80,6 +80,11 @@ export type RecommendedJobCard = {
   isCommunity: boolean;
   /** Profile skills that appear in title/description (lowercase for stable keys) */
   matchedSkills: string[];
+  /**
+   * Skills the posting names that this profile does not show.
+   * Set only for jobs already chosen for a page. Not a rank input.
+   */
+  missingSkills?: string[];
   /** Official apply URL when row comes from ATS ingest */
   applyUrl?: string | null;
 };
@@ -102,6 +107,11 @@ export type ProfileJobsPayload = {
   feedKind: "live" | "demo";
   /** Present when live listings exist but rows could not be loaded. */
   feedDemoHint?: FeedDemoHint | null;
+  /**
+   * Newest jobs.created_at, the last time a row was written by ingest.
+   * Null when the catalog has no timestamp. Not a fabricated "updated" time.
+   */
+  catalogUpdatedAt?: string | null;
 };
 
 export type JobRow = {
@@ -117,6 +127,8 @@ export type JobRow = {
   kind: string | null;
   classification: string | null;
   is_community: boolean | null;
+  /** Set when Prompt 6 scam/payment heuristics flag a listing. Optional until that column ships. */
+  payment_requested?: boolean | null;
 };
 
 const JOB_SELECT_COLUMNS =
@@ -156,16 +168,11 @@ function isCommunitySource(source: JobFeedSource): source is (typeof COMMUNITY_S
   return (COMMUNITY_SOURCES as readonly string[]).includes(source);
 }
 
-const PROFILE_MATCH_MIN_SCORE = 8;
-
-/** Count jobs whose title/description overlap the user's profile skills. */
+/** Count jobs at or above the profile-match floor (40%). */
 export function countProfileMatchedJobs(rows: JobRow[], profile: ProfileMatchInput): number {
   const hasSkills = profile.skills.some((s) => s.trim().length > 0);
   if (!hasSkills || rows.length === 0) return 0;
-  return rows.filter((row) => {
-    const scored = scoreJobRow(row, profile);
-    return scored.matchedSkills.length > 0 || scored.score >= PROFILE_MATCH_MIN_SCORE;
-  }).length;
+  return rows.filter((row) => scoreJobRow(row, profile).matchPercent >= PROFILE_MATCH_MIN_PERCENT).length;
 }
 
 function normalizeSource(raw: string): JobFeedSource {
@@ -436,6 +443,18 @@ async function loadProfileJobDashboardCore(
   };
 }
 
+/** Latest ingest write. Display-only; does not affect ranking. */
+export async function fetchCatalogUpdatedAt(supabase: SupabaseClient): Promise<string | null> {
+  const { data, error } = await supabase
+    .from("jobs")
+    .select("created_at")
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error || !data || data.length === 0) return null;
+  const value = (data[0] as { created_at?: unknown }).created_at;
+  return typeof value === "string" && value.trim() ? value : null;
+}
+
 export async function loadProfileJobDashboard(
   supabase: SupabaseClient,
   userId: string,
@@ -446,7 +465,11 @@ export async function loadProfileJobDashboard(
     headline: profile.headline,
     summary: profile.summary ?? null,
   };
-  const payload = await loadProfileJobDashboardCore(supabase, userId, profile);
-  return withHiringSignalsInFeed(supabase, matchProfile, payload);
+  const [payload, catalogUpdatedAt] = await Promise.all([
+    loadProfileJobDashboardCore(supabase, userId, profile),
+    fetchCatalogUpdatedAt(supabase),
+  ]);
+  const withSignals = await withHiringSignalsInFeed(supabase, matchProfile, payload);
+  return { ...withSignals, catalogUpdatedAt };
 }
 

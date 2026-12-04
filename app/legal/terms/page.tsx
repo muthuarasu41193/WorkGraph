@@ -82,8 +82,8 @@ export default function TermsOfServicePage() {
           title: "Interview Vault marketplace",
           content: (
             <p>
-              Paid vault transactions, when enabled, are processed by Stripe. Payouts, refunds, and
-              revenue share will be described in-product at checkout. Guides must be your own
+              Payments, when enabled, are processed by a licensed payment provider named at checkout.
+              Payouts, refunds, and revenue share will be described in-product at checkout. Guides must be your own
               experience; do not post confidential employer materials you are not allowed to share.
               We may remove listings that appear fraudulent or that violate Acceptable Use.
             </p>
@@ -125,6 +125,30 @@ export default function TermsOfServicePage() {
               we delete or anonymize personal data as described in the Privacy Policy, except where
               we must retain records (for example a pending payment dispute).
             </p>
+          ),
+        },
+        {
+          id: "payments-and-refunds",
+          title: "Payments and refunds",
+          content: (
+            <>
+              <p>
+                WorkGraph Pass and Interview Vault unlocks are one-time payments processed by
+                Razorpay. Passes do not auto-renew. Razorpay receives the payment details you enter
+                at checkout. We do not send resume files or resume text to Razorpay. Pass access
+                lasts until the expiry date shown after payment and in settings. Vault content
+                unlocks only after payment is verified.
+              </p>
+              <p>
+                Seller earnings on the Interview Vault are tracked from verified purchases.
+                Payouts are handled manually by WorkGraph for now.
+              </p>
+              <p>
+                TODO(founder): Write the refund policy here before charging customers. State whether
+                a WorkGraph Pass or vault unlock is refundable, the time window, and how a person
+                requests a refund.
+              </p>
+            </>
           ),
         },
         {

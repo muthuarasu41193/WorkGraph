@@ -1,0 +1,182 @@
+/* WorkGraph token definition. Color literals live in this file only.
+   Signal Stamp palette: docs/ART_DIRECTION.md
+   lib/design-tokens.ts mirrors the values for email, charts, and OG images. */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  --surface: #f5f6f8;
+  --surface-raised: #ffffff;
+  --surface-sunken: #e8ebf0;
+  /* Typography ink: primary / secondary / tertiary (min 4.5:1 on white) */
+  --ink: #111827;
+  --ink-muted: #4b5563;
+  /* Tertiary: Tailwind gray-500 is #6b7280 on pure white; darken slightly so
+     caption text still clears 4.5:1 on --surface (#f5f6f8). */
+  --ink-subtle: #606978;
+  /* Soft hairline — 1px borders on white / raised surfaces */
+  --hairline: #e5e7eb;
+  --accent: #a11f2b;
+  --accent-ink: #ffffff;
+  --positive: #1b6b43;
+  --caution: #8a5a10;
+  --danger: #9b2c2c;
+  --accent-wash: #f8e8ea;
+  --positive-wash: #e4f2ea;
+  --caution-wash: #f8eed9;
+  --danger-wash: #f8e6e3;
+  --ink-wash: #e8ebf0;
+  --highlight: #c48a00;
+  --highlight-ink: #14181f;
+  --highlight-wash: #fff6dc;
+  /* Modal scrim stays dark in both themes. Opacity is applied by the utility. */
+  --scrim: #14181f;
+
+  --shadow-flat: 0 0 #0000;
+  --shadow-raised: 0 1px 2px rgb(20 24 31 / 0.08);
+  --shadow-overlay: 0 12px 32px rgb(20 24 31 / 0.18);
+
+  --duration-fast: 120ms;
+  --duration-base: 180ms;
+  --duration-slow: 260ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Radius: buttons/tags 6 · cards/inputs 8 · avatars/pills full */
+  --radius-control: 6px;
+  --radius-button: 6px;
+  --radius-tag: 6px;
+  --radius-input: 8px;
+  --radius-card: 8px;
+  --radius-overlay: 8px;
+  --radius-full: 999px;
+
+  --border-hairline: 1px;
+  --border-strong: 1px;
+
+  /* 4px-based scale — only these steps in UI rhythm */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 32px;
+  --space-8: 48px;
+  /* Legacy aliases (map onto the closed scale) */
+  --space-9: 48px;
+  --space-10: 48px;
+
+  --layout-page-max: 1120px;
+  --layout-page-pad: 32px;
+  --layout-page-pad-mobile: 16px;
+  --layout-section-gap: 32px;
+  --layout-section-title-gap: 12px;
+  --layout-card-pad: 20px;
+  --layout-card-pad-mobile: 16px;
+  --layout-card-gap: 16px;
+  --layout-stack-tight: 8px;
+  --layout-stack-group: 16px;
+
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-nav: 20;
+  --z-overlay: 40;
+  --z-modal: 50;
+  --z-toast: 60;
+  --z-tooltip: 70;
+
+  /* Trademark marks. These are not UI colors. */
+  --mark-google-blue: #4285f4;
+  --mark-google-green: #34a853;
+  --mark-google-yellow: #fbbc05;
+  --mark-google-red: #ea4335;
+  --mark-microsoft-red: #f25022;
+  --mark-microsoft-blue: #00a4ef;
+  --mark-microsoft-green: #7fba00;
+  --mark-microsoft-yellow: #ffb900;
+  --mark-slack-red: #e01e5a;
+  --mark-slack-blue: #36c5f0;
+  --mark-slack-green: #2eb67d;
+  --mark-slack-yellow: #ecb22e;
+  --mark-reddit: #ff4500;
+  --mark-discord: #5865f2;
+  --mark-slack-aubergine: #4a154b;
+  --mark-linkedin: #0a66c2;
+  --mark-github: #24292f;
+  --mark-indeed: #003a9b;
+  --mark-naukri: #0552f0;
+  --mark-glassdoor: #00a162;
+  --mark-x: #000000;
+  --mark-meta: #0668e1;
+  --mark-amazon: #ff9900;
+  --mark-stripe: #635bff;
+  --mark-netflix: #e50914;
+  --mark-airbnb: #ff5a5f;
+  --mark-databricks: #ff3621;
+  --mark-hn: #ff6600;
+  --mark-wellfound: #059669;
+  --mark-remoteok: #0891b2;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+
+    --surface: #101418;
+    --surface-raised: #1a2028;
+    --surface-sunken: #0b0e12;
+    --ink: #eef2f6;
+    --ink-muted: #c5cdd6;
+    --ink-subtle: #9aa5b2;
+    --hairline: #6b7a8a;
+    --accent: #f0a8ae;
+    --accent-ink: #1a1214;
+    --positive: #8fcbb0;
+    --caution: #e2c48a;
+    --danger: #f0b2aa;
+    --accent-wash: #3a2226;
+    --positive-wash: #1a2e24;
+    --caution-wash: #332815;
+    --danger-wash: #3a2220;
+    --ink-wash: #24303a;
+    --highlight: #e8c45a;
+    --highlight-ink: #14181f;
+    --highlight-wash: #2e2810;
+    --scrim: #14181f;
+
+    --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
+    --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
+  }
+}
+
+:root[data-theme="dark"],
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --surface: #101418;
+  --surface-raised: #1a2028;
+  --surface-sunken: #0b0e12;
+  --ink: #eef2f6;
+  --ink-muted: #c5cdd6;
+  --ink-subtle: #9aa5b2;
+  --hairline: #6b7a8a;
+  --accent: #f0a8ae;
+  --accent-ink: #1a1214;
+  --positive: #8fcbb0;
+  --caution: #e2c48a;
+  --danger: #f0b2aa;
+  --accent-wash: #3a2226;
+  --positive-wash: #1a2e24;
+  --caution-wash: #332815;
+  --danger-wash: #3a2220;
+  --ink-wash: #24303a;
+  --highlight: #e8c45a;
+  --highlight-ink: #14181f;
+  --highlight-wash: #2e2810;
+  --scrim: #14181f;
+
+  --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-overlay: 0 12px 32px rgb(0 0 0 / 0.5);
+}

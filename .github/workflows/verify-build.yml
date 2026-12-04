@@ -30,8 +30,14 @@ jobs:
       - name: Verify Vercel config
         run: npm run verify:vercel-config
 
+      - name: Design tokens
+        run: npm run check:tokens
+
       - name: TypeScript
         run: npm run typecheck
+
+      - name: Tests, including axe serious and critical
+        run: npm test
 
       - name: Production build (matches Vercel)
         run: npm run build

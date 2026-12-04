@@ -4,17 +4,18 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 0;
+  padding: 0;
 }
 
 .sidebar-card {
-  background: white;
+  background: var(--wg-surface);
   border: 1px solid var(--wg-border-default);
   border-radius: 12px;
   padding: 16px;
 }
 
 .card-title {
+  font-family: var(--wg-font-sans);
   font-size: 13px;
   font-weight: 600;
   color: var(--wg-text-primary);
@@ -53,7 +54,7 @@
   height: 4px;
   background: var(--wg-primary);
   border-radius: 2px;
-  transition: width 600ms ease-out;
+  transition: width var(--duration-slow) ease-exit;
 }
 
 .match-overall {
@@ -142,7 +143,7 @@
   background: transparent;
   cursor: pointer;
   text-align: center;
-  transition: all 150ms;
+  transition: all var(--duration-base);
 }
 
 .create-alert-btn:hover {

@@ -1,7 +1,8 @@
 import { ImageResponse } from "next/og";
+import { WG_COLORS } from "@/lib/design-tokens";
 
 export const runtime = "edge";
-export const alt = "WorkGraph — Find Jobs That Never Hit LinkedIn";
+export const alt = "WorkGraph — Search the live job index";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -16,8 +17,8 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "center",
           padding: "64px",
-          background: "linear-gradient(135deg, #0F172A 0%, #1E293B 50%, #0F172A 100%)",
-          color: "white",
+          background: WG_COLORS.ink,
+          color: WG_COLORS.accentInk,
           fontFamily: "system-ui, sans-serif",
         }}
       >
@@ -33,7 +34,7 @@ export default function OpenGraphImage() {
             style={{
               width: 48,
               height: 48,
-              background: "#E11D2E",
+              background: WG_COLORS.accent,
               borderRadius: 12,
               display: "flex",
               alignItems: "center",
@@ -47,10 +48,10 @@ export default function OpenGraphImage() {
           <span style={{ fontSize: 36, fontWeight: 700 }}>WorkGraph</span>
         </div>
         <h1 style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.1, margin: 0, maxWidth: 900 }}>
-          Find Jobs That Never Hit LinkedIn
+          Search the live job index
         </h1>
-        <p style={{ fontSize: 24, color: "#94A3B8", marginTop: 24, maxWidth: 800, lineHeight: 1.4 }}>
-          AI-powered job intelligence from Reddit, Discord & 50+ hidden sources
+        <p style={{ fontSize: 24, color: WG_COLORS.inkSubtle, marginTop: 24, maxWidth: 800, lineHeight: 1.4 }}>
+          Match notes are estimates when a profile is available to compare.
         </p>
       </div>
     ),

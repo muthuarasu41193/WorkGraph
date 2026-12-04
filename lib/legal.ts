@@ -1,7 +1,11 @@
 /* LEGAL REVIEW REQUIRED — DO NOT SHIP WITHOUT COUNSEL SIGN-OFF. */
 
 export const LEGAL_VERSION = "0.1.0-draft";
-export const LEGAL_LAST_UPDATED = "16 September 2026";
+export const LEGAL_LAST_UPDATED = "25 October 2026";
+
+/** Same backup window as the retention strings below. */
+export const BACKUP_RETENTION_SENTENCE =
+  "Encrypted backups typically rotate out within 30 days after deletion unless a legal hold applies.";
 export const PRIVACY_EMAIL = "privacy@getworkgraph.com";
 
 export const LEGAL_NAV = [
@@ -35,9 +39,12 @@ export const SUBPROCESSORS = [
     region: "United States / global edge",
   },
   {
-    name: "Stripe",
-    function: "Payment processing for Interview Vault purchases when payments are enabled",
-    region: "United States",
+    name: "Razorpay",
+    purpose:
+      "Payment processing for the WorkGraph Pass and Interview Vault unlocks. Receives payment details only, never resume data.",
+    function:
+      "Payment processing for the WorkGraph Pass and Interview Vault unlocks. Receives payment details only, never resume data.",
+    region: "India",
   },
   {
     name: "Resend",
@@ -82,6 +89,16 @@ export const DATA_CATEGORIES = [
     purpose: "Provide tracker, marketplace, and hiring-signal features you use",
     lawfulBasis: "Contract",
     retention: "Until you delete the records or the account; backups up to 30 days",
+  },
+  {
+    category: "Payment records",
+    examples:
+      "Plan or vault experience id, amount, currency, Razorpay order and payment ids, status, pass expiry when applicable, and vault purchase verification status. Not card numbers, UPI ids, or resume content.",
+    purpose:
+      "Take one-time WorkGraph Pass and Interview Vault payments, grant access, and keep accounting records. Seller payouts are handled manually by WorkGraph for now.",
+    lawfulBasis: "Contract; legal obligation to keep tax and accounting records",
+    retention:
+      "Kept after account deletion with the user id removed, for tax and accounting. Card and UPI details are not stored.",
   },
   {
     category: "Device / analytics",

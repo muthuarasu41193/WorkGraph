@@ -6,7 +6,6 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import {
   ArrowUpRight,
   ArrowRight,
-  ArrowUp,
   Check,
   ChevronDown,
   ChevronLeft,
@@ -35,7 +34,10 @@ import {
   type JobListingFilterState,
 } from "../../lib/job-listing-filters";
 import { LIVE_JOBS_CLIENT_FILTER_CAP } from "../../lib/jobs-catalog";
-import { scoreJobCard, type ProfileMatchInput } from "../../lib/job-match";
+import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard, type ProfileMatchInput } from "../../lib/job-match";
+import { extractJobSkills, missingSkills } from "../../lib/job-requirements";
+import { parseStatedSalary, statedSalaryFilterMeta } from "../../lib/salary-parse";
+import { sanitizeJobDescription } from "../../lib/job-summary";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -266,62 +268,8 @@ function normalizeText(...parts: Array<string | null | undefined>): string {
     .toLowerCase();
 }
 
-function parseMoneyToK(rawValue: string, suffix: string | undefined, period: "year" | "hour"): number {
-  const value = Number(rawValue.replace(/,/g, ""));
-  if (Number.isNaN(value)) return 0;
-  const normalizedSuffix = suffix?.toLowerCase();
-  if (normalizedSuffix === "m") return Math.round(value * 1000);
-  if (normalizedSuffix === "k") return Math.round(value);
-  if (period === "hour") return Math.round(value);
-  if (value >= 1000) return Math.round(value / 1000);
-  return Math.round(value);
-}
-
 function inferSalary(text: string): SalaryMeta | null {
-  const period: "year" | "hour" = /(per hour|hourly|\/\s*(?:h|hr|hour)\b)/i.test(text) ? "hour" : "year";
-  const currencyRange =
-    /\b(?:salary|compensation|pay(?:\s*range)?|hourly(?:\s+rate)?)\b[\s:]{0,12}(?:([$€£₹])\s*)?(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?\s*(?:-|to|–|—)\s*(?:([$€£₹])\s*)?(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?/i.exec(
-      text
-    ) ??
-    /([$€£₹])\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?\s*(?:-|to|–|—)\s*(?:([$€£₹])\s*)?(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?/i.exec(
-      text
-    );
-
-  if (currencyRange) {
-    const currencySymbol = currencyRange[1] || currencyRange[4] || "$";
-    const currency =
-      currencySymbol === "€" ? "EUR" : currencySymbol === "£" ? "GBP" : currencySymbol === "₹" ? "INR" : "USD";
-    const minK = parseMoneyToK(currencyRange[2], currencyRange[3], period);
-    const maxK = parseMoneyToK(currencyRange[5], currencyRange[6], period);
-    if (minK > 0 && maxK > 0) {
-      return {
-        minK: Math.min(minK, maxK),
-        maxK: Math.max(minK, maxK),
-        currency,
-        period,
-      };
-    }
-  }
-
-  const singleSalary =
-    /\b(?:salary|compensation|pay(?:\s*range)?|hourly(?:\s+rate)?)\b[\s:]{0,12}(?:([$€£₹])\s*)?(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?/i.exec(
-      text
-    ) ?? /([$€£₹])\s*(\d[\d,]*(?:\.\d+)?)\s*([kKmM])?\s*(?:per year|annual|annually|per hour|hourly|\/\s*(?:h|hr|hour)\b)/i.exec(text);
-
-  if (!singleSalary) return null;
-
-  const currencySymbol = singleSalary[1] || "$";
-  const currency =
-    currencySymbol === "€" ? "EUR" : currencySymbol === "£" ? "GBP" : currencySymbol === "₹" ? "INR" : "USD";
-  const amountK = parseMoneyToK(singleSalary[2], singleSalary[3], period);
-  if (amountK <= 0) return null;
-
-  return {
-    minK: amountK,
-    maxK: amountK,
-    currency,
-    period,
-  };
+  return statedSalaryFilterMeta(parseStatedSalary(text));
 }
 
 function mapYearsToExperience(maxYears: number): ExperienceFilterOption {
@@ -555,6 +503,7 @@ type Props = {
   liveListings?: number;
   matchedListings?: number;
   hasResume?: boolean;
+  tailorHref?: string | null;
 };
 
 function demoBannerCopy(hint: FeedDemoHint): { title: string; body: string } {
@@ -591,11 +540,12 @@ function passesDateFilter(iso: string | null | undefined, windowId: "any" | "1" 
   return t >= cutoff;
 }
 
-function getMatchScore(job: RecommendedJobCard, profile: ProfileMatchInput): number {
-  return scoreJobCard(job, profile).matchPercent;
+function getMatchScore(job: RecommendedJobCard, profile: ProfileMatchInput): { percent: number; rank: number } {
+  const scored = scoreJobCard(job, profile);
+  return { percent: scored.matchPercent, rank: scored.score };
 }
 
-const MIN_PROFILE_RELEVANCE_SCORE = 8;
+const MIN_PROFILE_RELEVANCE_PERCENT = PROFILE_MATCH_MIN_PERCENT;
 
 export default function RecommendedJobsSection({
   jobs: initialJobs,
@@ -607,6 +557,7 @@ export default function RecommendedJobsSection({
   liveListings = 0,
   matchedListings = 0,
   hasResume = false,
+  tailorHref = null,
 }: Props) {
   const profileMatch = useMemo<ProfileMatchInput>(
     () => ({
@@ -639,11 +590,6 @@ export default function RecommendedJobsSection({
   const hasCompanySizeParam = searchParams.has("companySize");
   const initialIndustries = parseCsvSet(searchParams.get("industry"), INDUSTRY_OPTIONS);
   const initialBenefits = parseCsvSet(searchParams.get("benefits"), BENEFIT_OPTIONS);
-  const hint =
-    skillHints.length > 0
-      ? `Sorted by fit to your resume — skills, headline, and summary matched against each role (${skillHints.slice(0, 4).join(", ")}${skillHints.length > 4 ? "…" : ""}).`
-      : "Add skills, headline, and summary on your profile so we can rank roles that fit your background.";
-
   const [searchInput, setSearchInput] = useState(searchParams.get("q") ?? "");
   const [dateWindow, setDateWindow] = useState<"any" | "1" | "7" | "30">(initialDateWindow);
   const [sources, setSources] = useState<Set<JobFeedSource>>(initialSources);
@@ -681,7 +627,6 @@ export default function RecommendedJobsSection({
   );
   const [savedJobs, setSavedJobs] = useState<Set<string>>(() => new Set());
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
-  const [showScrollTop, setShowScrollTop] = useState(false);
   const [isInitialLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(false);
   const [pageJobs, setPageJobs] = useState<RecommendedJobCard[]>(() => initialJobs.slice(0, PAGE_SIZE));
@@ -692,8 +637,8 @@ export default function RecommendedJobsSection({
   const [fetchError, setFetchError] = useState<string | null>(null);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [mobileDetailJobId, setMobileDetailJobId] = useState<string | null>(null);
-  /** When true (e.g. "Matched to your profile" dashboard card), hide jobs with no profile overlap. */
-  const [showProfileMatchesOnly, setShowProfileMatchesOnly] = useState(false);
+  /** Hide catalog rows under the 40% profile floor until the reader browses all jobs. */
+  const [showProfileMatchesOnly, setShowProfileMatchesOnly] = useState(() => skillHints.length > 0);
   const deferredSearchInput = useDeferredValue(searchInput);
   const query = searchInput.trim();
   const isSearching = deferredSearchInput !== searchInput;
@@ -828,7 +773,7 @@ export default function RecommendedJobsSection({
     () => ({
       profile: profileMatch,
       requireProfileOverlap: showProfileMatchesOnly && profileMatchActive && isLiveFeed,
-      minProfileScore: MIN_PROFILE_RELEVANCE_SCORE,
+      minMatchPercent: MIN_PROFILE_RELEVANCE_PERCENT,
     }),
     [profileMatch, showProfileMatchesOnly, profileMatchActive, isLiveFeed]
   );
@@ -840,11 +785,15 @@ export default function RecommendedJobsSection({
           ? filterPoolJobs
           : pageJobs
         : initialJobs;
-      const enriched = sourceJobs.map((job) => ({
-        job,
-        meta: deriveJobMeta(job),
-        score: getMatchScore(job, profileMatch),
-      }));
+      const enriched = sourceJobs.map((job) => {
+        const match = getMatchScore(job, profileMatch);
+        return {
+          job,
+          meta: deriveJobMeta(job),
+          score: match.percent,
+          rank: match.rank,
+        };
+      });
 
       const filtered =
         useServerJobs && !needsClientFilterPool
@@ -859,7 +808,7 @@ export default function RecommendedJobsSection({
         }
         if (sortBy === "salary_desc") return (b.meta.salary?.maxK ?? -1) - (a.meta.salary?.maxK ?? -1);
         if (sortBy === "salary_asc") return (a.meta.salary?.minK ?? Number.MAX_SAFE_INTEGER) - (b.meta.salary?.minK ?? Number.MAX_SAFE_INTEGER);
-        return b.score - a.score;
+        return (b.rank ?? b.score) - (a.rank ?? a.score);
       });
       return rows;
     } catch (error) {
@@ -884,6 +833,17 @@ export default function RecommendedJobsSection({
     const start = (currentPage - 1) * PAGE_SIZE;
     return listingPipeline.slice(start, start + PAGE_SIZE);
   }, [useServerJobs, needsClientFilterPool, listingPipeline, currentPage]);
+
+  const missingByJobId = useMemo(() => {
+    const map = new Map<string, string[]>();
+    for (const { job } of visibleJobs) {
+      map.set(
+        job.id,
+        job.missingSkills ?? missingSkills(extractJobSkills(job.title, job.description), skillHints),
+      );
+    }
+    return map;
+  }, [visibleJobs, skillHints]);
 
   const totalMatched = useServerJobs
     ? needsClientFilterPool
@@ -1284,13 +1244,6 @@ export default function RecommendedJobsSection({
     }
   }, [currentPage, totalPages]);
 
-  useEffect(() => {
-    const onScroll = () => setShowScrollTop(window.scrollY > 400);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
   const skeletonCount = viewMode === "grid" ? 6 : 3;
   const showSkeleton = (isInitialLoading || isPageLoading) && listingPipeline.length === 0 && visibleJobs.length === 0;
   const showPageLoadingOverlay = isPageLoading && visibleJobs.length > 0;
@@ -1452,38 +1405,15 @@ export default function RecommendedJobsSection({
 
   return (
     <section id="recommended-jobs" className="scroll-mt-28">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-4 wg-section-fade" style={{ animationDelay: "0ms" }}>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium uppercase tracking-[0.16em] text-fg-tertiary">Job board</p>
-          <h2 className="mt-1 text-[18px] font-semibold text-fg-primary sm:text-[18px]">
-            {isLiveFeed
-              ? profileMatchActive
-                ? "Jobs matching your profile"
-                : "Browse live job listings"
-              : "No live jobs indexed yet"}
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm font-normal leading-relaxed text-fg-secondary">{hint}</p>
-        </div>
-        <span
-          className={`rounded-[20px] px-3 py-1 text-xs font-medium uppercase tracking-wide ring-1 ${
-            isLiveFeed
-              ? "border-0 bg-info-50 text-info-foreground ring-border-default"
-              : "border-border-default bg-warning-50 text-fg-secondary ring-border-default"
-          }`}
-        >
-          {isLiveFeed ? "Live feed" : "No data"}
-        </span>
-      </div>
-
       {!isLiveFeed && feedDemoHint ? (
-        <div className="mb-3 flex gap-3 rounded-xl border border-border-default bg-warning-50 p-4 text-sm text-fg-secondary ring-1 ring-border-default wg-section-fade" style={{ animationDelay: "100ms" }}>
-          <span className="mt-0.5 shrink-0 text-amber-700">
+        <div className="mb-3 flex gap-3 rounded-xl border border-border-default bg-warning-50 p-4 text-sm text-fg-secondary ring-1 ring-border-default wg-section-fade" style={{ animationDelay: "var(--duration-fast)" }}>
+          <span className="mt-0.5 shrink-0 text-caution">
             <LifeBuoy className="h-5 w-5" aria-hidden />
           </span>
           <div className="min-w-0 space-y-2">
-            <p className="font-semibold leading-snug text-amber-950">{demoBannerCopy(feedDemoHint).title}</p>
-            <p className="leading-relaxed text-amber-900/95">{demoBannerCopy(feedDemoHint).body}</p>
-            <p className="text-xs text-amber-800/90">
+            <p className="font-semibold leading-snug text-caution">{demoBannerCopy(feedDemoHint).title}</p>
+            <p className="leading-relaxed text-caution/95">{demoBannerCopy(feedDemoHint).body}</p>
+            <p className="text-xs text-caution/90">
               <Link
                 href="/api/jobs-health"
                 className="font-medium underline decoration-warning underline-offset-2 hover:text-fg-primary"
@@ -1501,7 +1431,7 @@ export default function RecommendedJobsSection({
       <section className="mb-3 rounded-xl border border-border-default bg-surface px-6 py-5 lg:hidden">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-fg-primary">Your Match Profile</h3>
+            <h3 className="font-sans text-role-subheading text-ink">Your Match Profile</h3>
             <p className="mt-1 text-sm text-fg-tertiary">Based on your profile, we match jobs by:</p>
           </div>
           <button
@@ -1545,27 +1475,8 @@ export default function RecommendedJobsSection({
         </div>
       ) : null}
 
-      {liveListings > 0 ? (
-        <p className="mb-3 text-sm text-fg-secondary">
-          {showProfileMatchesOnly ? (
-            <>
-              <span className="font-semibold text-info">{totalMatched.toLocaleString()}</span> jobs match your
-              profile
-              {liveListings > totalMatched ? ` · ${liveListings.toLocaleString()} indexed in Postgres` : ""}.
-            </>
-          ) : (
-            <>
-              <span className="font-semibold text-info">{totalMatched.toLocaleString()}</span> jobs in catalog
-              {liveListings > totalMatched ? ` · ${liveListings.toLocaleString()} indexed in Postgres` : ""} — ranked by
-              profile fit when skills are set.
-            </>
-          )}{" "}
-          Browse by page below.
-        </p>
-      ) : null}
-
       {(initialJobs.length > 0 || isLiveFeed) ? (
-        <>
+        <div className="jobs-feed min-w-0">
           <div className="mb-2 md:hidden">
             <Button
               type="button"
@@ -1579,7 +1490,7 @@ export default function RecommendedJobsSection({
             </Button>
           </div>
 
-          <section className="filter-bar wg-no-scrollbar -mx-4 hidden sm:-mx-6 md:block md:-mx-8">
+          <section className="filter-bar wg-no-scrollbar hidden md:block">
             <div className="filter-search-wrap">
               <Search className="filter-search-icon text-fg-tertiary" aria-hidden />
               <input
@@ -1593,7 +1504,7 @@ export default function RecommendedJobsSection({
                 <button
                   type="button"
                   onClick={() => setSearchInput("")}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-subtle hover:text-ink-muted"
                   aria-label="Clear search"
                 >
                   <X className={iconClass()} />
@@ -1614,7 +1525,7 @@ export default function RecommendedJobsSection({
               </summary>
               <div data-filter-menu="true" className="filter-menu w-52">
                 {JOB_TYPE_OPTIONS.map((type) => (
-                  <label key={type} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                  <label key={type} className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-surface-sunken">
                     <input
                       type="checkbox"
                       checked={jobTypes.has(type)}
@@ -1652,7 +1563,7 @@ export default function RecommendedJobsSection({
                     setCurrentPage(1);
                   }}
                   placeholder="Country or city"
-                  className="mb-2 h-9 w-full rounded-md border border-slate-200 px-3 text-sm text-slate-700 outline-none focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100"
+                  className="mb-2 h-9 w-full rounded-md border border-hairline px-3 text-sm text-ink outline-none focus:border-accent focus:ring-2 focus:ring-accent-wash"
                 />
                 <div className="flex flex-wrap gap-2">
                   {["any", "remote", "hybrid", "onsite"].map((loc) => (
@@ -1712,13 +1623,13 @@ export default function RecommendedJobsSection({
           </section>
 
           {query.trim() && !isSearching && !isPageLoading && userFiltersActive && listingPipeline.length === 0 ? (
-            <p className="-mx-4 hidden border-b border-slate-50 px-5 py-2 text-xs text-slate-400 sm:-mx-6 md:block md:-mx-8">
+            <p className="hidden border-b border-hairline px-5 py-2 text-role-caption text-ink-subtle md:block">
               No results for &quot;{query.trim()}&quot;.
             </p>
           ) : null}
 
           {hasActiveFilters ? (
-            <div className="filter-tags-bar -mx-4 sm:-mx-6 md:-mx-8">
+            <div className="filter-tags-bar">
               {activeFilterChips.map((chip) => (
                 <span key={chip.key} className="filter-tag wg-chip-enter">
                   {chip.label}
@@ -1740,8 +1651,6 @@ export default function RecommendedJobsSection({
           <p className="sr-only" aria-live="polite">
             {activeFilterCount === 0 ? "No active filters." : `${activeFilterCount} active filters applied.`}
           </p>
-        </>
-      ) : null}
 
       <Sheet open={isMobileFiltersOpen} onOpenChange={setIsMobileFiltersOpen}>
         <SheetContent side="bottom" className="md:hidden">
@@ -2072,7 +1981,7 @@ export default function RecommendedJobsSection({
       </Sheet>
 
       {(listingPipeline.length > 0 || isPageLoading || userFiltersActive || liveListings > 0) ? (
-        <div className="results-bar -mx-4 sm:-mx-6 md:-mx-8">
+        <div className="results-bar">
           <div className="results-bar__meta" aria-live="polite">
             <span className="results-bar__count">{totalMatched.toLocaleString()} jobs</span>
             <span aria-hidden>·</span>
@@ -2134,7 +2043,7 @@ export default function RecommendedJobsSection({
       <div className="relative">
         {showPageLoadingOverlay ? (
           <div
-            className="pointer-events-none absolute inset-0 z-10 rounded-xl bg-surface/50 pt-2 backdrop-blur-[1px]"
+            className="pointer-events-none absolute inset-0 z-sticky rounded-xl bg-surface/50 pt-2 backdrop-blur-[1px]"
             aria-hidden
           >
             <div className="job-list px-1">
@@ -2147,7 +2056,7 @@ export default function RecommendedJobsSection({
       <div
         className={cn(
           viewMode === "grid" ? "grid gap-1.5 md:grid-cols-2 xl:grid-cols-3" : "job-list",
-          showPageLoadingOverlay && "opacity-60 transition-opacity duration-200"
+          showPageLoadingOverlay && "opacity-60 transition-opacity duration-base"
         )}
       >
         {shouldVirtualize ? null : visibleJobs.map(({ job, meta, score }, i) => {
@@ -2159,6 +2068,7 @@ export default function RecommendedJobsSection({
             label: skill,
             status: "ok" as const,
           }));
+          const missing = missingByJobId.get(job.id) ?? [];
 
           return (
             <JobCard
@@ -2170,10 +2080,13 @@ export default function RecommendedJobsSection({
                 primaryJobType: meta.primaryJobType ?? meta.jobTypes[0] ?? null,
                 locationMode: meta.locationMode,
                 salary: meta.salary,
+                profileSkillCount: skillHints.length,
+                missingSkills: missing,
               })}
               index={i}
               saved={isSaved}
               hasResume={hasResume}
+              tailorHref={tailorHref}
               onSave={(id) => {
                 if (!userId) return;
                 const nowSaved = toggleSavedJobId(userId, id);
@@ -2197,8 +2110,11 @@ export default function RecommendedJobsSection({
             >
               {isExpanded ? (
                 <div className="space-y-3">
-                  <div className="max-h-[200px] overflow-auto text-sm leading-6 text-gray-600">
-                    {job.description?.trim() ? job.description : job.matchLabel}
+                  <div
+                    className="measure prose-rhythm max-h-[200px] overflow-auto text-role-body text-ink-muted"
+                    title={sanitizeJobDescription(job.description ?? "", job.company) || job.matchLabel}
+                  >
+                    {sanitizeJobDescription(job.description ?? "", job.company) || job.matchLabel}
                   </div>
                   <ul className="space-y-1 text-sm">
                     {reqs.map((r) => (
@@ -2210,7 +2126,7 @@ export default function RecommendedJobsSection({
                         ) : (
                           <X className={iconClass("inline", "text-fg-tertiary")} />
                         )}
-                        <span className="text-gray-600">{r.label}</span>
+                        <span className="text-ink-muted">{r.label}</span>
                       </li>
                     ))}
                   </ul>
@@ -2234,7 +2150,7 @@ export default function RecommendedJobsSection({
                     jobId={job.id}
                     jobTitle={job.title}
                     company={job.company}
-                    jobDescription={job.description?.trim() || job.matchLabel || job.title}
+                    jobDescription={sanitizeJobDescription(job.description ?? "", job.company) || job.title}
                     hasResume={hasResume}
                     triggerClassName="analyze-btn w-full justify-center"
                   />
@@ -2283,7 +2199,7 @@ export default function RecommendedJobsSection({
                     className={cn(
                       "inline-flex h-9 min-w-9 items-center justify-center rounded-full px-3 text-sm font-medium transition",
                       token === safePage
-                        ? "bg-info text-white shadow-sm"
+                        ? "bg-info text-accent-ink shadow-sm"
                         : "border border-border-default bg-surface text-fg-secondary hover:border-info hover:bg-info-50"
                     )}
                   >
@@ -2311,7 +2227,7 @@ export default function RecommendedJobsSection({
       (liveListings > 0 || pageJobs.length > 0) ? (
         <div className="rounded-xl border border-border-default bg-surface px-6 py-10 text-center">
           <UserSearch className="mx-auto h-20 w-20 text-info" />
-          <h3 className="mt-4 text-[20px] font-semibold text-fg-primary">No profile matches found</h3>
+          <h3 className="mt-4 text-role-subheading font-semibold text-fg-primary">No profile matches found</h3>
           <p className="mt-2 text-sm text-fg-tertiary">
             {matchedListings > 0
               ? `${matchedListings.toLocaleString()} jobs match your profile in the index. Try browsing all jobs or updating your skills.`
@@ -2325,7 +2241,7 @@ export default function RecommendedJobsSection({
                 setSkillsPick(new Set());
                 setCurrentPage(1);
               }}
-              className="inline-flex h-10 items-center rounded-[20px] bg-info px-5 text-sm font-medium text-white hover:bg-info-foreground"
+              className="inline-flex h-10 items-center rounded-[20px] bg-info px-5 text-sm font-medium text-accent-ink hover:bg-info-foreground"
             >
               Browse all {liveListings.toLocaleString()} jobs
             </button>
@@ -2343,7 +2259,7 @@ export default function RecommendedJobsSection({
         <EmptyState
           icon={SearchX}
           title="No jobs indexed yet"
-          description="Live listings will appear here once the job ingest pipeline populates ATS sources."
+          description="Jobs will appear here once the ingest pipeline adds rows to the catalog."
         />
       ) : null}
 
@@ -2395,9 +2311,9 @@ export default function RecommendedJobsSection({
       </div>
 
       {skillHints.length > 0 ? (
-        <aside className="right-sidebar hidden lg:sticky lg:top-[calc(var(--dash-topnav-h,56px)+36px)] lg:mt-9 lg:block lg:self-start">
+        <aside className="right-sidebar hidden lg:sticky lg:top-[var(--dash-topnav-h,52px)] lg:block lg:self-start">
           <section className="sidebar-card">
-            <h3 className="card-title">Your Skills</h3>
+            <h3 className="card-title font-sans">Your Skills</h3>
             <div className="flex flex-wrap gap-1.5">
               {skillHints.map((skill) => (
                 <span
@@ -2420,11 +2336,13 @@ export default function RecommendedJobsSection({
         </aside>
       ) : null}
       </div>
+        </div>
+      ) : null}
 
       {mobileDetailJobId ? (
-        <div className="fixed inset-0 z-[125] bg-surface p-4 md:hidden">
+        <div className="fixed inset-0 z-modal bg-surface p-4 md:hidden">
           <div className="mb-3 flex items-center justify-between">
-            <h3 className="text-base font-semibold text-fg-primary">Job Details</h3>
+            <h3 className="font-sans text-role-subheading text-ink">Job Details</h3>
             <button type="button" onClick={() => setMobileDetailJobId(null)}>
               <X className="h-5 w-5 text-fg-secondary" />
             </button>
@@ -2435,14 +2353,21 @@ export default function RecommendedJobsSection({
             const { job, meta } = jobEntry;
             return (
               <div className="space-y-3">
-                <h4 className="text-lg font-semibold text-fg-primary">{job.title}</h4>
-                <p className="text-sm text-fg-secondary">{job.company}</p>
-                <p className="text-sm text-fg-tertiary">
+                <h4 className="text-role-subheading line-clamp-2 text-ink" title={job.title}>
+                  {job.title}
+                </h4>
+                <p className="text-role-body-small truncate text-ink-muted" title={job.company}>
+                  {job.company}
+                </p>
+                <p className="text-role-caption truncate text-ink-subtle">
                   {job.location}
                   {meta.jobTypes[0] ? ` · ${meta.jobTypes[0]}` : ""}
                 </p>
-                <p className="max-h-[45vh] overflow-auto text-sm leading-6 text-fg-secondary">
-                  {job.description?.trim() ? job.description : job.matchLabel}
+                <p
+                  className="measure prose-rhythm max-h-[45vh] overflow-auto text-role-body text-ink-muted"
+                  title={sanitizeJobDescription(job.description ?? "", job.company) || job.matchLabel}
+                >
+                  {sanitizeJobDescription(job.description ?? "", job.company) || job.matchLabel}
                 </p>
                 {job.applyUrl ? (
                   <JobApplyButton
@@ -2458,7 +2383,7 @@ export default function RecommendedJobsSection({
                   jobId={job.id}
                   jobTitle={job.title}
                   company={job.company}
-                  jobDescription={job.description?.trim() || job.matchLabel || job.title}
+                  jobDescription={sanitizeJobDescription(job.description ?? "", job.company) || job.title}
                   hasResume={hasResume}
                   triggerClassName="analyze-btn w-full justify-center"
                 />
@@ -2466,17 +2391,6 @@ export default function RecommendedJobsSection({
             );
           })()}
         </div>
-      ) : null}
-
-      {showScrollTop ? (
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-6 right-6 z-[110] inline-flex h-12 w-12 items-center justify-center rounded-full border border-border-default bg-surface text-fg-secondary transition hover:bg-surface-hover hover:shadow-md"
-          aria-label="Scroll to top"
-        >
-          <ArrowUp className="h-5 w-5" />
-        </button>
       ) : null}
 
       <ApplyFollowupPrompt onMarkApplied={markJobApplied} onSaveForLater={saveJobForLater} />

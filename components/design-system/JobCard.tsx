@@ -1,10 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Bookmark } from "lucide-react";
-import ResumeIntelligenceDialog from "@/components/talent-intelligence/ResumeIntelligenceDialog";
 import JobApplyButton from "@/components/design-system/JobApplyButton";
+import { FreshnessIndicator } from "@/components/product/FreshnessIndicator";
+import { MatchScore } from "@/components/product/MatchScore";
+import { SalaryDisplay, type SalaryFigure } from "@/components/product/SalaryDisplay";
+import { TrustIndicator } from "@/components/product/TrustIndicator";
+import SourceBadge from "@/components/icons/SourceBadge";
 import { type JobCardData } from "@/lib/job-card-data";
+import { formatJobFreshness } from "@/lib/job-freshness";
+import { trustPropsForListing } from "@/lib/job-feed";
+import { parseStatedSalary } from "@/lib/salary-parse";
+import { matchReason } from "@/lib/job-match-reason";
+import { AIProvenance } from "@/components/product/AIProvenance";
+import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary";
 import { iconClass } from "@/lib/icon-styles";
 import { cn } from "@/lib/utils";
 import "./job-card.css";
@@ -19,9 +29,12 @@ type Props = {
   onSave?: (id: string) => void;
   onClick?: () => void;
   onApplyClick?: () => void;
+  /** Kept so callers can still pass it. Analyze Resume renders on the detail panel, not the card. */
   hasResume?: boolean;
+  /** Shown beside missing skills when the viewer has a resume. */
+  tailorHref?: string | null;
   className?: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 function companyInitials(name: string): string {
@@ -30,12 +43,6 @@ function companyInitials(name: string): string {
   const parts = cleaned.split(/\s+/).filter(Boolean);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] ?? ""}${parts[1][0] ?? ""}`.toUpperCase();
-}
-
-function matchBadgeClass(percent: number): string {
-  if (percent >= 80) return "border-emerald-100 bg-emerald-50 text-emerald-700";
-  if (percent >= 60) return "border-red-100 bg-red-50 text-red-700";
-  return "border-amber-100 bg-amber-50 text-amber-700";
 }
 
 function isUsefulChip(value?: string): value is string {
@@ -53,7 +60,7 @@ function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }
       <img
         src={logoUrl}
         alt=""
-        className="h-9 w-9 shrink-0 rounded-md bg-slate-100 object-cover"
+        className="h-9 w-9 shrink-0 rounded-md bg-surface-sunken object-cover"
         onError={() => setFailed(true)}
       />
     );
@@ -61,7 +68,7 @@ function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }
 
   return (
     <span
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-slate-100 text-[12px] font-semibold text-slate-700"
+      className="text-role-caption flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-sunken font-semibold text-ink"
       aria-hidden
     >
       {companyInitials(company)}
@@ -71,33 +78,21 @@ function CompanyLogo({ company, logoUrl }: { company: string; logoUrl?: string }
 
 function JobChip({ children }: { children: string }) {
   return (
-    <span className="rounded-[6px] bg-slate-50 px-1.5 py-px text-[11px] leading-tight text-slate-600">
+    <span className="text-role-caption rounded-control bg-surface-sunken px-1.5 py-px leading-tight text-ink-muted tabular-nums">
       {children}
     </span>
   );
 }
 
-function MatchBadge({ percent, className }: { percent: number; className?: string }) {
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 whitespace-nowrap rounded-[6px] border px-2 py-0.5 text-[11.5px] font-semibold leading-tight tabular-nums",
-        matchBadgeClass(percent),
-        className,
-      )}
-    >
-      {percent}% match
-    </span>
-  );
+function salaryFigure(job: JobCardData): SalaryFigure {
+  const parsed = parseStatedSalary(job.description ?? "");
+  if (parsed.kind === "range" || parsed.kind === "single") return parsed;
+  const label = job.salaryRange?.trim();
+  if (!label || label.toLowerCase() === "see listing") return { kind: "undisclosed" };
+  return { kind: "stated", label };
 }
 
-function BookmarkButton({
-  saved,
-  onSave,
-}: {
-  saved: boolean;
-  onSave: () => void;
-}) {
+function BookmarkButton({ saved, onSave }: { saved: boolean; onSave: () => void }) {
   return (
     <button
       type="button"
@@ -107,8 +102,8 @@ function BookmarkButton({
       }}
       aria-label={saved ? "Remove from saved" : "Save job"}
       className={cn(
-        "job-card__bookmark wg-touch-target -mr-0.5 -mt-0.5 shrink-0 rounded-md p-1 text-slate-400 transition-colors hover:text-slate-700 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-400 focus-visible:ring-offset-1",
-        saved && "opacity-100 text-slate-700",
+        "job-card__bookmark wg-touch-target shrink-0 rounded-md p-1 text-ink-subtle transition-colors hover:text-ink focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-hairline focus-visible:ring-offset-1",
+        saved && "text-ink",
       )}
     >
       <Bookmark className={cn(iconClass("inline"), saved && "fill-current")} />
@@ -119,36 +114,17 @@ function BookmarkButton({
 export function JobCardSkeleton() {
   return (
     <article className="job-card" aria-hidden>
-      <div className="flex flex-col gap-3 md:hidden">
-        <div className="flex items-start gap-3">
-          <div className="h-9 w-9 shrink-0 rounded-md wg-skeleton-shimmer" />
-          <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-            <div className="h-3.5 w-28 rounded wg-skeleton-shimmer" />
-            <div className="h-3 w-36 rounded wg-skeleton-shimmer" />
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      <div className="flex items-start gap-3">
+        <div className="h-9 w-9 shrink-0 rounded-md wg-skeleton-shimmer" />
+        <div className="min-w-0 flex-1 space-y-2">
           <div className="h-4 w-2/3 max-w-[240px] rounded wg-skeleton-shimmer" />
-          <div className="h-5 w-16 shrink-0 rounded-[6px] wg-skeleton-shimmer" />
-        </div>
-        <div className="h-10 w-full rounded-lg wg-skeleton-shimmer" />
-      </div>
-
-      <div className="hidden md:flex md:items-start md:gap-3">
-        <div className="flex min-w-0 flex-1 items-start gap-3">
-          <div className="h-9 w-9 shrink-0 rounded-md wg-skeleton-shimmer" />
-          <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-            <div className="h-4 w-2/3 max-w-[240px] rounded wg-skeleton-shimmer" />
-            <div className="h-3 w-1/2 max-w-[200px] rounded wg-skeleton-shimmer" />
-            <div className="flex gap-1.5 pt-0.5">
-              <div className="h-5 w-16 rounded-[6px] wg-skeleton-shimmer" />
-              <div className="h-5 w-14 rounded-[6px] wg-skeleton-shimmer" />
-            </div>
+          <div className="h-3 w-1/2 max-w-[200px] rounded wg-skeleton-shimmer" />
+          <div className="h-3 w-3/4 max-w-[280px] rounded wg-skeleton-shimmer" />
+          <div className="flex gap-1.5 pt-0.5">
+            <div className="h-5 w-16 rounded-control wg-skeleton-shimmer" />
+            <div className="h-5 w-14 rounded-control wg-skeleton-shimmer" />
           </div>
-        </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
-          <div className="h-5 w-16 rounded-[6px] wg-skeleton-shimmer" />
-          <div className="h-9 w-[5.5rem] rounded-lg wg-skeleton-shimmer" />
+          <div className="h-8 w-full rounded wg-skeleton-shimmer" />
         </div>
       </div>
     </article>
@@ -163,73 +139,35 @@ export default function JobCard({
   onSave,
   onClick,
   onApplyClick,
-  hasResume = false,
+  tailorHref,
   className,
   children,
 }: Props) {
   const applyHref = job.applyUrl?.trim();
   const canApply = Boolean(applyHref);
-  const jobDescription = job.description?.trim() || job.title;
-  const workType = job.workMode || job.employmentType;
-
-  const metaParts = [job.company, job.location, workType].filter((part, i, arr) => {
-    const value = part?.trim();
-    return Boolean(value) && arr.findIndex((item) => item?.trim() === value) === i;
+  const salary = salaryFigure(job);
+  const trust = trustPropsForListing({
+    title: job.title,
+    company: job.company,
+    description: job.description,
+    applyUrl: job.applyUrl,
+    postedAtIso: job.postedAtIso,
+    source: job.source,
+    isCommunity: job.source === "reddit" || job.source === "hackernews" || job.source === "rss",
   });
-
-  const locationMeta = [job.location, workType].filter((part, i, arr) => {
-    const value = part?.trim();
-    return Boolean(value) && arr.findIndex((item) => item?.trim() === value) === i;
+  const freshnessLabel = formatJobFreshness(job.postedAtIso);
+  const chips = [job.workMode, job.employmentType, job.experience, job.location].filter(isUsefulChip);
+  const summary = buildJobSummary({
+    description: job.description,
+    company: job.company,
+    generatedSummary: job.generatedSummary,
   });
+  const matched = job.matchedSkills ?? [];
+  const missing = job.missingSkills ?? [];
+  const reason =
+    job.matchPercent !== undefined ? matchReason(matched.length, job.profileSkillCount ?? 0) : null;
 
-  const chips = [job.salaryRange, job.experience, job.postedAgo].filter(isUsefulChip);
-  const showSkillGaps = Boolean(job.missingSkills && job.missingSkills.length > 0);
-
-  function renderExtras() {
-    return (
-      <>
-        {chips.length > 0 ? (
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {chips.map((chip) => (
-              <JobChip key={chip}>{chip}</JobChip>
-            ))}
-          </div>
-        ) : null}
-
-        {showSkillGaps ? (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {job.missingSkills!.map((skill) => (
-              <span
-                key={skill}
-                className="rounded-[6px] border border-slate-200 bg-white px-1.5 py-0.5 text-[11.5px] leading-tight text-slate-500"
-              >
-                {skill}
-              </span>
-            ))}
-          </div>
-        ) : null}
-
-        {hasResume ? (
-          <div
-            className="mt-2"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            <ResumeIntelligenceDialog
-              jobId={job.id}
-              jobTitle={job.title}
-              company={job.company}
-              jobDescription={jobDescription}
-              hasResume={hasResume}
-              triggerClassName="analyze-btn"
-            />
-          </div>
-        ) : null}
-      </>
-    );
-  }
-
-  function renderApply(className?: string) {
+  function renderApply(extraClass?: string) {
     if (!canApply || !applyHref) return null;
     return (
       <JobApplyButton
@@ -239,7 +177,7 @@ export default function JobCard({
         applyUrl={applyHref}
         source={job.source}
         onClick={onApplyClick}
-        className={className}
+        className={extraClass}
       />
     );
   }
@@ -247,7 +185,7 @@ export default function JobCard({
   return (
     <article
       id={id}
-      style={{ animationDelay: `${index * 40}ms` }}
+      style={{ animationDelay: `calc(var(--duration-fast) * ${index} / 3)` }}
       onClick={onClick}
       onKeyDown={
         onClick
@@ -263,70 +201,79 @@ export default function JobCard({
       tabIndex={onClick ? 0 : undefined}
       className={cn("job-card wg-job-card-enter group min-w-0", onClick && "cursor-pointer", className)}
     >
-      <div className="flex flex-col gap-2 md:hidden">
-        <div className="flex items-start gap-2.5">
-          <CompanyLogo company={job.company} logoUrl={job.companyLogo} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-medium leading-snug text-slate-700">{job.company}</p>
-            {locationMeta.length > 0 ? (
-              <p className="mt-0.5 truncate text-[13px] leading-snug text-slate-500">
-                {locationMeta.join(" · ")}
-              </p>
-            ) : null}
-          </div>
-          {onSave ? <BookmarkButton saved={saved} onSave={() => onSave(job.id)} /> : null}
-        </div>
-
-        <div className="flex items-start gap-2">
-          <h3 className="min-w-0 flex-1 text-[14px] font-semibold leading-snug tracking-tight text-slate-900">
+      <div className="flex items-start gap-2.5">
+        <CompanyLogo company={job.company} logoUrl={job.companyLogo} />
+        <div className="min-w-0 flex-1">
+          <h3 className="font-sans text-role-card-title line-clamp-2 min-w-0 text-ink" title={job.title}>
             {job.title}
           </h3>
-          {job.matchPercent !== undefined ? <MatchBadge percent={job.matchPercent} /> : null}
-        </div>
-
-        {renderExtras()}
-
-        {canApply ? (
-          <div
-            className="w-full"
-            onClick={(event) => event.stopPropagation()}
-            onKeyDown={(event) => event.stopPropagation()}
-          >
-            {renderApply("w-full")}
-          </div>
-        ) : null}
-      </div>
-
-      <div className="hidden md:flex md:items-start md:gap-2.5">
-        <div className="flex min-w-0 flex-1 items-start gap-2.5">
-          <CompanyLogo company={job.company} logoUrl={job.companyLogo} />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-start gap-2">
-              <h3 className="min-w-0 flex-1 truncate text-[14px] font-semibold leading-snug tracking-tight text-slate-900">
-                {job.title}
-              </h3>
-              {onSave ? <BookmarkButton saved={saved} onSave={() => onSave(job.id)} /> : null}
+          <p className="font-sans text-role-caption mt-0.5 truncate text-ink-muted" title={job.company}>
+            {job.company}
+          </p>
+          {job.matchPercent !== undefined && reason ? (
+            <div
+              className="mt-1"
+              onClick={(event) => event.stopPropagation()}
+              onKeyDown={(event) => event.stopPropagation()}
+            >
+              <MatchScore
+                score={job.matchPercent}
+                reason={reason}
+                tone="neutral"
+                tailorHref={tailorHref}
+                requirements={[
+                  ...matched.map((label) => ({ label, met: true })),
+                  ...missing.filter((label) => !matched.includes(label)).map((label) => ({ label, met: false })),
+                ]}
+              />
             </div>
-            {metaParts.length > 0 ? (
-              <p className="mt-0.5 truncate text-[13px] leading-snug text-slate-500">
-                {metaParts.join(" · ")}
-              </p>
-            ) : null}
-            {renderExtras()}
-          </div>
-        </div>
-
-        {job.matchPercent !== undefined || canApply ? (
+          ) : null}
           <div
-            className="flex shrink-0 flex-col items-end gap-2"
+            className="mt-1 flex flex-wrap items-baseline gap-x-2"
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => event.stopPropagation()}
           >
-            {job.matchPercent !== undefined ? <MatchBadge percent={job.matchPercent} /> : null}
-            {renderApply()}
+            <SalaryDisplay salary={salary} />
+            <SourceBadge source={job.source} url={applyHref} href={applyHref || undefined} />
+            {freshnessLabel ? (
+              <FreshnessIndicator
+                status={freshnessLabel.includes("may no longer be open") ? "stale" : "unknown"}
+                label={freshnessLabel}
+              />
+            ) : null}
+            {trust ? <TrustIndicator {...trust} /> : null}
           </div>
-        ) : null}
+          {chips.length > 0 ? (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {chips.map((chip) => (
+                <JobChip key={chip}>{chip}</JobChip>
+              ))}
+            </div>
+          ) : null}
+          {summary ? (
+            <div className="mt-2">
+              <p className="measure text-role-body text-ink-muted">
+                <span className="font-medium text-ink">{jobSummaryLabel(summary.kind)}. </span>
+                {summary.text}
+              </p>
+              {summary.kind === "ai" ? (
+                <AIProvenance label="AI summary" summary="Generated and stored. Not the original posting." href="/trust#match" hrefLabel="What generated text means" />
+              ) : null}
+            </div>
+          ) : null}
+        </div>
       </div>
+
+      {onSave || canApply ? (
+        <div
+          className="mt-3 flex flex-wrap items-center justify-between gap-2"
+          onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+        >
+          {onSave ? <BookmarkButton saved={saved} onSave={() => onSave(job.id)} /> : <span />}
+          {renderApply()}
+        </div>
+      ) : null}
 
       {children ? <div className="job-card__expanded">{children}</div> : null}
     </article>
