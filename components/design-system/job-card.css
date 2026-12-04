@@ -551,15 +551,15 @@
 /* Match badge */
 .match-badge {
   display: inline-flex;
-  shrink-0;
-  whitespace-nowrap;
-  rounded: var(--wg-radius-sm);
+  flex-shrink: 0;
+  white-space: nowrap;
+  border-radius: var(--wg-radius-sm);
   border: 1px solid;
   padding: var(--wg-space-1) var(--wg-space-2);
   font-size: var(--wg-text-xs);
   font-weight: 600;
   line-height: 1;
-  tabular-nums: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .match-badge-high {
