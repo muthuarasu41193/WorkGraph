@@ -13,6 +13,8 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from app.ingest.adzuna import fetch_adzuna_jobs
 from app.ingest.ashby import fetch_ashby_jobs
+from app.ingest.base import env_int
 from app.ingest.greenhouse import fetch_greenhouse_jobs
 from app.ingest.lever import fetch_lever_jobs
 from app.ingest.sync_rss import fetch_public_feed_jobs
@@ -98,19 +101,31 @@ def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]],
     }
     all_rows: list[dict[str, Any]] = []
 
-    failed: list[str] = []
+    targets: list[tuple[str, str, Any]] = []
     for source, count_key, fetch in (
         ("greenhouse", "greenhouse_boards", fetch_greenhouse_jobs),
         ("lever", "lever_sites", fetch_lever_jobs),
         ("ashby", "ashby_slugs", fetch_ashby_jobs),
     ):
-        for slug in companies[source]:
-            boards[count_key] += 1
-            try:
-                all_rows.extend(fetch(slug))
-            except Exception as exc:  # one bad board must not end the run
+        boards[count_key] = len(companies[source])
+        targets.extend((source, slug, fetch) for slug in companies[source])
+
+    def fetch_board(target: tuple[str, str, Any]) -> list[dict[str, Any]] | None:
+        source, slug, fetch = target
+        try:
+            return fetch(slug)
+        except Exception as exc:  # one bad board must not end the run
+            LOG.warning("Board failed source=%s slug=%s error=%s %s", source, slug, type(exc).__name__, exc)
+            return None
+
+    failed: list[str] = []
+    with ThreadPoolExecutor(max_workers=env_int("INGEST_WORKERS", 8, min_value=1, max_value=32)) as pool:
+        # map() yields in list order, so dedupe results do not depend on which board answers first.
+        for (source, _, _), rows in zip(targets, pool.map(fetch_board, targets)):
+            if rows is None:
                 failed.append(source)
-                LOG.warning("Board failed source=%s slug=%s error=%s %s", source, slug, type(exc).__name__, exc)
+            else:
+                all_rows.extend(rows)
     boards["failed_boards"] = len(failed)
     boards["failed_sources"] = sorted(set(failed))
 
@@ -129,6 +144,12 @@ def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]],
     return all_rows, boards
 
 
+def _chunks(values: list[str], size: int = 500):
+    unique = list(dict.fromkeys(values))
+    for start in range(0, len(unique), size):
+        yield unique[start : start + size]
+
+
 def persist_normalized_jobs(session: Session, normalized_jobs: list[dict[str, Any]]) -> dict[str, int]:
     """
     Upsert normalized rows into Job table.
@@ -137,17 +158,28 @@ def persist_normalized_jobs(session: Session, normalized_jobs: list[dict[str, An
     """
     counts = {"examined": 0, "inserted": 0, "updated": 0, "unchanged": 0}
 
+    # Two lookups per chunk instead of one or two per row.
+    by_url: dict[str, Job] = {}
+    url_by_external_id: dict[str, str] = {}
+    for chunk in _chunks([row["apply_url"] for row in normalized_jobs]):
+        for job in session.scalars(select(Job).where(Job.apply_url.in_(chunk))):
+            by_url[job.apply_url] = job
+    for chunk in _chunks([row["external_id"] for row in normalized_jobs]):
+        found = session.execute(select(Job.external_id, Job.apply_url).where(Job.external_id.in_(chunk)))
+        url_by_external_id.update({external_id: url for external_id, url in found})
+
     for row in normalized_jobs:
         counts["examined"] += 1
         apply_url = row["apply_url"]
         external_id = row["external_id"]
 
-        existing = session.scalar(select(Job).where(Job.apply_url == apply_url))
+        existing = by_url.get(apply_url)
         if existing is not None:
             if existing.content_hash == row["content_hash"]:
                 counts["unchanged"] += 1
                 continue
             existing.external_id = external_id
+            url_by_external_id[external_id] = apply_url
             existing.title = row["title"]
             existing.company = row["company"]
             existing.location = row["location"]
@@ -164,35 +196,36 @@ def persist_normalized_jobs(session: Session, normalized_jobs: list[dict[str, An
             continue
 
         # New row — guard against external_id collision with different URL (rare ATS glitch).
-        ext_conflict = session.scalar(select(Job).where(Job.external_id == external_id))
-        if ext_conflict is not None:
+        conflict_url = url_by_external_id.get(external_id)
+        if conflict_url is not None:
             LOG.warning(
                 "Skipping external_id collision (different URL?): ext=%s existing_url=%s new_url=%s",
                 external_id,
-                ext_conflict.apply_url,
+                conflict_url,
                 apply_url,
             )
             counts["unchanged"] += 1
             continue
 
-        session.add(
-            Job(
-                external_id=external_id,
-                title=row["title"],
-                company=row["company"],
-                location=row["location"],
-                description=row["description"],
-                apply_url=apply_url,
-                posted_at=row["posted_at"],
-                source=row["source"],
-                kind=row.get("kind") or "listing",
-                classification=row.get("classification") or "employer_hiring",
-                is_community=bool(row.get("is_community", False)),
-                content_hash=row["content_hash"],
-                embedding_json=None,
-                embedding_model_version=None,
-            )
+        job = Job(
+            external_id=external_id,
+            title=row["title"],
+            company=row["company"],
+            location=row["location"],
+            description=row["description"],
+            apply_url=apply_url,
+            posted_at=row["posted_at"],
+            source=row["source"],
+            kind=row.get("kind") or "listing",
+            classification=row.get("classification") or "employer_hiring",
+            is_community=bool(row.get("is_community", False)),
+            content_hash=row["content_hash"],
+            embedding_json=None,
+            embedding_model_version=None,
         )
+        session.add(job)
+        by_url[apply_url] = job
+        url_by_external_id[external_id] = apply_url
         counts["inserted"] += 1
 
     session.flush()
@@ -203,7 +236,9 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     """Fetch ATS feeds and upsert rows via Supabase PostgREST (service role key)."""
     from app.ingest.supabase_rest import persist_normalized_jobs_via_rest
 
+    started = time.monotonic()
     all_rows, boards = collect_normalized_jobs(companies_path)
+    fetched = time.monotonic()
     totals: dict[str, Any] = {
         **boards,
         "normalized_rows": len(all_rows),
@@ -218,6 +253,9 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     totals["updated"] = agg["updated"]
     totals["unchanged"] = agg["unchanged"]
     totals["upserted"] = agg["upserted"]
+    totals["fetch_seconds"] = round(fetched - started, 1)
+    totals["persist_seconds"] = round(time.monotonic() - fetched, 1)
+    LOG.info("Ingest timing fetch=%ss persist=%ss", totals["fetch_seconds"], totals["persist_seconds"])
 
     LOG.info(
         "Ingest complete (REST) boards/gh=%s lever=%s ashby=%s adzuna=%s community=%s rows=%s upserted=%s",
@@ -234,7 +272,9 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
 
 def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]:
     """Fetch every configured board/site/slug and persist normalized rows."""
+    started = time.monotonic()
     all_rows, boards = collect_normalized_jobs(companies_path)
+    fetched = time.monotonic()
 
     totals: dict[str, Any] = {
         **boards,
@@ -265,6 +305,9 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
             skip_sources=frozenset(boards["failed_sources"]),
         )
 
+    totals["fetch_seconds"] = round(fetched - started, 1)
+    totals["persist_seconds"] = round(time.monotonic() - fetched, 1)
+    LOG.info("Ingest timing fetch=%ss persist=%ss", totals["fetch_seconds"], totals["persist_seconds"])
     LOG.info(
         "Ingest complete boards/gh=%s lever=%s ashby=%s adzuna=%s community=%s rows=%s inserted=%s updated=%s unchanged=%s pruned=%s",
         totals["greenhouse_boards"],
