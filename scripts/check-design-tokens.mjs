@@ -83,7 +83,8 @@ function walk(dir, acc = []) {
 
 const failures = [];
 for (const file of walk(root)) {
-  const rel = path.relative(root, file);
+  // Forward slashes so the lists below also match on Windows.
+  const rel = path.relative(root, file).split(path.sep).join("/");
   if (allow.has(rel) || skipFiles.has(rel)) continue;
   if (rel.startsWith("scripts/")) continue;
   if (rel.includes("/__tests__/") || rel.endsWith(".test.ts") || rel.endsWith(".test.tsx")) continue;

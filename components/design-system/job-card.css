@@ -395,7 +395,7 @@
   cursor: pointer;
   transition:
     background-color var(--wg-duration) var(--wg-ease),
-    transform var(--wg-duration-100) var(--wg-ease-out),
+    transform var(--wg-time-100) var(--wg-ease-out),
     box-shadow var(--wg-duration) var(--wg-ease);
   text-decoration: none;
   white-space: nowrap;

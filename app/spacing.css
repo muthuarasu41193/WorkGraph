@@ -26,14 +26,14 @@
   --wg-space-20: 5rem;     /* 80px */
   --wg-space-24: 6rem;     /* 96px */
   --wg-duration: 180ms;
-  --wg-duration-100: 100ms;
-  --wg-duration-160: 160ms;
-  --wg-duration-200: 200ms;
-  --wg-duration-300: 300ms;
-  --wg-duration-600: 0.6s;
-  --wg-duration-1400: 1.4s;
-  --wg-duration-1500: 1.5s;
-  --wg-duration-2200: 2.2s;
+  --wg-time-100: 100ms;
+  --wg-time-160: 160ms;
+  --wg-time-200: 200ms;
+  --wg-time-300: 300ms;
+  --wg-time-600: 0.6s;
+  --wg-time-1400: 1.4s;
+  --wg-time-1500: 1.5s;
+  --wg-time-2200: 2.2s;
   --wg-ease: cubic-bezier(0.4, 0, 0.2, 1);
   --wg-ease-out: cubic-bezier(0, 0, 0.2, 1);
   --wg-ease-in: cubic-bezier(0.4, 0, 1, 1);

@@ -17,7 +17,7 @@
       background-color var(--wg-duration) var(--wg-ease),
       border-color var(--wg-duration) var(--wg-ease),
       box-shadow var(--wg-duration) var(--wg-ease),
-      transform var(--wg-duration-100) var(--wg-ease-out);
+      transform var(--wg-time-100) var(--wg-ease-out);
     outline: none;
     user-select: none;
     white-space: nowrap;
@@ -169,7 +169,7 @@
     border: 2px solid currentColor;
     border-right-color: transparent;
     border-radius: 50%;
-    animation: wg-spin var(--wg-duration-600) linear infinite;
+    animation: wg-spin var(--wg-time-600) linear infinite;
   }
 
   .wg-btn-primary.wg-btn-loading::after {
