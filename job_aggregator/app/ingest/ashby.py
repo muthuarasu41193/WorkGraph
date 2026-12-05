@@ -15,12 +15,12 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
+from app.ingest.board_http import BoardUnavailable, fetch_board_json
 from app.utils import (
     LOG,
     MAX_DESCRIPTION_CHARS,
     canonical_job_text,
     clean_description,
-    http_get_json,
     sha256_hex,
 )
 
@@ -45,14 +45,10 @@ def fetch_ashby_jobs(job_board_slug: str) -> list[dict[str, Any]]:
         return []
 
     url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
-    payload = http_get_json(url, params={"includeCompensation": "false"})
-    if not isinstance(payload, dict):
-        LOG.warning("Ashby unexpected payload for slug=%s", slug)
-        return []
-
-    jobs_raw = payload.get("jobs")
+    payload = fetch_board_json(url, params={"includeCompensation": "false"})
+    jobs_raw = payload.get("jobs") if isinstance(payload, dict) else None
     if not isinstance(jobs_raw, list):
-        return []
+        raise BoardUnavailable("unexpected Ashby payload")
 
     company_display = slug.replace("-", " ").strip()
 

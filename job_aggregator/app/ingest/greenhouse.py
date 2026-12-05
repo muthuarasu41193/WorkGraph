@@ -10,7 +10,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, clean_description, http_get_json, sha256_hex
+from app.ingest.board_http import BoardGone, BoardUnavailable, fetch_board_json
+from app.utils import LOG, canonical_job_text, clean_description, sha256_hex
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -37,22 +38,22 @@ def fetch_greenhouse_jobs(board_token: str) -> list[dict[str, Any]]:
     if not token:
         return []
 
-    board_meta = http_get_json(f"https://boards-api.greenhouse.io/v1/boards/{token}")
+    # The display name is a nicety; the jobs request below decides whether the board is up.
+    try:
+        board_meta = fetch_board_json(f"https://boards-api.greenhouse.io/v1/boards/{token}")
+    except (BoardGone, BoardUnavailable):
+        board_meta = None
     company_name = token
     if isinstance(board_meta, dict):
         company_name = str(board_meta.get("name") or token).strip()
 
-    payload = http_get_json(
+    payload = fetch_board_json(
         f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
         params={"content": "true"},
     )
-    if not isinstance(payload, dict):
-        LOG.warning("Greenhouse unexpected payload for board=%s", token)
-        return []
-
-    raw_jobs = payload.get("jobs")
+    raw_jobs = payload.get("jobs") if isinstance(payload, dict) else None
     if not isinstance(raw_jobs, list):
-        return []
+        raise BoardUnavailable("unexpected Greenhouse payload")
 
     normalized: list[dict[str, Any]] = []
     for job in raw_jobs:

@@ -28,7 +28,7 @@ class AdapterDescriptionTests(unittest.TestCase):
                 }
             return {"name": "Acme"}
 
-        with mock.patch.object(greenhouse, "http_get_json", side_effect=fake):
+        with mock.patch.object(greenhouse, "fetch_board_json", side_effect=fake):
             rows = greenhouse.fetch_greenhouse_jobs("acme")
 
         jobs_params = [p for u, p in calls if u.endswith("/jobs")][0]
@@ -43,7 +43,7 @@ class AdapterDescriptionTests(unittest.TestCase):
             "description": "<div><b>Hire</b> people</div>",
             "lists": [{"text": "You will", "content": "<li>Source candidates</li>"}],
         }
-        with mock.patch.object(lever, "http_get_json", return_value=[posting]):
+        with mock.patch.object(lever, "fetch_board_json", return_value=[posting]):
             rows = lever.fetch_lever_jobs("acme")
 
         self.assertNotIn("<", rows[0]["description"])
@@ -56,14 +56,14 @@ class AdapterDescriptionTests(unittest.TestCase):
             "jobUrl": "https://example.test/z",
             "descriptionPlain": "Latency < 5ms and uptime > 99%",
         }
-        with mock.patch.object(ashby, "http_get_json", return_value={"jobs": [job]}):
+        with mock.patch.object(ashby, "fetch_board_json", return_value={"jobs": [job]}):
             rows = ashby.fetch_ashby_jobs("Acme")
 
         self.assertEqual(rows[0]["description"], "Latency < 5ms and uptime > 99%")
 
     def test_ashby_html_fallback_is_stripped(self):
         job = {"id": "y", "title": "SRE", "jobUrl": "https://example.test/y", "descriptionHtml": "<p>On call</p>"}
-        with mock.patch.object(ashby, "http_get_json", return_value={"jobs": [job]}):
+        with mock.patch.object(ashby, "fetch_board_json", return_value={"jobs": [job]}):
             rows = ashby.fetch_ashby_jobs("Acme")
 
         self.assertEqual(rows[0]["description"], "On call")

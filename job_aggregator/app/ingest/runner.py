@@ -35,7 +35,13 @@ _PRUNE_ATS_SOURCES = frozenset({"greenhouse", "lever", "ashby"})
 # INGEST_PRUNE_MISSING — a transient empty response would wipe the partition.
 
 
-def prune_jobs_missing_from_fetch(session: Session, apply_urls: set[str], *, min_fetched: int) -> int:
+def prune_jobs_missing_from_fetch(
+    session: Session,
+    apply_urls: set[str],
+    *,
+    min_fetched: int,
+    skip_sources: frozenset[str] = frozenset(),
+) -> int:
     """
     Delete ATS-backed rows whose apply_url was not returned in this ingest pass.
 
@@ -48,7 +54,13 @@ def prune_jobs_missing_from_fetch(session: Session, apply_urls: set[str], *, min
             min_fetched,
         )
         return 0
-    res = session.execute(delete(Job).where(Job.source.in_(_PRUNE_ATS_SOURCES), Job.apply_url.not_in(apply_urls)))
+    # A source with a failed board is missing URLs for reasons other than closed roles.
+    if skip_sources:
+        LOG.warning("Not pruning sources with failed boards: %s", ", ".join(sorted(skip_sources)))
+    sources = _PRUNE_ATS_SOURCES - skip_sources
+    if not sources:
+        return 0
+    res = session.execute(delete(Job).where(Job.source.in_(sources), Job.apply_url.not_in(apply_urls)))
     removed = int(res.rowcount or 0)
     if removed:
         LOG.info("Pruned %s jobs no longer returned by ATS feeds", removed)
@@ -73,10 +85,10 @@ def load_companies(path: Path) -> dict[str, list[str]]:
     return out
 
 
-def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Fetch all ATS boards and return normalized rows + board/site counts."""
     companies = load_companies(companies_path)
-    boards = {
+    boards: dict[str, Any] = {
         "greenhouse_boards": 0,
         "lever_sites": 0,
         "ashby_slugs": 0,
@@ -86,17 +98,21 @@ def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]],
     }
     all_rows: list[dict[str, Any]] = []
 
-    for token in companies["greenhouse"]:
-        boards["greenhouse_boards"] += 1
-        all_rows.extend(fetch_greenhouse_jobs(token))
-
-    for site in companies["lever"]:
-        boards["lever_sites"] += 1
-        all_rows.extend(fetch_lever_jobs(site))
-
-    for slug in companies["ashby"]:
-        boards["ashby_slugs"] += 1
-        all_rows.extend(fetch_ashby_jobs(slug))
+    failed: list[str] = []
+    for source, count_key, fetch in (
+        ("greenhouse", "greenhouse_boards", fetch_greenhouse_jobs),
+        ("lever", "lever_sites", fetch_lever_jobs),
+        ("ashby", "ashby_slugs", fetch_ashby_jobs),
+    ):
+        for slug in companies[source]:
+            boards[count_key] += 1
+            try:
+                all_rows.extend(fetch(slug))
+            except Exception as exc:  # one bad board must not end the run
+                failed.append(source)
+                LOG.warning("Board failed source=%s slug=%s error=%s %s", source, slug, type(exc).__name__, exc)
+    boards["failed_boards"] = len(failed)
+    boards["failed_sources"] = sorted(set(failed))
 
     adzuna_rows = fetch_adzuna_jobs()
     boards["adzuna_jobs"] = len(adzuna_rows)
@@ -242,7 +258,12 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
         except ValueError:
             min_fetched = 80
         fetched_urls = {row["apply_url"] for row in all_rows}
-        totals["pruned"] = prune_jobs_missing_from_fetch(session, fetched_urls, min_fetched=min_fetched)
+        totals["pruned"] = prune_jobs_missing_from_fetch(
+            session,
+            fetched_urls,
+            min_fetched=min_fetched,
+            skip_sources=frozenset(boards["failed_sources"]),
+        )
 
     LOG.info(
         "Ingest complete boards/gh=%s lever=%s ashby=%s adzuna=%s community=%s rows=%s inserted=%s updated=%s unchanged=%s pruned=%s",
