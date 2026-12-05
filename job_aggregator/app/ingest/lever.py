@@ -10,7 +10,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex
+from app.ingest.board_http import BoardUnavailable, fetch_board_json
+from app.utils import LOG, canonical_job_text, clean_description, sha256_hex
 
 
 def _parse_ms_timestamp(ms: Any) -> datetime | None:
@@ -56,13 +57,12 @@ def fetch_lever_jobs(site: str) -> list[dict[str, Any]]:
         return []
 
     url = f"https://api.lever.co/v0/postings/{site_slug}"
-    payload = http_get_json(url, params={"mode": "json"})
+    payload = fetch_board_json(url, params={"mode": "json"})
     # Historically Lever returned a bare JSON array; some proxies wrap payloads.
     if isinstance(payload, dict) and isinstance(payload.get("data"), list):
         payload = payload["data"]
     if not isinstance(payload, list):
-        LOG.warning("Lever unexpected payload for site=%s", site_slug)
-        return []
+        raise BoardUnavailable("unexpected Lever payload")
 
     company_display = site_slug.replace("-", " ").title()
 
@@ -95,6 +95,7 @@ def fetch_lever_jobs(site: str) -> list[dict[str, Any]]:
         description = _build_description(posting)
         if commitment:
             description = f"{commitment}\n\n{description}"
+        description = clean_description(description)
 
         posted_at = _parse_ms_timestamp(posting.get("createdAt"))
 

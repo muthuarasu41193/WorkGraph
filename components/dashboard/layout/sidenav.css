@@ -192,7 +192,7 @@
 /* ── Nav success states ── */
 
 .wg-nav-item--success-glow {
-  animation: navSuccess 1.5s ease forwards;
+  animation: navSuccess var(--wg-time-1500) ease forwards;
 }
 
 @keyframes navSuccess {
@@ -208,7 +208,7 @@
 }
 
 .wg-nav-item--success-pulse {
-  animation: wg-nav-pulse-once 0.6s ease forwards;
+  animation: wg-nav-pulse-once var(--wg-time-600) ease forwards;
 }
 
 @keyframes wg-nav-pulse-once {
@@ -231,7 +231,7 @@
   display: inline-flex;
   flex-shrink: 0;
   color: var(--wg-text-tertiary);
-  animation: wg-check-fade-in 200ms ease forwards;
+  animation: wg-check-fade-in var(--wg-time-200) ease forwards;
 }
 
 @keyframes wg-check-fade-in {
@@ -270,7 +270,7 @@
   line-height: 1.25;
   color: var(--wg-text-inverse);
   pointer-events: none;
-  animation: wg-nav-tooltip-fade-in 180ms ease forwards;
+  animation: wg-nav-tooltip-fade-in var(--wg-duration) ease forwards;
 }
 
 @keyframes wg-nav-tooltip-fade-in {
@@ -320,7 +320,7 @@
   border-radius: 9999px;
   background: var(--wg-text-tertiary);
   transform: translateY(-50%);
-  animation: wg-unvisited-fade-in 300ms ease forwards;
+  animation: wg-unvisited-fade-in var(--wg-time-300) ease forwards;
 }
 
 @keyframes wg-unvisited-fade-in {
@@ -349,7 +349,7 @@
   color: var(--wg-text-inverse);
   text-align: center;
   pointer-events: none;
-  animation: wg-benefit-hint-in 160ms ease forwards;
+  animation: wg-benefit-hint-in var(--wg-time-160) ease forwards;
 }
 
 @keyframes wg-benefit-hint-in {

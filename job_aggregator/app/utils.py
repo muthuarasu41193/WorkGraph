@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import html
 import logging
 import re
 import time
@@ -32,6 +33,15 @@ def strip_html_to_text(html: str) -> str:
     text = re.sub(r"<[^>]+>", " ", text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+MAX_DESCRIPTION_CHARS = 12_000
+
+
+def clean_description(raw: str) -> str:
+    """Plain, capped text from an ATS HTML field (Greenhouse entity-escapes its HTML)."""
+    text = strip_html_to_text(html.unescape(raw or ""))
+    return html.unescape(text)[:MAX_DESCRIPTION_CHARS]
 
 
 def canonical_job_text(title: str, company: str, location: str, description: str) -> str:

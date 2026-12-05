@@ -15,7 +15,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex
+from app.ingest.board_http import BoardUnavailable, fetch_board_json
+from app.utils import (
+    LOG,
+    MAX_DESCRIPTION_CHARS,
+    canonical_job_text,
+    clean_description,
+    sha256_hex,
+)
 
 
 def _parse_iso8601(value: Any) -> datetime | None:
@@ -38,14 +45,10 @@ def fetch_ashby_jobs(job_board_slug: str) -> list[dict[str, Any]]:
         return []
 
     url = f"https://api.ashbyhq.com/posting-api/job-board/{slug}"
-    payload = http_get_json(url, params={"includeCompensation": "false"})
-    if not isinstance(payload, dict):
-        LOG.warning("Ashby unexpected payload for slug=%s", slug)
-        return []
-
-    jobs_raw = payload.get("jobs")
+    payload = fetch_board_json(url, params={"includeCompensation": "false"})
+    jobs_raw = payload.get("jobs") if isinstance(payload, dict) else None
     if not isinstance(jobs_raw, list):
-        return []
+        raise BoardUnavailable("unexpected Ashby payload")
 
     company_display = slug.replace("-", " ").strip()
 
@@ -67,7 +70,13 @@ def fetch_ashby_jobs(job_board_slug: str) -> list[dict[str, Any]]:
         if job.get("isRemote"):
             location = f"{location} (Remote-friendly)".strip()
 
-        description = str(job.get("descriptionPlain") or job.get("descriptionHtml") or "").strip()
+        # Plain text is only capped: tag stripping would eat "< 5ms ... >" in prose.
+        plain = str(job.get("descriptionPlain") or "").strip()
+        description = (
+            plain[:MAX_DESCRIPTION_CHARS]
+            if plain
+            else clean_description(str(job.get("descriptionHtml") or ""))
+        )
         posted_at = _parse_iso8601(job.get("publishedAt"))
 
         canon = canonical_job_text(title, company_display, location, description)
