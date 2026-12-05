@@ -94,7 +94,15 @@ Edit `companies.json`:
 - **Lever** sites match `jobs.lever.co/{site}` segments.
 - **Ashby** strings are **case-sensitive** board names from `jobs.ashbyhq.com/{slug}`.
 
-Invalid slugs simply yield zero rows — ingestion logs warnings and continues.
+A board that fails is logged and the run continues. While any board of a source is failing, that source is not pruned.
+
+Check every slug against its public API before editing the list:
+
+```bash
+python -m app.main verify-boards --report ../docs/inventory/report.md
+```
+
+`--input` checks another list, `--rows-out` saves the fetched rows as JSONL, and `--write` removes only dead slugs (404/410 or malformed). Slugs that time out or are throttled are reported as `unknown` and kept.
 
 ### Adzuna (optional global feed)
 

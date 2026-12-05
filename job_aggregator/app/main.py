@@ -370,6 +370,19 @@ def _cmd_match(resume: Path, top_k: int) -> int:
     return 0
 
 
+def _cmd_verify_boards(source: Path | None, report: Path | None, rows_out: Path | None, write: bool) -> int:
+    from collections import Counter
+
+    from app.config import COMPANIES_JSON
+    from app.ingest.verify_boards import run_verify
+    from app.utils import configure_logging
+
+    configure_logging()
+    results = run_verify(source or Path(COMPANIES_JSON), report=report, rows_out=rows_out, write=write)
+    print(json.dumps({"boards": dict(Counter(r.status for r in results)), "removed_dead": write}, indent=2))
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="WorkGraph job aggregator — ATS ingest + local embedding match.")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -399,6 +412,13 @@ def build_parser() -> argparse.ArgumentParser:
         help="Find DATABASE_POOLER_REGION when direct db.* fails DNS (IPv6-only); uses Session pooler (IPv4).",
     )
     p_probe.set_defaults(func=lambda _: _cmd_probe_db())
+
+    p_verify = sub.add_parser("verify-boards", help="Check each board slug against its public ATS API.")
+    p_verify.add_argument("--input", type=Path, help="Board list (default: companies.json).")
+    p_verify.add_argument("--report", type=Path, help="Write a markdown report here.")
+    p_verify.add_argument("--rows-out", type=Path, dest="rows_out", help="Write fetched job rows (JSONL) here.")
+    p_verify.add_argument("--write", action="store_true", help="Remove dead slugs from the input file.")
+    p_verify.set_defaults(func=lambda a: _cmd_verify_boards(a.input, a.report, a.rows_out, bool(a.write)))
 
     p_match = sub.add_parser("match", help="Embed resume text locally and print top similarity matches.")
     p_match.add_argument("--resume", required=True, type=Path, help="Plain-text resume (.txt) path.")
