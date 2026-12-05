@@ -81,3 +81,39 @@ After a page of jobs is already chosen, the card lists skills the posting names 
 | 18 | Director of Engineering | 0 | 2 | 0 | 0 | 0 | 2 | — |
 | 19 | High School Teacher | 0 | 2 | 0 | 0 | 0 | 2 | — |
 | 20 | Marketing Manager | 0 | 2 | 0 | 0 | 0 | 2 | — |
+
+## Phase 1: wider title families
+
+**Before** here is the scorer frozen at `aafab9c` (`scripts/job-match-phase1-before.ts`). Every job below is posted 5 days ago.
+
+No row of the recruiting fixture above changed.
+
+### Finance
+
+Headline: Finance Manager. Skills: Financial modeling, Financial analysis, Accounting, Budgeting, Forecasting.
+
+| Title | % before | % after | rank before | rank after | matched after |
+|---|---:|---:|---:|---:|---|
+| Senior Accountant | 0 | 0 | 4 | 4 | — |
+| FP&A Analyst | 20 | 20 | 44 | 44 | Budgeting, Forecasting |
+| Staff Software Engineer | 0 | 0 | 4 | 4 | — |
+
+### Sales
+
+Headline: Account Executive. Skills: Sales, Business development, Negotiation, Salesforce.
+
+| Title | % before | % after | rank before | rank after | matched after |
+|---|---:|---:|---:|---:|---|
+| Business Development Manager | 54 | 54 | 112 | 112 | Sales, Business development, Negotiation, Salesforce |
+| Account Manager | 10 | 10 | 24 | 24 | Negotiation |
+| Registered Nurse | 0 | 0 | 4 | 4 | — |
+
+### Support
+
+Headline: Customer Success Manager. Skills: Customer success, Customer service, Onboarding.
+
+| Title | % before | % after | rank before | rank after | matched after |
+|---|---:|---:|---:|---:|---|
+| Customer Support Specialist | 0 | 0 | 4 | 4 | — |
+| Client Success Lead | 10 | 10 | 24 | 24 | Onboarding |
+| Product Designer | 0 | 0 | 4 | 4 | — |
