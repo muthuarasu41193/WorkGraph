@@ -21,7 +21,6 @@ import {
   fetchLiveHiringSignalJobCards,
   mergeHiringSignalJobCards,
 } from "./employer/hiring-signal-jobs";
-import { selectCandidateIds } from "./feed-candidates";
 
 export type { JobRow };
 
@@ -391,44 +390,6 @@ export async function fetchLiveJobsPage(
 
 const PROFILE_RANK_CANDIDATE_CAP = 5000;
 const PROFILE_RANK_FILTERED_CAP = 2500;
-/** Ids per full-row request; keeps the request URL short. */
-const CANDIDATE_ROW_CHUNK = 200;
-
-/**
- * Rows to rank for a profile. A catalogue within the cap is loaded whole. A larger
- * one is narrowed first, so older relevant listings are not cut off by date.
- */
-export async function fetchRankCandidates(
-  supabase: SupabaseClient,
-  profile: ProfileMatchInput,
-): Promise<{ rows: JobRow[] | null; total: number }> {
-  const newest = () => fetchLiveJobsCatalog(supabase, { maxRows: PROFILE_RANK_CANDIDATE_CAP });
-
-  const { count, error } = await supabase
-    .from("jobs")
-    .select("id", { count: "exact", head: true })
-    .eq("is_community", false);
-  if (error || (count ?? 0) <= PROFILE_RANK_CANDIDATE_CAP) return newest();
-
-  const ids = await selectCandidateIds(supabase, profile);
-  if (!ids || ids.length === 0) return newest();
-
-  const chunks = Array.from({ length: Math.ceil(ids.length / CANDIDATE_ROW_CHUNK) }, (_, i) =>
-    ids.slice(i * CANDIDATE_ROW_CHUNK, (i + 1) * CANDIDATE_ROW_CHUNK),
-  );
-  const pages = await Promise.all(
-    chunks.map((chunk) =>
-      supabase.from("jobs").select(JOB_SELECT_COLUMNS).eq("is_community", false).in("id", chunk),
-    ),
-  );
-  const failed = pages.find((page) => page.error);
-  if (failed) {
-    console.warn("[jobs-catalog] candidate rows select error:", failed.error?.code);
-    return newest();
-  }
-
-  return { rows: pages.flatMap((page) => (page.data ?? []) as JobRow[]), total: count ?? 0 };
-}
 
 async function maybeAttachHiringSignals(
   include: boolean,
@@ -600,7 +561,10 @@ export async function loadLiveJobCardsPage(
       candidates = batch.rows;
       filteredTotal = batch.total;
     } else {
-      candidates = (await fetchRankCandidates(supabase, profile)).rows;
+      const catalog = await fetchLiveJobsCatalog(supabase, {
+        maxRows: PROFILE_RANK_CANDIDATE_CAP,
+      });
+      candidates = catalog.rows;
     }
 
     if (candidates === null) {
