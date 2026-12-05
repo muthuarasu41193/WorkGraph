@@ -179,3 +179,9 @@ Qualifications:
     assert.ok(reqs.every((r) => r.text.length > 0));
   });
 });
+
+describe("scoring aliases stay out of skill extraction", () => {
+  it("reads recruiting from a recruiter posting as one skill", () => {
+    assert.deepEqual(extractJobSkills("Technical Recruiter", "Recruiting."), ["recruiting"]);
+  });
+});

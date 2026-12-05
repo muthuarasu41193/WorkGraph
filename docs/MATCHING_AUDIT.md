@@ -94,8 +94,8 @@ Headline: Finance Manager. Skills: Financial modeling, Financial analysis, Accou
 
 | Title | % before | % after | rank before | rank after | matched after |
 |---|---:|---:|---:|---:|---|
-| Senior Accountant | 0 | 0 | 4 | 4 | — |
-| FP&A Analyst | 20 | 20 | 44 | 44 | Budgeting, Forecasting |
+| Senior Accountant | 0 | 46 | 4 | 74 | Accounting |
+| FP&A Analyst | 20 | 66 | 44 | 114 | Financial analysis, Budgeting, Forecasting |
 | Staff Software Engineer | 0 | 0 | 4 | 4 | — |
 
 ### Sales
@@ -104,8 +104,8 @@ Headline: Account Executive. Skills: Sales, Business development, Negotiation, S
 
 | Title | % before | % after | rank before | rank after | matched after |
 |---|---:|---:|---:|---:|---|
-| Business Development Manager | 54 | 54 | 112 | 112 | Sales, Business development, Negotiation, Salesforce |
-| Account Manager | 10 | 10 | 24 | 24 | Negotiation |
+| Business Development Manager | 54 | 76 | 112 | 134 | Sales, Business development, Negotiation, Salesforce |
+| Account Manager | 10 | 32 | 24 | 46 | Negotiation |
 | Registered Nurse | 0 | 0 | 4 | 4 | — |
 
 ### Support
@@ -114,6 +114,6 @@ Headline: Customer Success Manager. Skills: Customer success, Customer service, 
 
 | Title | % before | % after | rank before | rank after | matched after |
 |---|---:|---:|---:|---:|---|
-| Customer Support Specialist | 0 | 0 | 4 | 4 | — |
-| Client Success Lead | 10 | 10 | 24 | 24 | Onboarding |
+| Customer Support Specialist | 0 | 46 | 4 | 74 | Customer service |
+| Client Success Lead | 10 | 56 | 24 | 94 | Customer success, Onboarding |
 | Product Designer | 0 | 0 | 4 | 4 | — |

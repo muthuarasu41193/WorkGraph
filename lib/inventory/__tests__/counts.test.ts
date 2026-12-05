@@ -46,7 +46,7 @@ describe("countryOf", () => {
 });
 
 describe("familyOf", () => {
-  it("uses the ranking families, adds finance for counting, else other", () => {
+  it("uses the ranking families, else other", () => {
     assert.equal(familyOf("Talent Acquisition Partner"), "recruiting");
     assert.equal(familyOf("Account Executive, Enterprise"), "sales");
     assert.equal(familyOf("Senior Accountant"), "finance");
