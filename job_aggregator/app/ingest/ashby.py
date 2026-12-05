@@ -15,7 +15,14 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex
+from app.utils import (
+    LOG,
+    MAX_DESCRIPTION_CHARS,
+    canonical_job_text,
+    clean_description,
+    http_get_json,
+    sha256_hex,
+)
 
 
 def _parse_iso8601(value: Any) -> datetime | None:
@@ -67,7 +74,13 @@ def fetch_ashby_jobs(job_board_slug: str) -> list[dict[str, Any]]:
         if job.get("isRemote"):
             location = f"{location} (Remote-friendly)".strip()
 
-        description = str(job.get("descriptionPlain") or job.get("descriptionHtml") or "").strip()
+        # Plain text is only capped: tag stripping would eat "< 5ms ... >" in prose.
+        plain = str(job.get("descriptionPlain") or "").strip()
+        description = (
+            plain[:MAX_DESCRIPTION_CHARS]
+            if plain
+            else clean_description(str(job.get("descriptionHtml") or ""))
+        )
         posted_at = _parse_iso8601(job.get("publishedAt"))
 
         canon = canonical_job_text(title, company_display, location, description)

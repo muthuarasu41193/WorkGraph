@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex, strip_html_to_text
+from app.utils import LOG, canonical_job_text, clean_description, http_get_json, sha256_hex
 
 
 def _parse_dt(value: Any) -> datetime | None:
@@ -42,7 +42,10 @@ def fetch_greenhouse_jobs(board_token: str) -> list[dict[str, Any]]:
     if isinstance(board_meta, dict):
         company_name = str(board_meta.get("name") or token).strip()
 
-    payload = http_get_json(f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs")
+    payload = http_get_json(
+        f"https://boards-api.greenhouse.io/v1/boards/{token}/jobs",
+        params={"content": "true"},
+    )
     if not isinstance(payload, dict):
         LOG.warning("Greenhouse unexpected payload for board=%s", token)
         return []
@@ -69,7 +72,7 @@ def fetch_greenhouse_jobs(board_token: str) -> list[dict[str, Any]]:
             location = str(loc.get("name") or "").strip()
 
         raw_content = job.get("content")
-        description = strip_html_to_text(str(raw_content or ""))
+        description = clean_description(str(raw_content or ""))
 
         posted_at = _parse_dt(job.get("updated_at")) or _parse_dt(job.get("first_published"))
 

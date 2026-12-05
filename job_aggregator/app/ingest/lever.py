@@ -10,7 +10,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex
+from app.utils import LOG, canonical_job_text, clean_description, http_get_json, sha256_hex
 
 
 def _parse_ms_timestamp(ms: Any) -> datetime | None:
@@ -95,6 +95,7 @@ def fetch_lever_jobs(site: str) -> list[dict[str, Any]]:
         description = _build_description(posting)
         if commitment:
             description = f"{commitment}\n\n{description}"
+        description = clean_description(description)
 
         posted_at = _parse_ms_timestamp(posting.get("createdAt"))
 
