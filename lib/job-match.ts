@@ -117,6 +117,11 @@ function bestTitleFamily(text: string): string | null {
   return best?.id ?? null;
 }
 
+/** The title family ranking already uses, or null. Read-only view for inventory counts. */
+export function titleFamilyOf(title: string): string | null {
+  return bestTitleFamily(normalizeWhitespace(title));
+}
+
 function seniorityTokens(text: string): Set<string> {
   const found = new Set<string>();
   for (const token of SENIORITY_TOKENS) {
