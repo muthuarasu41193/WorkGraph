@@ -122,6 +122,16 @@ export function titleFamilyOf(title: string): string | null {
   return bestTitleFamily(normalizeWhitespace(title));
 }
 
+/** The words ranking matches on, for choosing which rows to rank. Read-only view. */
+export function profileMatchTerms(profile: ProfileMatchInput): { skills: string[][]; family: string[] } {
+  const skills = profile.skills.map((s) => s.trim()).filter(Boolean);
+  const id = bestTitleFamily(normalizeWhitespace([profile.headline, ...skills].filter(Boolean).join(" ")));
+  return {
+    skills: skills.map(skillVariants).filter((variants) => variants.length > 0),
+    family: TITLE_FAMILIES.find((family) => family.id === id)?.terms ?? [],
+  };
+}
+
 function seniorityTokens(text: string): Set<string> {
   const found = new Set<string>();
   for (const token of SENIORITY_TOKENS) {

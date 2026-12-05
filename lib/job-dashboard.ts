@@ -8,7 +8,7 @@
 
 import { unstable_noStore as noStore } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchLiveJobsCatalog, mapJobRowToCard } from "./jobs-catalog";
+import { fetchRankCandidates, mapJobRowToCard } from "./jobs-catalog";
 import { PROFILE_MATCH_MIN_PERCENT, rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
 import {
   fetchLiveHiringSignalJobCards,
@@ -239,8 +239,8 @@ async function fetchListingStats(
   return { ok: true, total: totalRes.count ?? 0, bySource: {} };
 }
 
-async function fetchJobRows(supabase: SupabaseClient): Promise<JobRow[] | null> {
-  const { rows } = await fetchLiveJobsCatalog(supabase, { maxRows: 5000 });
+async function fetchJobRows(supabase: SupabaseClient, profile: ProfileMatchInput): Promise<JobRow[] | null> {
+  const { rows } = await fetchRankCandidates(supabase, profile);
   return rows;
 }
 
@@ -357,7 +357,7 @@ async function loadProfileJobDashboardCore(
   }
 
   if (stats.total > 0) {
-    const [communityRows, atsRows] = await Promise.all([fetchCommunityRows(supabase), fetchJobRows(supabase)]);
+    const [communityRows, atsRows] = await Promise.all([fetchCommunityRows(supabase), fetchJobRows(supabase, matchProfile)]);
     const communityPosts =
       communityRows && communityRows.length > 0
         ? communityRows.map((row) => rowToCard(row, { skills: [], headline: null, summary: null }))
