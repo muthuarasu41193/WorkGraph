@@ -1,6 +1,5 @@
-import { getGroqClient } from "@/lib/groq";
+import { getGroqClient, GROQ_MODEL, groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
-import { GROQ_MODEL } from "@/lib/groq";
 import { isGroqRateLimitError, parseGroqRetryAfterMs } from "../errors";
 
 export const TALENT_INTELLIGENCE_MODEL = GROQ_MODEL;
@@ -36,7 +35,7 @@ export async function runTalentIntelligencePrompt<T>(args: {
     attempts += 1;
     try {
       const response = await groq.chat.completions.create({
-        model: TALENT_INTELLIGENCE_MODEL,
+        ...groqCompletionSettings(4000),
         temperature: args.temperature ?? 0.2,
         response_format: { type: "json_object" },
         messages: [

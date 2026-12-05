@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { GROQ_MODEL, getGroqClient } from "../../../lib/groq";
+import { getGroqClient, groqCompletionSettings } from "../../../lib/groq";
 import { parseAssistantJsonObject } from "../../../lib/parseAssistantJson";
 import { getBearerToken, getSupabaseSessionUser } from "../../../lib/route-auth";
 import { logRouteError } from "../../../lib/security/log";
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
     let completion;
     try {
       completion = await groq.chat.completions.create({
-        model: GROQ_MODEL,
+        ...groqCompletionSettings(2000),
         messages: [
           {
             role: "system",
@@ -129,7 +129,6 @@ export async function POST(request: Request) {
           },
         ],
         temperature: 0.1,
-        max_tokens: 1000,
       });
     } catch (err) {
       logRouteError("ats-score", err);
