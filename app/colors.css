@@ -78,6 +78,12 @@
   --wg-error: var(--wg-brand-600);
   --wg-error-50: var(--wg-brand-50);
   --wg-error-100: var(--wg-brand-100);
+
+  /* Button and card hover shadows */
+  --wg-shadow-ink-04: rgb(15 23 42 / 0.04);
+  --wg-shadow-ink-06: rgb(15 23 42 / 0.06);
+  --wg-shadow-red-12: rgb(225 29 46 / 0.12);
+  --wg-shadow-red-18: rgb(225 29 46 / 0.18);
 }
 
 .dark,

@@ -176,7 +176,7 @@
 }
 
 .wg-live-dot {
-  animation: wg-live-dot-pulse 2.2s ease-in-out infinite;
+  animation: wg-live-dot-pulse var(--wg-duration-2200) ease-in-out infinite;
 }
 
 .wg-dash-nav-active {
@@ -187,7 +187,7 @@
 }
 
 .wg-dash-skeleton-pulse {
-  animation: wg-dash-pulse 1.4s ease-in-out infinite;
+  animation: wg-dash-pulse var(--wg-duration-1400) ease-in-out infinite;
 }
 
 @keyframes wg-dash-pulse {
@@ -209,7 +209,7 @@
     var(--wg-surface-active) 75%
   );
   background-size: 200% 100%;
-  animation: wg-shimmer 1.5s ease-in-out infinite;
+  animation: wg-shimmer var(--wg-duration-1500) ease-in-out infinite;
 }
 
 @keyframes wg-shimmer {
