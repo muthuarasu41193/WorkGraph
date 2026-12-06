@@ -13,6 +13,9 @@ export type OnboardingDraft = {
   remote: "" | "remote" | "hybrid" | "onsite"
   authorization: string
   salary: string
+  salaryCurrency: string
+  jobTypes: string[]
+  experienceLevel: string
   dealBreakers: string
   extracted: ExtractedDraft | null
 }
@@ -26,6 +29,9 @@ export const EMPTY_ONBOARDING: OnboardingDraft = {
   remote: "",
   authorization: "",
   salary: "",
+  salaryCurrency: "INR",
+  jobTypes: [],
+  experienceLevel: "any",
   dealBreakers: "",
   extracted: null,
 }
@@ -38,6 +44,7 @@ export function parseOnboardingDraft(raw: string): OnboardingDraft {
       ...EMPTY_ONBOARDING,
       ...parsed,
       remote: parsed.remote === "remote" || parsed.remote === "hybrid" || parsed.remote === "onsite" ? parsed.remote : "",
+      jobTypes: Array.isArray(parsed.jobTypes) ? parsed.jobTypes.filter((item) => typeof item === "string") : [],
       extracted: parsed.extracted ?? null,
       step: typeof parsed.step === "number" ? parsed.step : 0,
     }

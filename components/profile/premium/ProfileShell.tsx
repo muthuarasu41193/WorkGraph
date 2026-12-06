@@ -12,6 +12,7 @@ import ProfileSaveStatus from "../ProfileSaveStatus";
 import PageHero from "@/components/design-system/PageHero";
 import ProfileHero from "./ProfileHero";
 import ProfileSkills from "./ProfileSkills";
+import { JobPreferencesForm } from "@/components/preferences/JobPreferencesForm";
 import ProfileExperience from "./ProfileExperience";
 import ProfileEducation from "./ProfileEducation";
 import ResumeAnalyzer from "@/app/(dashboard)/profile/components/ResumeAnalyzer";
@@ -177,6 +178,7 @@ function ProfileShellInner({
           />
           <ProfileHero profile={profile} userId={userId} />
           <ProfileSkills userId={userId} initialSkills={profile.skills} />
+          <JobPreferencesForm />
           <ProfileExperience userId={userId} experience={profile.work_experience} />
           <ProfileEducation
             userId={userId}
