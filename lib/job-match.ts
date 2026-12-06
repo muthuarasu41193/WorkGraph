@@ -64,13 +64,33 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-function textIncludesTerm(haystack: string, term: string): boolean {
+const termPatterns = new Map<string, RegExp>();
+
+/**
+ * "word" (skills): the whole word, or its plural. "rust" does not match "trust",
+ * "excel" does not match "excellent", "container" matches "containers".
+ * "stem" (title families, seniority): the start of a word, so "recruit" matches
+ * "recruiting". Terms of 3 characters or fewer are always whole words.
+ * A boundary is only checked on a side where the term has a letter or digit,
+ * so ".net", "c#" and "ml " keep matching.
+ */
+function termPattern(term: string, mode: "word" | "stem"): RegExp {
+  const key = `${mode}:${term}`;
+  const cached = termPatterns.get(key);
+  if (cached) return cached;
+  const wholeWord = mode === "word" || term.length <= 3;
+  const alnum = /[a-z0-9]/i;
+  const left = alnum.test(term[0]) ? "(?<![a-z0-9])" : "";
+  const endsAlnum = alnum.test(term[term.length - 1]);
+  const right = wholeWord && endsAlnum ? `${mode === "word" ? "(?:e?s)?" : ""}(?![a-z0-9])` : "";
+  const re = new RegExp(`${left}${escapeRegExp(term)}${right}`, "i");
+  termPatterns.set(key, re);
+  return re;
+}
+
+function textIncludesTerm(haystack: string, term: string, mode: "word" | "stem" = "word"): boolean {
   if (!term || !haystack) return false;
-  if (term.length <= 3) {
-    const re = new RegExp(`\\b${escapeRegExp(term)}\\b`, "i");
-    return re.test(haystack);
-  }
-  return haystack.includes(term);
+  return termPattern(term, mode).test(haystack);
 }
 
 export const PROFILE_MATCH_MIN_PERCENT = 40;
@@ -111,7 +131,7 @@ export type JobMatchScore = {
 function bestTitleFamily(text: string): string | null {
   let best: { id: string; hits: number } | null = null;
   for (const family of TITLE_FAMILIES) {
-    const hits = family.terms.filter((term) => textIncludesTerm(text, term)).length;
+    const hits = family.terms.filter((term) => textIncludesTerm(text, term, "stem")).length;
     if (hits > 0 && (!best || hits > best.hits)) best = { id: family.id, hits };
   }
   return best?.id ?? null;
@@ -125,7 +145,7 @@ export function titleFamilyOf(title: string): string | null {
 function seniorityTokens(text: string): Set<string> {
   const found = new Set<string>();
   for (const token of SENIORITY_TOKENS) {
-    if (textIncludesTerm(text, token)) found.add(token);
+    if (textIncludesTerm(text, token, "stem")) found.add(token);
   }
   return found;
 }
