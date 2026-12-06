@@ -8,6 +8,8 @@ export type AutosaverInput = {
   version: number;
   save: (doc: ResumeDocument, expectedVersion: number) => Promise<SaveOutcome>;
   delayMs?: number;
+  /** Wait before an automatic retry of a failed save. */
+  retryMs?: number;
   /** Called once each time the status changes. */
   onStatus?: (status: AutosaveStatus) => void;
 };
@@ -19,18 +21,21 @@ export type Autosaver = {
 };
 
 const DEFAULT_DELAY_MS = 800;
+const DEFAULT_RETRY_MS = 5_000;
+const MAX_AUTO_RETRIES = 3;
 
 /**
  * Debounced, one-at-a-time saving. Pure, no React. The newest document always wins,
  * a stale version stops saving for good (the person must reload), and a failed save keeps
  * the edit and tries again on the next change.
  */
-export function createAutosaver({ version: initialVersion, save, delayMs = DEFAULT_DELAY_MS, onStatus }: AutosaverInput): Autosaver {
+export function createAutosaver({ version: initialVersion, save, delayMs = DEFAULT_DELAY_MS, retryMs = DEFAULT_RETRY_MS, onStatus }: AutosaverInput): Autosaver {
   let version = initialVersion;
   let status: AutosaveStatus = "saved";
   let pending: ResumeDocument | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   let draining: Promise<void> | null = null;
+  let autoRetries = 0;
 
   const setStatus = (next: AutosaveStatus) => {
     if (next === status) return;
@@ -59,6 +64,7 @@ export function createAutosaver({ version: initialVersion, save, delayMs = DEFAU
       const outcome = await attempt(doc);
       if (outcome.ok) {
         version = outcome.version;
+        autoRetries = 0;
         setStatus(pending ? "unsaved" : "saved");
       } else if (outcome.reason === "stale") {
         pending = null;
@@ -66,6 +72,14 @@ export function createAutosaver({ version: initialVersion, save, delayMs = DEFAU
       } else {
         pending = pending ?? doc;
         setStatus("error");
+        if (autoRetries < MAX_AUTO_RETRIES) {
+          autoRetries += 1;
+          clearTimer();
+          timer = setTimeout(() => {
+            timer = null;
+            void start();
+          }, retryMs);
+        }
         return;
       }
     }
@@ -84,6 +98,7 @@ export function createAutosaver({ version: initialVersion, save, delayMs = DEFAU
     schedule(doc) {
       if (status === "conflict") return;
       pending = doc;
+      autoRetries = 0;
       if (status !== "saving") setStatus("unsaved");
       clearTimer();
       timer = setTimeout(() => {

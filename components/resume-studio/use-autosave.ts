@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 
+import { withoutUnsavableLinks } from "@/lib/resume-studio/edit"
 import { createAutosaver, type Autosaver, type AutosaveStatus, type SaveOutcome } from "@/lib/resume-studio/autosave"
 import type { ResumeDocument, TemplateId } from "@/lib/resume-studio/schema"
 
@@ -16,7 +17,7 @@ async function putDocument(id: string, doc: ResumeDocument, expectedVersion: num
   const response = await fetch(`/api/resume-documents/${id}`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ expectedVersion, content: doc, templateId }),
+    body: JSON.stringify({ expectedVersion, content: withoutUnsavableLinks(doc), templateId }),
   })
   if (response.status === 409) return { ok: false, reason: "stale" }
   if (!response.ok) return { ok: false, reason: "error" }
@@ -38,7 +39,7 @@ export function useAutosave({ id, version, getTemplateId }: Input): { schedule: 
 
   // Warn before leaving with edits that are not saved yet, and try to save them on the way out.
   useEffect(() => {
-    if (status === "saved" || status === "conflict") return
+    if (status === "saved") return
     const warn = (event: BeforeUnloadEvent) => {
       void saver.flush()
       event.preventDefault()

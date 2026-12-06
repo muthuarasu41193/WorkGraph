@@ -96,6 +96,7 @@ export const messages = {
   resumeStatusError: "Could not save. Your changes are kept here and will retry.",
   resumeConflict: "This resume changed in another tab. Reload to continue.",
   resumeReload: "Reload",
+  resumeCopyMine: "Copy my version",
   resumeUndo: "Undo",
   resumeRedo: "Redo",
   resumeSavePdf: "Save as PDF",

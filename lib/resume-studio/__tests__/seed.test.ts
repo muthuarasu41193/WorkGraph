@@ -342,3 +342,26 @@ describe("seedResumeDocument", () => {
     }
   });
 });
+
+describe("seeding from loosely shaped legacy profile rows", () => {
+  it("does not throw on null fields and leaves no empty entries", () => {
+    const profile = {
+      ...emptyProfile(),
+      work_experience: [
+        { title: "Analyst", company: "Contoso", duration: "2019-2021", description: null },
+        {},
+        { title: null, company: null, duration: null, description: null },
+      ],
+      education: [{}, { degree: "B.Com", institution: null, year: null }],
+    } as unknown as Profile;
+    let doc: ResumeDocument | undefined;
+    assert.doesNotThrow(() => {
+      doc = seedResumeDocument({ snapshot: undefined, profile, newId: counter() });
+    });
+    assert.equal(resumeDocumentSchema.safeParse(doc).success, true);
+    const experience = doc?.sections.find((s) => s.type === "experience");
+    assert.deepEqual(experience?.items.map((i) => i.heading), ["Analyst"]);
+    const education = doc?.sections.find((s) => s.type === "education");
+    assert.deepEqual(education?.items.map((i) => i.heading), ["B.Com"]);
+  });
+});

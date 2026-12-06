@@ -140,6 +140,9 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
       {conflict && (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-[var(--radius-card)] border border-danger bg-danger-wash p-3">
           <p>{messages.resumeConflict}</p>
+          <Button type="button" variant="outline" size="sm" onClick={() => void navigator.clipboard?.writeText(JSON.stringify(doc, null, 2))}>
+            {messages.resumeCopyMine}
+          </Button>
           <Button type="button" size="sm" onClick={() => window.location.reload()}>{messages.resumeReload}</Button>
         </div>
       )}

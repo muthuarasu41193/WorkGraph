@@ -123,6 +123,26 @@ function emptySource(): SeedSource {
   };
 }
 
+/** Legacy profile JSON is loosely shaped: a row can be missing a field or hold null. */
+const text = (value: unknown): string => (typeof value === "string" ? value : "");
+
+function profileJob(job: unknown): SeedSource["jobs"][number] {
+  const row = (job ?? {}) as Record<string, unknown>;
+  return {
+    title: text(row.title),
+    company: text(row.company),
+    start: text(row.duration),
+    end: "",
+    current: false,
+    description: text(row.description),
+  };
+}
+
+function profileSchool(entry: unknown): SeedSource["education"][number] {
+  const row = (entry ?? {}) as Record<string, unknown>;
+  return { degree: text(row.degree), institution: text(row.institution), start: "", end: text(row.year) };
+}
+
 function fromProfile(profile: Profile | null): SeedSource {
   if (!profile) return emptySource();
   return {
@@ -137,20 +157,8 @@ function fromProfile(profile: Profile | null): SeedSource {
       { label: "Website", raw: profile.website_url ?? "" },
     ],
     summary: profile.summary ?? "",
-    jobs: profile.work_experience.map((job) => ({
-      title: job.title,
-      company: job.company,
-      start: job.duration,
-      end: "",
-      current: false,
-      description: job.description,
-    })),
-    education: profile.education.map((row) => ({
-      degree: row.degree,
-      institution: row.institution,
-      start: "",
-      end: row.year,
-    })),
+    jobs: profile.work_experience.map(profileJob).filter((job) => job.title || job.company || job.description),
+    education: profile.education.map(profileSchool).filter((row) => row.degree || row.institution),
     skills: profile.skills,
     projects: [],
     certifications: profile.certifications,

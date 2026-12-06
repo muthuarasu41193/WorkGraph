@@ -1,5 +1,6 @@
 import {
   RESUME_LIMITS,
+  isSafeLink,
   type ResumeBullet,
   type ResumeDocument,
   type ResumeItem,
@@ -183,4 +184,13 @@ export function redo(history: History): History {
   const [next, ...rest] = history.future;
   if (!next) return history;
   return { past: [...history.past, history.present], present: next, future: rest };
+}
+
+/**
+ * The copy of the document that is sent to the server. A link still being typed (blank, or no
+ * https:// yet) would make the whole save fail, so it stays in the editor and is left out of the save.
+ */
+export function withoutUnsavableLinks(doc: ResumeDocument): ResumeDocument {
+  const links = doc.header.links.filter((link) => isSafeLink(link.url));
+  return links.length === doc.header.links.length ? doc : { ...doc, header: { ...doc.header, links } };
 }

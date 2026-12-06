@@ -21,6 +21,7 @@ import {
   updateBullet,
   updateHeader,
   updateItem,
+  withoutUnsavableLinks,
 } from "../edit.ts";
 import { RESUME_LIMITS, emptyResumeDocument, resumeDocumentSchema, type ResumeDocument } from "../schema.ts";
 
@@ -292,5 +293,27 @@ describe("undo history", () => {
     assert.equal(merged.past.length, 1);
     assert.equal(undo(merged).present.header.name, "Zoe Carter");
     assert.equal(replacePresent(history, history.present), history);
+  });
+});
+
+describe("links that cannot be saved yet", () => {
+  it("drops blank and unsafe links and keeps good ones", () => {
+    let doc = updateHeader(fixture(), {
+      links: [
+        { label: "Site", url: "https://a.test" },
+        { label: "", url: "" },
+        { label: "Typing", url: "linkedin.com/in/zoe" },
+        { label: "Bad", url: "javascript:alert(1)" },
+      ],
+    });
+    const savable = withoutUnsavableLinks(doc);
+    assert.deepEqual(savable.header.links, [{ label: "Site", url: "https://a.test" }]);
+    assert.equal(resumeDocumentSchema.safeParse(savable).success, true);
+    assert.equal(doc.header.links.length, 4, "the editor's own copy is not changed");
+  });
+
+  it("returns the same document when every link is fine", () => {
+    const doc = fixture();
+    assert.equal(withoutUnsavableLinks(doc), doc);
   });
 });

@@ -175,4 +175,44 @@ describe("createAutosaver", () => {
     await settle();
     assert.deepEqual(seen, ["unsaved", "saving", "saved"]);
   });
+  it("retries a failed save by itself, a few times, then waits for the next edit", async () => {
+    let calls = 0;
+    const saver = createAutosaver({
+      version: 1,
+      retryMs: 5000,
+      save: async () => {
+        calls += 1;
+        return { ok: false, reason: "error" };
+      },
+    });
+    saver.schedule(docNamed("a"));
+    mock.timers.tick(800);
+    await settle();
+    assert.equal(calls, 1);
+    for (let n = 0; n < 6; n += 1) {
+      mock.timers.tick(5000);
+      await settle();
+    }
+    assert.equal(calls, 4, "one save plus three automatic retries, then it stops");
+    assert.equal(saver.status(), "error");
+  });
+
+  it("an automatic retry that works clears the error", async () => {
+    let calls = 0;
+    const saver = createAutosaver({
+      version: 1,
+      retryMs: 5000,
+      save: async (_doc, version) => {
+        calls += 1;
+        return calls === 1 ? { ok: false, reason: "error" } : { ok: true, version: version + 1 };
+      },
+    });
+    saver.schedule(docNamed("a"));
+    mock.timers.tick(800);
+    await settle();
+    assert.equal(saver.status(), "error");
+    mock.timers.tick(5000);
+    await settle();
+    assert.equal(saver.status(), "saved");
+  });
 });
