@@ -167,6 +167,12 @@ export function commit(history: History, next: ResumeDocument): History {
   return { past: [...history.past, history.present].slice(-HISTORY_LIMIT), present: next, future: [] };
 }
 
+/** Swaps the present for a newer version of the same edit, so a run of typing is one undo step. */
+export function replacePresent(history: History, next: ResumeDocument): History {
+  if (next === history.present) return history;
+  return { ...history, present: next, future: [] };
+}
+
 export function undo(history: History): History {
   const previous = history.past[history.past.length - 1];
   if (!previous) return history;

@@ -10,6 +10,7 @@ import {
   moveBullet,
   moveSection,
   redo,
+  replacePresent,
   removeBullet,
   removeItem,
   removeSection,
@@ -281,5 +282,15 @@ describe("undo history", () => {
     assert.equal(history.past.length, 50);
     assert.equal(history.past[0].header.name, "N0");
     assert.equal(history.present.header.name, "N50");
+  });
+  it("replaces the present without adding a step, so typing can be one undo", () => {
+    const a = fixture();
+    let history = startHistory(a);
+    history = commit(history, updateHeader(a, { name: "B" }));
+    const merged = replacePresent(history, updateHeader(a, { name: "BC" }));
+    assert.equal(merged.present.header.name, "BC");
+    assert.equal(merged.past.length, 1);
+    assert.equal(undo(merged).present.header.name, "Zoe Carter");
+    assert.equal(replacePresent(history, history.present), history);
   });
 });

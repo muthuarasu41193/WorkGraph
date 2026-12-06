@@ -6,6 +6,8 @@ export const RESUME_LIMITS = {
   itemsPerSection: 50,
   bulletsPerItem: 20,
   tagsPerItem: 40,
+  tagChars: 80,
+  date: 120,
   bulletText: 600,
   heading: 300,
   title: 120,
@@ -63,11 +65,11 @@ const itemSchema = z
     id,
     heading: z.string().max(RESUME_LIMITS.heading),
     subheading: z.string().max(RESUME_LIMITS.heading),
-    start: z.string().max(120),
-    end: z.string().max(120),
+    start: z.string().max(RESUME_LIMITS.date),
+    end: z.string().max(RESUME_LIMITS.date),
     current: z.boolean(),
     bullets: z.array(bulletSchema).max(RESUME_LIMITS.bulletsPerItem),
-    tags: z.array(z.string().max(80)).max(RESUME_LIMITS.tagsPerItem),
+    tags: z.array(z.string().max(RESUME_LIMITS.tagChars)).max(RESUME_LIMITS.tagsPerItem),
   })
   .strict();
 
