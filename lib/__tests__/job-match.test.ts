@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { formatJobFreshness } from "../job-freshness";
-import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard } from "../job-match";
+import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard, titleFamilyOf, titleFamilyTerms } from "../job-match";
 
 const NOW = Date.parse("2026-10-23T12:00:00.000Z");
 
@@ -94,5 +94,55 @@ describe("scoreJobCard reweight", () => {
     assert.ok(fresh.score > stale.score);
     assert.ok(stale.matchPercent <= fresh.matchPercent);
     assert.equal(formatJobFreshness(daysAgo(139), NOW), "Posted 139 days ago, may no longer be open");
+  });
+});
+
+describe("non-technical title families and aliases", () => {
+  it("names a family for non-engineering titles", () => {
+    for (const [title, family] of [
+      ["Senior Accountant", "finance"],
+      ["FP&A Manager", "finance"],
+      ["Customer Support Specialist", "customer"],
+      ["Supply Chain Planner", "operations"],
+      ["Registered Nurse", "healthcare"],
+      ["High School Teacher", "education"],
+      ["Corporate Counsel", "legal"],
+      ["Business Development Manager", "sales"],
+      ["HR Business Partner", "people"],
+      ["UX Researcher", "design"],
+    ]) {
+      assert.equal(titleFamilyOf(title), family, title);
+    }
+  });
+
+  it("keeps existing families on titles that also name a new one", () => {
+    assert.equal(titleFamilyOf("Finance Systems Engineer"), "engineering");
+    assert.equal(titleFamilyOf("People Operations Partner"), "people");
+  });
+
+  it("exposes a family's terms and nothing for an unknown family", () => {
+    assert.ok(titleFamilyTerms("finance").includes("accountant"));
+    assert.deepEqual(titleFamilyTerms("nope"), []);
+  });
+
+  it("matches non-technical aliases", () => {
+    const scored = scoreJobCard(
+      { title: "Senior Accountant", description: "Bookkeeping and month-end close.", postedAtIso: daysAgo(2) },
+      { skills: ["Accounting"], headline: "Finance Manager" },
+      NOW,
+    );
+    assert.deepEqual(scored.matchedSkills, ["Accounting"]);
+    assert.equal(scored.subScores.titleFamily, 22);
+  });
+});
+
+describe("aliases do not double count", () => {
+  it("counts one word in a posting for one of two sibling skills", () => {
+    const scored = scoreJobCard(
+      { title: "People Operations Partner", description: "Not a recruiting role.", postedAtIso: daysAgo(2) },
+      RECRUITER,
+      NOW,
+    );
+    assert.deepEqual(scored.matchedSkills, []);
   });
 });

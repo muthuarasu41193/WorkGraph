@@ -6,11 +6,13 @@ import { Text } from "@/components/ui/text"
 import { thinCoverageNote } from "@/lib/credibility"
 import { getSessionUser } from "@/lib/auth/session-server"
 import { listApplicationsForUser } from "@/lib/applications-server"
-import { JOB_FEED_PAGE_SIZE, parseFeedSort, relaxQuery } from "@/lib/job-feed"
+import { JOB_FEED_PAGE_SIZE, MISSING_GAPS_SHOWN, parseFeedSort, relaxQuery, type FeedSort } from "@/lib/job-feed"
 import { fetchLiveJobsPage, loadLiveJobCardsPage, mapJobRowToCard } from "@/lib/jobs-catalog"
 import { attachMissingSkillsToJobs } from "@/lib/job-requirements"
 import { tailorHrefForUser } from "@/lib/job-tailor-link"
 import { loadUserProfile } from "@/lib/load-profile"
+import { loadPreferenceFeedPage, shouldApplyPreferences } from "@/lib/preferences/feed"
+import { loadJobPreferences } from "@/lib/preferences/store"
 import { createServerSupabaseClient } from "@/lib/supabase"
 import { parseJobSearchQuery } from "@/lib/validation"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
@@ -33,15 +35,27 @@ export default async function JobsPage({
     if (item) params.set(key, item)
   }
   const parsed = parseJobSearchQuery(params)
-  const sort = parseFeedSort(params.get("sort") ?? undefined)
   const user = await getSessionUser()
   const profile = user ? await loadUserProfile(user.id) : null
   const skills = profile?.skills ?? []
   const tailorHrefPromise = tailorHrefForUser(user?.id ?? null, profile)
   const supabase = createServerSupabaseClient(await cookies())
+  const stored = user ? await loadJobPreferences(user.id) : null
+  const preferences = shouldApplyPreferences({ prefs: stored, params, filters: parsed.filters }) ? stored : null
+  const defaultSort: FeedSort = preferences && skills.length > 0 ? "match" : "newest"
+  const sort = params.has("sort") ? parseFeedSort(params.get("sort") ?? undefined) : defaultSort
   const rank = sort === "match" && skills.length > 0
 
   async function load(filters = parsed.filters) {
+    if (preferences) {
+      return loadPreferenceFeedPage(supabase, {
+        prefs: preferences,
+        profile: { skills, headline: profile?.headline, summary: profile?.summary },
+        sort: rank ? "match" : "newest",
+        page: 1,
+        pageSize: JOB_FEED_PAGE_SIZE,
+      })
+    }
     if (rank) {
       const ranked = await loadLiveJobCardsPage(supabase, skills, {
         page: 1,
@@ -84,9 +98,10 @@ export default async function JobsPage({
     }
   }
 
-  const jobs: RecommendedJobCard[] = attachMissingSkillsToJobs(result.jobs ?? [], skills)
+  const jobs: RecommendedJobCard[] = attachMissingSkillsToJobs(result.jobs ?? [], skills, MISSING_GAPS_SHOWN)
   const tailorHref = await tailorHrefPromise
-  const coverage = result.jobs ? thinCoverageNote(result.total) : null
+  // The thin-search note links to /jobs, which would apply the same preferences again.
+  const coverage = result.jobs && !preferences ? thinCoverageNote(result.total) : null
   return (
     <main>
       <PullToRefresh>
@@ -111,6 +126,8 @@ export default async function JobsPage({
           skills={skills}
           tailorHref={tailorHref}
           search={params.toString()}
+          preferencesApplied={Boolean(preferences)}
+          defaultSort={defaultSort}
         />
       </PullToRefresh>
     </main>

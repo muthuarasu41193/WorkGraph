@@ -3,12 +3,14 @@
 import { useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { PreferenceDetailFields } from "@/components/preferences/PreferenceDetailFields"
 import { AIProvenance } from "@/components/product/AIProvenance"
 import { ProductJobCard } from "@/components/product/JobCard"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Text } from "@/components/ui/text"
+import { toast } from "@/hooks/use-toast"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
 import { jobCardView } from "@/lib/job-feed"
 import { messages } from "@/lib/messages"
@@ -21,6 +23,8 @@ import {
   type ExtractedDraft,
   type OnboardingDraft,
 } from "@/lib/onboarding-draft"
+import { draftToPreferences, preferencesToForm } from "@/lib/preferences/form"
+import { hasActivePreferences } from "@/lib/preferences/normalize"
 
 const STEP_LABEL = ["See jobs", "Resume", "Review extraction", "Target role", "Location", "Constraints"]
 
@@ -57,6 +61,7 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
   const [phase, setPhase] = useState<"idle" | "uploading" | "reading" | "done" | "error">("idle")
   const [phaseError, setPhaseError] = useState<string | null>(null)
   const [roleNote, setRoleNote] = useState("")
+  const [finishing, setFinishing] = useState(false)
   const searchTimer = useRef<number | null>(null)
 
   function update(partial: Partial<OnboardingDraft>) {
@@ -122,7 +127,34 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
     writeOnboardingDraft({ ...draft, extracted, step: 2, location: extracted.location || draft.location })
   }
 
-  function finish() {
+  async function savePreferences(): Promise<boolean> {
+    const preferences = draftToPreferences(draft)
+    if (!userId || !hasActivePreferences(preferences)) return false
+    try {
+      const res = await fetch("/api/preferences", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(preferences),
+      })
+      if (res.ok) return true
+    } catch {
+      /* Reported below. */
+    }
+    toast({
+      title: "Could not save your job preferences",
+      description: "Showing a search for your role instead.",
+      variant: "error",
+    })
+    return false
+  }
+
+  async function finish() {
+    if (finishing) return
+    setFinishing(true)
+    if (await savePreferences()) {
+      router.push("/jobs")
+      return
+    }
     const params = new URLSearchParams()
     if (draft.role.trim()) params.set("q", draft.role.trim())
     if (draft.location.trim()) params.set("loc", draft.location.trim())
@@ -131,12 +163,21 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
     router.push(value ? `/jobs?${value}` : "/jobs")
   }
 
+  // Blank text fields: only job type, level and pay are read from this.
+  const details = {
+    ...preferencesToForm(null),
+    jobTypes: draft.jobTypes,
+    experienceLevel: draft.experienceLevel,
+    salaryMin: draft.salary,
+    currency: preferencesToForm({ currency: draft.salaryCurrency }).currency,
+  }
+
   const missing = [
     !draft.extracted ? messages.onboardingResumeGap : null,
     !draft.role.trim() ? messages.onboardingRoleGap : null,
     !draft.location.trim() ? messages.onboardingLocationGap : null,
     !draft.authorization.trim() ? "Add work authorization to keep it with this draft when you apply." : null,
-    !draft.salary.trim() ? "Add a salary note for yourself. Listings here do not include pay, and there is no market figure to prefill." : null,
+    !draft.salary.trim() ? "Add a minimum yearly pay if you have one. Postings that do not state pay are still shown." : null,
   ].filter((item): item is string => Boolean(item))
 
   return (
@@ -283,22 +324,28 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
               Work authorization
               <Input className="mt-1 min-h-11" value={draft.authorization} onChange={(event) => update({ authorization: event.target.value })} />
             </label>
-            <label className="block text-role-caption text-ink-muted">
-              Salary expectation
-              <Input className="mt-1 min-h-11" inputMode="decimal" autoComplete="off" value={draft.salary} onChange={(event) => update({ salary: event.target.value })} placeholder="Not prefilled — no market data is available" />
-            </label>
+            <PreferenceDetailFields
+              value={details}
+              onChange={({ salaryMin, currency, ...rest }) =>
+                update({
+                  ...rest,
+                  ...(salaryMin !== undefined ? { salary: salaryMin } : {}),
+                  ...(currency ? { salaryCurrency: currency } : {}),
+                })
+              }
+            />
             <label className="block text-role-caption text-ink-muted">
               Deal-breakers
               <Textarea className="mt-1" value={draft.dealBreakers} onChange={(event) => update({ dealBreakers: event.target.value })} />
             </label>
-            <Text role="caption" className="text-ink-subtle">These three stay in this draft on this device. They are not written to your profile from here.</Text>
+            <Text role="caption" className="text-ink-subtle">Work authorization and deal-breakers stay on this device. Role, location, job type, level and pay are saved as job preferences when you finish while signed in.</Text>
           </section>
         ) : null}
 
         <div className="mt-6 flex gap-2">
           <Button type="button" variant="outline" className="min-h-11" disabled={position === 0} onClick={() => go(steps[position - 1] ?? 0)}>Back</Button>
           {draft.step === 5 ? (
-            <Button type="button" className="min-h-11" onClick={finish}>See matching jobs</Button>
+            <Button type="button" className="min-h-11" loading={finishing} onClick={() => void finish()}>See matching jobs</Button>
           ) : (
             <Button type="button" className="min-h-11" onClick={() => go(steps[position + 1] ?? 5)}>Continue</Button>
           )}

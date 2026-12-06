@@ -43,6 +43,22 @@ export const SKILL_ALIASES: Record<string, string[]> = {
   salesforce: ["salesforce"],
 };
 
+/**
+ * Aliases for scoring and coverage only. Kept out of SKILL_ALIASES so that
+ * extractJobSkills does not read one word in a posting as several skills.
+ */
+const NON_TECH_SKILL_ALIASES: Record<string, string[]> = {
+  accounting: ["bookkeeping", "accountant", "general ledger"],
+  "financial modeling": ["financial modelling", "financial models"],
+  "financial analysis": ["fp&a", "financial planning and analysis"],
+  recruiting: ["recruitment", "recruiter", "talent acquisition"],
+  "business development": ["bizdev"],
+  "customer success": ["client success"],
+  "customer service": ["customer support"],
+  "digital marketing": ["performance marketing", "paid media"],
+  seo: ["search engine optimization"],
+};
+
 function normalizeWhitespace(value: string): string {
   return value.replace(/\s+/g, " ").trim().toLowerCase();
 }
@@ -50,7 +66,7 @@ function normalizeWhitespace(value: string): string {
 export function skillVariants(skill: string): string[] {
   const base = normalizeWhitespace(skill);
   if (!base) return [];
-  const alias = SKILL_ALIASES[base];
+  const alias = SKILL_ALIASES[base] ?? NON_TECH_SKILL_ALIASES[base];
   const variants = new Set<string>([base, ...(alias ?? [])]);
   if (base.includes(".")) variants.add(base.replace(/\./g, ""));
   if (base.includes(" ")) {
@@ -78,12 +94,19 @@ export const PROFILE_MATCH_MIN_PERCENT = 40;
 const TITLE_FAMILIES: { id: string; terms: string[] }[] = [
   { id: "recruiting", terms: ["recruit", "talent acquisition", "talent", "sourcer", "sourcing", "talent partner", "staffing"] },
   { id: "engineering", terms: ["engineer", "developer", "sre", "devops"] },
-  { id: "design", terms: ["designer"] },
+  { id: "design", terms: ["designer", "ux", "graphic design"] },
   { id: "product", terms: ["product manager", "product owner"] },
   { id: "data", terms: ["data scientist", "data analyst", "data engineer"] },
-  { id: "sales", terms: ["account executive", "sales"] },
-  { id: "marketing", terms: ["marketing"] },
-  { id: "people", terms: ["human resources", "people partner", "people operations"] },
+  { id: "sales", terms: ["account executive", "sales", "business development", "account manager"] },
+  { id: "marketing", terms: ["marketing", "seo", "content strategist"] },
+  { id: "people", terms: ["human resources", "people partner", "people operations", "hr manager", "hr business partner"] },
+  // Order breaks ties, so the families below never displace one above.
+  { id: "finance", terms: ["accountant", "accounting", "finance", "financial", "controller", "treasury", "audit", "fp&a", "bookkeeper", "payroll"] },
+  { id: "customer", terms: ["customer success", "customer support", "customer service", "client success", "help desk"] },
+  { id: "operations", terms: ["operations manager", "operations associate", "operations analyst", "supply chain", "logistics", "procurement"] },
+  { id: "healthcare", terms: ["nurse", "nursing", "physician", "pharmacist", "therapist", "clinical"] },
+  { id: "education", terms: ["teacher", "instructor", "professor", "tutor", "curriculum"] },
+  { id: "legal", terms: ["attorney", "lawyer", "paralegal", "legal counsel", "corporate counsel", "compliance officer"] },
 ];
 
 const SENIORITY_TOKENS = ["junior", "senior", "staff", "principal", "lead", "chief", "director", "vp", "head"];
@@ -120,6 +143,11 @@ function bestTitleFamily(text: string): string | null {
 /** The title family ranking already uses, or null. Read-only view for inventory counts. */
 export function titleFamilyOf(title: string): string | null {
   return bestTitleFamily(normalizeWhitespace(title));
+}
+
+/** Terms that put a title in a family. Read-only; empty for an unknown id. */
+export function titleFamilyTerms(familyId: string): readonly string[] {
+  return TITLE_FAMILIES.find((family) => family.id === familyId)?.terms ?? [];
 }
 
 function seniorityTokens(text: string): Set<string> {
