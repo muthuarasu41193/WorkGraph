@@ -3,11 +3,11 @@ import { z } from "zod";
 /** Caps shared by the schema, the API body limit and the database check. */
 export const RESUME_LIMITS = {
   sections: 20,
-  itemsPerSection: 40,
+  itemsPerSection: 50,
   bulletsPerItem: 20,
   tagsPerItem: 40,
   bulletText: 600,
-  heading: 160,
+  heading: 300,
   title: 120,
   contentBytes: 262144,
 } as const;
@@ -28,7 +28,7 @@ export type SectionType = (typeof SECTION_TYPES)[number];
 
 const SAFE_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
-function isSafeLink(value: string): boolean {
+export function isSafeLink(value: string): boolean {
   try {
     return SAFE_LINK_PROTOCOLS.has(new URL(value).protocol);
   } catch {
@@ -47,11 +47,11 @@ const linkSchema = z
 
 const headerSchema = z
   .object({
-    name: z.string().max(120),
+    name: z.string().max(200),
     headline: z.string().max(RESUME_LIMITS.heading),
     email: z.string().max(254),
     phone: z.string().max(40),
-    location: z.string().max(120),
+    location: z.string().max(200),
     links: z.array(linkSchema).max(10),
   })
   .strict();
@@ -63,11 +63,11 @@ const itemSchema = z
     id,
     heading: z.string().max(RESUME_LIMITS.heading),
     subheading: z.string().max(RESUME_LIMITS.heading),
-    start: z.string().max(20),
-    end: z.string().max(20),
+    start: z.string().max(120),
+    end: z.string().max(120),
     current: z.boolean(),
     bullets: z.array(bulletSchema).max(RESUME_LIMITS.bulletsPerItem),
-    tags: z.array(z.string().max(60)).max(RESUME_LIMITS.tagsPerItem),
+    tags: z.array(z.string().max(80)).max(RESUME_LIMITS.tagsPerItem),
   })
   .strict();
 
