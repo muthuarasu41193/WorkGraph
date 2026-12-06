@@ -27,6 +27,9 @@ export const FEED_JOB_TYPES = ["Full-time", "Part-time", "Contract", "Internship
 
 export type FeedSort = "newest" | "match" | "salary" | "verified"
 
+/** Skill gaps shown on one feed row. */
+export const MISSING_GAPS_SHOWN = 3
+
 export function parseFeedSort(value: string | undefined): FeedSort {
   if (value === "match" || value === "salary" || value === "verified") return value
   return "newest"

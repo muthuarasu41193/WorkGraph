@@ -59,11 +59,8 @@ export function countryOf(row: InventoryRow): InventoryCountry {
   return "unknown";
 }
 
-// Counting only. Ranking gets a finance family with the phase 1 title families.
-const FINANCE = /\b(finance|financial|accountant|accounting|controller|treasury|audit|auditor)\b|\bfp&a\b/i;
-
 export function familyOf(title: string): string {
-  return titleFamilyOf(title) ?? (FINANCE.test(title) ? "finance" : "other");
+  return titleFamilyOf(title) ?? "other";
 }
 
 function bump(counts: Record<string, number>, key: string): void {

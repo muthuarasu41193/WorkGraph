@@ -6,6 +6,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { scoreJobCard as scoreBefore } from "./job-match-before";
+import { scoreJobCard as scorePhase1Before } from "./job-match-phase1-before";
 import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard as scoreAfter } from "../lib/job-match";
 
 const NOW = Date.now();
@@ -225,6 +226,75 @@ function table(list: Row[], which: "before" | "after"): string {
   return [header, rule, ...lines].join("\n");
 }
 
+const PHASE1_POSTED_DAYS = 5;
+
+const PHASE1_CASES = [
+  {
+    name: "Finance",
+    profile: {
+      headline: "Finance Manager",
+      skills: ["Financial modeling", "Financial analysis", "Accounting", "Budgeting", "Forecasting"],
+    },
+    jobs: [
+      { title: "Senior Accountant", description: "Own the general ledger, bookkeeping and month-end close." },
+      { title: "FP&A Analyst", description: "Financial planning and analysis, budgeting and forecasting." },
+      { title: "Staff Software Engineer", description: "Backend services." },
+    ],
+  },
+  {
+    name: "Sales",
+    profile: { headline: "Account Executive", skills: ["Sales", "Business development", "Negotiation", "Salesforce"] },
+    jobs: [
+      { title: "Business Development Manager", description: "Own a quota, negotiation and Salesforce hygiene." },
+      { title: "Account Manager", description: "Renewals and negotiation." },
+      { title: "Registered Nurse", description: "Inpatient nursing care." },
+    ],
+  },
+  {
+    name: "Support",
+    profile: { headline: "Customer Success Manager", skills: ["Customer success", "Customer service", "Onboarding"] },
+    jobs: [
+      { title: "Customer Support Specialist", description: "Answer customer support tickets." },
+      { title: "Client Success Lead", description: "Own onboarding." },
+      { title: "Product Designer", description: "Design product flows." },
+    ],
+  },
+];
+
+function phase1Tables(): string {
+  return PHASE1_CASES.map(({ name, profile, jobs }) => {
+    const lines = jobs.map((job) => {
+      const input = { ...job, postedAtIso: daysAgo(PHASE1_POSTED_DAYS) };
+      const before = scorePhase1Before(input, profile, NOW);
+      const after = scoreAfter(input, profile, NOW);
+      const cells = [job.title, before.matchPercent, after.matchPercent, before.score, after.score, after.matchedSkills.join(", ") || "—"];
+      return "| " + cells.join(" | ") + " |";
+    });
+    return [
+      "### " + name,
+      "",
+      "Headline: " + profile.headline + ". Skills: " + profile.skills.join(", ") + ".",
+      "",
+      "| Title | % before | % after | rank before | rank after | matched after |",
+      "|---|---:|---:|---:|---:|---|",
+      ...lines,
+    ].join("\n");
+  }).join("\n\n");
+}
+
+function phase1RecruiterMoves(): string {
+  const moved = JOBS.flatMap((job) => {
+    const input = { title: job.title, description: job.description, postedAtIso: daysAgo(job.days) };
+    const before = scorePhase1Before(input, PROFILE, NOW);
+    const after = scoreAfter(input, PROFILE, NOW);
+    if (before.matchPercent === after.matchPercent && before.score === after.score) return [];
+    return [job.title + ": " + before.matchPercent + "% to " + after.matchPercent + "% (rank " + before.score + " to " + after.score + ")"];
+  });
+  return moved.length === 0
+    ? "No row of the recruiting fixture above changed."
+    : "Recruiting fixture rows that changed: " + moved.join("; ") + ".";
+}
+
 const afterVisible = rows.filter((row) => row.afterPercent >= PROFILE_MATCH_MIN_PERCENT).length;
 
 const markdown = `# Matching audit
@@ -257,6 +327,10 @@ Words from the headline and summary ("recruiting", "engineering", "teams", "mana
 
 Skill overlap (up to 70) and title-family agreement (22 when the headline and skills share a family with the job title) outrank seniority (4, and only when both sides use the same seniority word). Jobs older than 30 days lose 40 rank points and 5 display points, and the card says the posting may no longer be open. Results under ${PROFILE_MATCH_MIN_PERCENT}% are hidden from the profile-match view. ${afterVisible} of ${rows.length} fixture rows stay visible under that floor.
 
+## Missing skills
+
+After a page of jobs is already chosen, the card lists skills the posting names that the profile does not show. \`extractJobSkills\` in \`lib/job-requirements.ts\` finds whole words from \`SKILL_ALIASES\` plus the curated \`COMMON_NON_TECH_SKILLS\` list (stakeholder management, financial modeling, and similar phrases). \`missingSkills\` drops a skill when the profile already shows it, using the same variants as scoring, so “Node.js” and “nodejs” count as one skill. The list keeps first-seen order, at most 5 names on a card and 10 on the job page. An empty profile produces no list. The line is an estimate from words in the posting, not a hiring probability. It does not change \`matchPercent\`, rank, the 40% floor, or any weight, and it does not add a database query or a model call. Ranking still scores the candidate set without this extraction.
+
 ## Before, top 20
 
 ${table(top(rows, "beforeScore"), "before")}
@@ -264,6 +338,18 @@ ${table(top(rows, "beforeScore"), "before")}
 ## After, top 20
 
 ${table(top(rows, "afterScore"), "after")}
+
+## Phase 1: wider title families
+
+**Before** here is the scorer frozen at \`aafab9c\` (\`scripts/job-match-phase1-before.ts\`). Every job below is posted ${PHASE1_POSTED_DAYS} days ago.
+
+Phase 1 added title families (finance, customer, operations, healthcare, education, legal) and non-technical skill aliases to \`lib/job-match.ts\`, so a finance, sales or support profile now scores the roles it should. The public shape and the weights did not change.
+
+${phase1RecruiterMoves()}
+
+Saved job preferences (target roles, places, work mode, job type, level and minimum pay) only filter the list on \`/jobs\`. They never change a score or a rank, and a posting that does not state pay is kept.
+
+${phase1Tables()}
 `;
 
 writeFileSync(new URL("../docs/MATCHING_AUDIT.md", import.meta.url), markdown);

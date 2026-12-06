@@ -1,6 +1,7 @@
 "use client"
 
 import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { ProductJobCard } from "@/components/product/JobCard"
 import { EmptyState } from "@/components/states/EmptyState"
@@ -15,6 +16,7 @@ import {
   FEED_SOURCES,
   JOB_FEED_PAGE_SIZE,
   jobCardView,
+  MISSING_GAPS_SHOWN,
   parseFeedSort,
   sortFeedJobs,
   type FeedSort,
@@ -130,6 +132,8 @@ export function JobFeed({
   skills,
   search,
   tailorHref = null,
+  preferencesApplied = false,
+  defaultSort = "newest",
 }: {
   initial: JobFeedInitial
   userId: string | null
@@ -137,6 +141,8 @@ export function JobFeed({
   skills: string[]
   search: string
   tailorHref?: string | null
+  preferencesApplied?: boolean
+  defaultSort?: FeedSort
 }) {
   const router = useRouter()
   const wide = useSyncExternalStore(subscribeWide, wideSnapshot, () => false)
@@ -150,7 +156,7 @@ export function JobFeed({
   const savedIds = useMemo(() => idsFromStorage(savedRaw), [savedRaw])
   const dismissedIds = useMemo(() => dismissedIdsFromStorage(dismissedRaw), [dismissedRaw])
   const params = useMemo(() => new URLSearchParams(search), [search])
-  const sort = parseFeedSort(params.get("sort") ?? undefined)
+  const sort = params.has("sort") ? parseFeedSort(params.get("sort") ?? undefined) : defaultSort
   const [query, setQuery] = useState(params.get("q") ?? "")
   const [extra, setExtra] = useState<RecommendedJobCard[]>([])
   const [page, setPage] = useState(1)
@@ -291,6 +297,10 @@ export function JobFeed({
     qs.set("page", String(page + 1))
     qs.set("page_size", String(JOB_FEED_PAGE_SIZE))
     qs.set("signals", "0")
+    if (preferencesApplied) {
+      qs.set("prefs", "1")
+      qs.set("sort", sort)
+    }
     if (sort === "match" && skills.length > 0) qs.set("profile_skills", skills.join(","))
     else qs.set("rank_profile", "0")
     const res = await fetch(`/api/jobs?${qs}`)
@@ -519,7 +529,7 @@ export function JobFeed({
             onChange={(event) => {
               const next = currentParams()
               const value = event.target.value
-              if (value === "newest") next.delete("sort")
+              if (value === "newest" && defaultSort === "newest") next.delete("sort")
               else next.set("sort", value)
               pushParams(next)
             }}
@@ -538,6 +548,13 @@ export function JobFeed({
       </div>
       {sort === "salary" ? <Text role="caption" className="text-ink-muted">Salary sort uses the figure written in the posting. Roles that do not state pay stay at the end. Currencies and hourly rates are not converted.</Text> : null}
       {sort === "match" && skills.length === 0 ? <Text role="caption" className="text-ink-muted">Best match needs skills on your profile. Showing newest posted.</Text> : null}
+      {preferencesApplied && !initial.error ? (
+        <div className="flex flex-wrap items-center gap-x-3">
+          <Text role="body-small">Filtered by your job preferences.</Text>
+          <Link href="/profile?view=profile" className="inline-flex min-h-11 items-center text-role-body-small text-accent">Edit preferences</Link>
+          <Link href="/jobs?prefs=off" className="inline-flex min-h-11 items-center text-role-body-small text-accent">Show all jobs</Link>
+        </div>
+      ) : null}
       {initial.relaxedQuery && initial.originalQuery ? (
         <Text role="body-small">No exact matches for “{initial.originalQuery}”. Showing results for “{initial.relaxedQuery}”.</Text>
       ) : null}
@@ -692,6 +709,13 @@ export function JobFeed({
                   actionLabel={`Remove ${appliedChips[0].label}`}
                   onAction={() => clearChip(appliedChips[0].id)}
                 />
+              ) : preferencesApplied && initial.total === 0 ? (
+                <EmptyState
+                  title="No roles match your preferences"
+                  reason="Nothing in the index fits every preference you saved."
+                  actionLabel="Show all jobs"
+                  onAction={() => router.push("/jobs?prefs=off")}
+                />
               ) : (
                 <EmptyState
                   title="No roles are listed"
@@ -705,7 +729,8 @@ export function JobFeed({
             <div className="relative" style={{ height: rows.length * ROW_HEIGHT }}>
               {visible.map((row, index) => {
                 const absolute = start + index
-                const view = jobCardView(attachMissingSkills(row.job, skills))
+                const withGaps = attachMissingSkills(row.job, skills, MISSING_GAPS_SHOWN)
+                const view = jobCardView({ ...withGaps, missingSkills: withGaps.missingSkills?.slice(0, MISSING_GAPS_SHOWN) })
                 const saved = savedIds.has(row.job.id)
                 const applied = isApplied(row.job, applications) || (row.job.applyUrl ? trackedUrls.includes(row.job.applyUrl) : false)
                 const notes = [saved ? "Saved on this device" : null, applied ? "In your tracker" : null].filter(Boolean).join(" · ")

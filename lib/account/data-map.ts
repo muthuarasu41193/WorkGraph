@@ -224,6 +224,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Embeddings created from your profile or resume (catalog rows with no owner are not included)",
   },
   {
+    table: "job_preferences",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Job preferences (target roles, locations, work type, experience level, and minimum pay)",
+  },
+  {
     table: "profiles",
     ownerColumn: "id",
     export: true,

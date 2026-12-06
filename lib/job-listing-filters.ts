@@ -82,7 +82,7 @@ const JOB_TYPE_KEYWORDS: Record<string, string[]> = {
 };
 
 /** Title-only hints when description omits employment type (common on ATS rows). */
-const JOB_TYPE_TITLE_HINTS: Record<string, RegExp> = {
+export const JOB_TYPE_TITLE_HINTS: Record<string, RegExp> = {
   Internship: /\b(intern|internship|co-?op)\b/i,
   Contract: /\b(contract|contractor)\b/i,
   Freelance: /\bfreelance/i,

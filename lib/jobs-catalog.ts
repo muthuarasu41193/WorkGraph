@@ -24,7 +24,7 @@ import {
 
 export type { JobRow };
 
-const JOB_SELECT_COLUMNS =
+export const JOB_SELECT_COLUMNS =
   "id, external_id, title, company, location, description, apply_url, posted_at, source, kind, classification, is_community";
 
 /** PostgREST page size — fetch live listings in batches for the jobs board. */
@@ -185,7 +185,7 @@ const JOB_TYPE_DB_KEYWORDS: Record<string, string[]> = {
 };
 
 /** Job boards that are exclusively or predominantly remote listings. */
-const REMOTE_FEED_SOURCES = ["remoteok", "remotejobs", "jobicy", "arbeitnow"] as const;
+export const REMOTE_FEED_SOURCES = ["remoteok", "remotejobs", "jobicy", "arbeitnow"] as const;
 
 function remoteSourceNotInFilter(): string {
   return `(${REMOTE_FEED_SOURCES.map((source) => `"${source}"`).join(",")})`;
