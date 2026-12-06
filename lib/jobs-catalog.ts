@@ -453,8 +453,7 @@ export async function loadLiveJobCardsPage(
     options.profile ??
     profileFromSkills(profileSkills, {});
   const hasSkills = profile.skills.some((s) => s.trim().length > 0);
-  const rankByProfile =
-    options.rankByProfile !== false && hasSkills && !filtered;
+  const rankByProfile = options.rankByProfile !== false && hasSkills;
   const includeHiringSignals = options.includeHiringSignals !== false;
 
   const pageSize = Math.min(
@@ -552,11 +551,10 @@ export async function loadLiveJobCardsPage(
     let filteredTotal: number | null = null;
 
     if (filtered) {
-      const batch = await fetchLiveJobsPage(supabase, {
-        page: 1,
-        pageSize: PROFILE_RANK_FILTERED_CAP,
-        pageSizeCap: PROFILE_RANK_FILTERED_CAP,
+      // Newest PROFILE_RANK_FILTERED_CAP matches, read in 1,000-row batches (PostgREST caps a response).
+      const batch = await fetchFilteredLiveJobsCatalog(supabase, {
         filters,
+        maxRows: PROFILE_RANK_FILTERED_CAP,
       });
       candidates = batch.rows;
       filteredTotal = batch.total;
@@ -580,7 +578,8 @@ export async function loadLiveJobCardsPage(
       };
     }
 
-    const ranked = rankJobRows(candidates, profile);
+    // A search or filter already narrowed the set: order it by match but never drop a hit.
+    const ranked = rankJobRows(candidates, profile, filtered ? { minScore: Number.NEGATIVE_INFINITY } : undefined);
     const offset = (page - 1) * pageSize;
     const slice = ranked.slice(offset, offset + pageSize);
     const pageCards = slice.map((row) => mapJobRowToCard(row, profile.skills, profile));
