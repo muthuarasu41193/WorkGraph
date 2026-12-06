@@ -298,7 +298,7 @@ describe("undo history", () => {
 
 describe("links that cannot be saved yet", () => {
   it("drops blank and unsafe links and keeps good ones", () => {
-    let doc = updateHeader(fixture(), {
+    const doc = updateHeader(fixture(), {
       links: [
         { label: "Site", url: "https://a.test" },
         { label: "", url: "" },
