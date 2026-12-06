@@ -29,10 +29,14 @@ function ilike(columns: readonly string[], terms: readonly string[]): string[] {
   return unique.flatMap((term) => columns.map((column) => `${column}.ilike."%${term}%"`));
 }
 
-/** The longest word is in every title that holds all the words, in any order. */
+/** The longest word is in every text that holds all the words, in any order. */
+function longestWord(text: string): string {
+  const words = clean(text).split(/[^a-z0-9+#]+/).filter(Boolean);
+  return words.reduce((best, word) => (word.length > best.length ? word : best), "");
+}
+
 function roleTerms(role: string): string[] {
-  const words = clean(role).split(/[^a-z0-9+#]+/).filter(Boolean);
-  const longest = words.reduce((best, word) => (word.length > best.length ? word : best), "");
+  const longest = longestWord(role);
   const family = titleFamilyOf(role);
   return [longest, ...(family ? titleFamilyTerms(family) : [])];
 }
@@ -45,7 +49,8 @@ function locationParts(prefs: StoredPreferences): string[] {
     ...REMOTE_FEED_SOURCES.map((source) => `source.eq.${source}`),
   ];
   if (places.length > 0) {
-    const named = ilike(["location"], places);
+    // One word per place: punctuation in "Pune (Hinjewadi)" would otherwise change the pattern.
+    const named = ilike(["location"], places.map(longestWord));
     return mode === "hybrid" || mode === "onsite" ? named : [...named, ...remote];
   }
   if (mode === "remote") return remote;

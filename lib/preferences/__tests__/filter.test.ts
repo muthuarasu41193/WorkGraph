@@ -85,6 +85,18 @@ describe("jobMatchesPreferences", () => {
     assert.equal(jobMatchesPreferences(row({ description: "CTC 30 LPA." }), prefs), true);
   });
 
+  it("never drops a job whose pay is monthly, weekly or daily", () => {
+    const prefs: StoredPreferences = { salaryMin: 60, currency: "USD" };
+    for (const description of [
+      "Salary: $8,000 - $10,000 per month",
+      "Pay $2,000 a week",
+      "$300/day",
+      "Monthly stipend $5,000",
+    ]) {
+      assert.equal(jobMatchesPreferences(row({ description }), prefs), true, description);
+    }
+  });
+
   it("applies no pay filter without a currency", () => {
     assert.equal(jobMatchesPreferences(row({ description: "CTC 12 LPA." }), { salaryMin: 2000 }), true);
   });

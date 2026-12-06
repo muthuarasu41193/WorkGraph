@@ -1,6 +1,7 @@
 /**
  * Which jobs a person's saved preferences keep. Filtering only: nothing here changes a score.
- * A posting that does not state something (job type, pay) is not removed for that reason.
+ * A posting that does not state pay is not removed for that reason. One that states no job
+ * type is kept only when full-time work is wanted, because most postings are full-time.
  */
 import type { JobRow } from "../job-dashboard";
 import { JOB_TYPE_TITLE_HINTS } from "../job-listing-filters";
@@ -37,6 +38,8 @@ const REMOTE_SOURCES = new Set(["remoteok", "remotejobs", "jobicy", "arbeitnow"]
 const REMOTE_RE = /\bremote\b|work from home|\bwfh\b/i;
 const HYBRID_RE = /\bhybrid\b/i;
 const DEFAULT_JOB_TYPE = "Full-time";
+/** The pay parser reads every figure as yearly, so a posting that says otherwise is not compared. */
+const NON_YEARLY_PAY_RE = /\b(?:per|a|each)\s+(?:month|week|day)\b|\/\s*(?:mo|month|wk|week|day)\b|\b(?:monthly|weekly|daily)\b/i;
 
 const LEVEL_DROPS: Record<string, RegExp> = {
   "Entry (0-2yr)": /\b(senior|sr|staff|principal|lead|director|head|vp|vice president|chief)\b/i,
@@ -105,6 +108,7 @@ function matchesLevel(title: string, level: StoredPreferences["experienceLevel"]
 /** Removes a job only when it states pay in the same currency and period, below the minimum. */
 function matchesPay(description: string, prefs: StoredPreferences): boolean {
   if (!prefs.salaryMin || !prefs.currency) return true;
+  if (NON_YEARLY_PAY_RE.test(description)) return true;
   const stated = statedSalaryFilterMeta(parseStatedSalary(description));
   if (!stated || stated.currency !== prefs.currency || stated.period !== (prefs.salaryPeriod ?? "year")) return true;
   return stated.maxK >= prefs.salaryMin;

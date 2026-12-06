@@ -71,6 +71,12 @@ describe("candidateOrFilters", () => {
     assert.doesNotMatch(onsite, /remote/);
   });
 
+  it("keeps a place that holds punctuation wide enough for the in-memory match", () => {
+    const { location } = candidateOrFilters({ preferredLocations: ["Pune (Hinjewadi)", "Noida, UP"] });
+    assert.match(location ?? "", /location.ilike."%hinjewadi%"/);
+    assert.match(location ?? "", /location.ilike."%noida%"/);
+  });
+
   it("narrows by work mode when no location is set", () => {
     assert.match(candidateOrFilters({ locationMode: "remote" }).location ?? "", /source\.eq\.remoteok/);
     assert.match(candidateOrFilters({ locationMode: "hybrid" }).location ?? "", /%hybrid%/);
@@ -98,13 +104,13 @@ describe("rankPreferenceRows", () => {
 });
 
 /** Narrowed queries (those using `.or`) fail; the plain catalogue still answers. */
-function fakeSupabase(rows: JobRow[]) {
+function fakeSupabase(rows: JobRow[], options: { failNarrowed?: boolean } = { failNarrowed: true }) {
   const from = () => {
     let narrowed = false;
     let head = false;
     let range: [number, number] = [0, rows.length];
     const answer = () => {
-      if (narrowed) return { data: null, count: null, error: { message: "timeout", code: "57014" } };
+      if (narrowed && options.failNarrowed !== false) return { data: null, count: null, error: { message: "timeout", code: "57014" } };
       if (head) return { data: null, count: rows.length, error: null };
       return { data: rows.slice(range[0], range[1] + 1), count: null, error: null };
     };
@@ -142,6 +148,14 @@ describe("loadPreferenceFeedPage", () => {
   it("reports an empty result as empty, not as an error", async () => {
     const result = await loadPreferenceFeedPage(fakeSupabase([row(1, { title: "Nurse" })]), options);
     assert.deepEqual(result, { jobs: [], total: 0, hasMore: false });
+  });
+
+  it("reads the narrowed query in batches and stops at a short batch", async () => {
+    const many = Array.from({ length: 1500 }, (_, index) => row(index + 1));
+    const result = await loadPreferenceFeedPage(fakeSupabase(many, { failNarrowed: false }), { ...options, pageSize: 100 });
+    assert.equal(result.total, 1500);
+    assert.equal(result.jobs?.length, 100);
+    assert.equal(result.hasMore, true);
   });
 
   it("pages through the filtered rows", async () => {

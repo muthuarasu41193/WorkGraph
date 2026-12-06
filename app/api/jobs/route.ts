@@ -5,7 +5,9 @@ import { MISSING_GAPS_SHOWN } from "../../../lib/job-feed";
 import { attachMissingSkillsToJobs } from "../../../lib/job-requirements";
 import { LIVE_JOBS_CLIENT_FILTER_CAP, LIVE_JOBS_MAX_API_PAGE_SIZE, loadLiveJobCardsPage } from "../../../lib/jobs-catalog";
 import { loadUserProfile } from "../../../lib/load-profile";
+import { checkRateLimit } from "../../../lib/hidden-opportunities/rate-limit";
 import { loadPreferenceFeedPage, shouldApplyPreferences } from "../../../lib/preferences/feed";
+import { handlePreferencePage } from "../../../lib/preferences/page-handler";
 import { loadJobPreferences } from "../../../lib/preferences/store";
 import { resolveAuthenticatedUserId } from "../../../lib/security/session-identity";
 import { createServerSupabaseClient } from "../../../lib/supabase";
@@ -13,44 +15,59 @@ import { parseJobSearchQuery } from "../../../lib/validation";
 
 export const dynamic = "force-dynamic";
 
+/** Each next page rescans up to 5000 rows, so one person gets a modest number per minute. */
+const PREFERENCE_PAGE_LIMIT = 30;
+const PREFERENCE_PAGE_WINDOW_MS = 60_000;
+
 /**
  * The next page of a preference-filtered feed. Preferences and profile come from the
- * session only. Returns null when they do not apply, so the catalogue path answers.
+ * session only. When they cannot be applied this answers with an error, never with
+ * unfiltered jobs that would be appended to a list the person sees as filtered.
  */
 async function preferencePage(request: Request, searchParams: URLSearchParams) {
   const userId = resolveAuthenticatedUserId(await getSessionUser(request));
-  if (!userId) return null;
   const parsed = parseJobSearchQuery(searchParams);
-  const prefs = await loadJobPreferences(userId);
-  if (!prefs || !shouldApplyPreferences({ prefs, params: searchParams, filters: parsed.filters })) return null;
-
-  const profile = await loadUserProfile(userId);
-  const skills = profile?.skills ?? [];
+  const allowed = userId
+    ? checkRateLimit(`jobs-prefs:${userId}`, { limit: PREFERENCE_PAGE_LIMIT, windowMs: PREFERENCE_PAGE_WINDOW_MS }).allowed
+    : true;
+  const stored = userId && allowed ? await loadJobPreferences(userId) : null;
+  const prefs = shouldApplyPreferences({ prefs: stored, params: searchParams, filters: parsed.filters }) ? stored : null;
   const pageSize = Math.min(LIVE_JOBS_MAX_API_PAGE_SIZE, parsed.pageSize);
-  const sort = searchParams.get("sort") === "match" && skills.length > 0 ? "match" : "newest";
-  const { jobs, total, hasMore } = await loadPreferenceFeedPage(createServerSupabaseClient(await cookies()), {
-    prefs,
-    profile: { skills, headline: profile?.headline, summary: profile?.summary },
-    sort,
-    page: parsed.page,
-    pageSize,
-  });
-  if (jobs === null) return null;
+  let skills: string[] = [];
 
+  const result = await handlePreferencePage({
+    userId,
+    allowed,
+    prefs,
+    loadPage: async (active) => {
+      const profile = await loadUserProfile(userId as string);
+      skills = profile?.skills ?? [];
+      return loadPreferenceFeedPage(createServerSupabaseClient(await cookies()), {
+        prefs: active,
+        profile: { skills, headline: profile?.headline, summary: profile?.summary },
+        sort: searchParams.get("sort") === "match" && skills.length > 0 ? "match" : "newest",
+        page: parsed.page,
+        pageSize,
+      });
+    },
+  });
+
+  const headers = { "Cache-Control": "private, no-store" };
+  if (!result.body.ok || !result.body.jobs) return NextResponse.json(result.body, { status: result.status, headers });
   return NextResponse.json(
     {
       ok: true,
-      jobs: attachMissingSkillsToJobs(jobs, skills, MISSING_GAPS_SHOWN),
-      total,
+      jobs: attachMissingSkillsToJobs(result.body.jobs, skills, MISSING_GAPS_SHOWN),
+      total: result.body.total,
       page: parsed.page,
       page_size: pageSize,
-      has_more: hasMore,
+      has_more: result.body.hasMore,
       filtered: true,
-      ranked: sort === "match",
-      loaded: jobs.length,
+      ranked: searchParams.get("sort") === "match" && skills.length > 0,
+      loaded: result.body.jobs.length,
       source: "live",
     },
-    { headers: { "Cache-Control": "private, no-store" } },
+    { headers },
   );
 }
 
@@ -60,10 +77,7 @@ async function preferencePage(request: Request, searchParams: URLSearchParams) {
  */
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  if (searchParams.get("prefs") === "1") {
-    const preferred = await preferencePage(request, searchParams);
-    if (preferred) return preferred;
-  }
+  if (searchParams.get("prefs") === "1") return preferencePage(request, searchParams);
   const parsed = parseJobSearchQuery(searchParams);
   const pageSizeCap = parsed.rankByProfile ? LIVE_JOBS_MAX_API_PAGE_SIZE : LIVE_JOBS_CLIENT_FILTER_CAP;
   const pageSize = Math.min(pageSizeCap, parsed.pageSize);
