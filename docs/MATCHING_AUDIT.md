@@ -86,7 +86,11 @@ After a page of jobs is already chosen, the card lists skills the posting names 
 
 **Before** here is the scorer frozen at `aafab9c` (`scripts/job-match-phase1-before.ts`). Every job below is posted 5 days ago.
 
+Phase 1 added title families (finance, customer, operations, healthcare, education, legal) and non-technical skill aliases to `lib/job-match.ts`, so a finance, sales or support profile now scores the roles it should. The public shape and the weights did not change.
+
 No row of the recruiting fixture above changed.
+
+Saved job preferences (target roles, places, work mode, job type, level and minimum pay) only filter the list on `/jobs`. They never change a score or a rank, and a posting that does not state pay is kept.
 
 ### Finance
 

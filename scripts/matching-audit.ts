@@ -343,7 +343,11 @@ ${table(top(rows, "afterScore"), "after")}
 
 **Before** here is the scorer frozen at \`aafab9c\` (\`scripts/job-match-phase1-before.ts\`). Every job below is posted ${PHASE1_POSTED_DAYS} days ago.
 
+Phase 1 added title families (finance, customer, operations, healthcare, education, legal) and non-technical skill aliases to \`lib/job-match.ts\`, so a finance, sales or support profile now scores the roles it should. The public shape and the weights did not change.
+
 ${phase1RecruiterMoves()}
+
+Saved job preferences (target roles, places, work mode, job type, level and minimum pay) only filter the list on \`/jobs\`. They never change a score or a rank, and a posting that does not state pay is kept.
 
 ${phase1Tables()}
 `;
