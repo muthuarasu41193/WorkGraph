@@ -231,6 +231,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Job preferences (target roles, locations, work type, experience level, and minimum pay)",
   },
   {
+    table: "resume_documents",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Resume documents you edited in Resume Studio, including target job text",
+  },
+  {
     table: "profiles",
     ownerColumn: "id",
     export: true,

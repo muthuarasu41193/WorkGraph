@@ -507,3 +507,58 @@ describe("privacy copy", () => {
     assert.ok(rights.unlinked.some((item) => /consent/i.test(item)));
   });
 });
+
+describe("resume documents in the account data map", () => {
+  it("is listed as owned by user_id and deleted rather than kept", () => {
+    const entry = ACCOUNT_TABLES.find((row) => row.table === "resume_documents");
+    assert.ok(entry, "resume_documents is in the data map");
+    assert.equal(entry.ownerColumn, "user_id");
+    assert.equal(entry.export, true);
+    assert.equal(entry.deleteStrategy, "delete");
+    assert.match(entry.label, /resume/i);
+  });
+
+  it("is included in the export under the session user only", async () => {
+    const { store, ops } = recordingStore();
+    const result = await handleAccountExport({ userId: SESSION, store, rateLimit: allow });
+    assert.equal(result.status, 200);
+    const body = result.body as { tables: Record<string, Array<Record<string, unknown>>> };
+    assert.ok("resume_documents" in body.tables);
+    assert.equal(body.tables.resume_documents.length, 1);
+    assert.equal(body.tables.resume_documents[0].user_id, SESSION);
+    const selects = ops.filter((op) => op.op === "select" && op.name === "resume_documents");
+    assert.equal(selects.length, 1);
+    assert.equal(selects[0].userId, SESSION);
+  });
+
+  it("is deleted for the session user before the profile row", async () => {
+    const { store, ops } = recordingStore();
+    const result = await handleAccountDelete({
+      userId: SESSION,
+      body: { confirmation: "DELETE", user_id: OTHER },
+      store,
+      rateLimit: allow,
+    });
+    assert.equal(result.status, 200);
+    const names = ops.map((op) => `${op.op}:${op.name}`);
+    assert.ok(names.includes("delete:resume_documents"));
+    assert.ok(names.indexOf("delete:resume_documents") < names.indexOf("delete:profiles"));
+    assert.ok(ops.filter((op) => op.name === "resume_documents").every((op) => op.userId === SESSION));
+  });
+
+  it("leaves no resume line in the log when deleting it fails", async () => {
+    const { store } = recordingStore("resume_documents");
+    const log = await captureLogs(async () => {
+      const result = await handleAccountDelete({
+        userId: SESSION,
+        body: { confirmation: "DELETE" },
+        store,
+        rateLimit: allow,
+      });
+      assert.equal(result.status, 500);
+    });
+    assert.equal(log.includes(RESUME), false);
+    assert.equal(log.includes(OTHER_RESUME), false);
+    assert.equal(log.includes(EMAIL), false);
+  });
+});
