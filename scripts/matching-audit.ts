@@ -4,7 +4,7 @@
  * The after column is lib/job-match.ts.
  * This environment cannot read the owner's production profile or the jobs table.
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { scoreJobCard as scoreBefore } from "./job-match-before";
 import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard as scoreAfter } from "../lib/job-match";
 
@@ -225,6 +225,18 @@ function table(list: Row[], which: "before" | "after"): string {
   return [header, rule, ...lines].join("\n");
 }
 
+/** The "## Missing skills" section is written by hand. Keep it when the tables are regenerated. */
+const AUDIT_URL = new URL("../docs/MATCHING_AUDIT.md", import.meta.url);
+
+function keptMissingSkillsSection(): string {
+  if (!existsSync(AUDIT_URL)) return "";
+  const previous = readFileSync(AUDIT_URL, "utf8");
+  const start = previous.indexOf("## Missing skills");
+  if (start < 0) return "";
+  const next = previous.indexOf("\n## ", start + 1);
+  return `${previous.slice(start, next < 0 ? undefined : next).trimEnd()}\n\n`;
+}
+
 const afterVisible = rows.filter((row) => row.afterPercent >= PROFILE_MATCH_MIN_PERCENT).length;
 
 const markdown = `# Matching audit
@@ -257,7 +269,7 @@ Words from the headline and summary ("recruiting", "engineering", "teams", "mana
 
 Skill overlap (up to 70) and title-family agreement (22 when the headline and skills share a family with the job title) outrank seniority (4, and only when both sides use the same seniority word). Jobs older than 30 days lose 40 rank points and 5 display points, and the card says the posting may no longer be open. Results under ${PROFILE_MATCH_MIN_PERCENT}% are hidden from the profile-match view. ${afterVisible} of ${rows.length} fixture rows stay visible under that floor.
 
-## Before, top 20
+${keptMissingSkillsSection()}## Before, top 20
 
 ${table(top(rows, "beforeScore"), "before")}
 
@@ -266,5 +278,5 @@ ${table(top(rows, "beforeScore"), "before")}
 ${table(top(rows, "afterScore"), "after")}
 `;
 
-writeFileSync(new URL("../docs/MATCHING_AUDIT.md", import.meta.url), markdown);
+writeFileSync(AUDIT_URL, markdown);
 console.log(`Wrote docs/MATCHING_AUDIT.md (Chief Engineer before ${chief.beforePercent}%, after ${chief.afterPercent}%)`);
