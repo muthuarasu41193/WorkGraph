@@ -67,9 +67,10 @@ export function strongResume(): ResumeDocument {
       section("experience", "Experience", [
         item({ heading: "Finance Manager", subheading: "Northwind", start: "2021-01", current: true }, JOB_BULLETS),
         item({ heading: "Senior Analyst", subheading: "Contoso", start: "2017-06", end: "2020-12" }, JOB_BULLETS),
+        item({ heading: "Analyst", subheading: "Fabrikam", start: "2014-02", end: "2017-05" }, JOB_BULLETS),
       ]),
       section("education", "Education", [
-        item({ heading: "BSc Accounting", subheading: "State University", start: "2013-09", end: "2017-05" }),
+        item({ heading: "BSc Accounting", subheading: "State University", start: "2010-09", end: "2014-01" }),
       ]),
       section("skills", "Skills", [item({ tags: ["Excel", "Budgeting", "SQL", "Forecasting", "Audit"] })]),
     ],

@@ -285,8 +285,92 @@ describe("bullets", () => {
   });
 });
 
-describe("fixtures", () => {
-  it("the weak resume does not score 100", () => {
-    assert.ok(checkResumeFile(weakResume()).score < 100);
+const proseDoc = (count: number, title = "Experience") =>
+  docWith([section("experience", title, [item({}, [words(count)])])]);
+
+describe("length", () => {
+  it("150 words lose the 3 length points and keep the 2 for section names", () => {
+    assert.equal(points(proseDoc(150), "length"), 2);
+  });
+
+  it("1300 words lose the length points", () => {
+    assert.equal(points(proseDoc(1300), "length"), 2);
+  });
+
+  it("exactly 200 and exactly 1200 words keep them", () => {
+    assert.equal(points(proseDoc(200), "length"), 5);
+    assert.equal(points(proseDoc(1200), "length"), 5);
+  });
+
+  it("words in hidden sections do not count", () => {
+    const doc = docWith([section("experience", "Experience", [item({}, [words(150)])]), section("custom", "Extra", [item({}, [words(100)])], true)]);
+    assert.equal(points(doc, "length"), 2);
+  });
+});
+
+describe("section names", () => {
+  it('"Work Experience", "Education" and "Technical Skills" are standard', () => {
+    const doc = docWith([
+      section("experience", "Work Experience", []),
+      section("education", " education ", []),
+      section("skills", "Technical Skills", []),
+    ]);
+    assert.equal(points(doc, "length"), 2);
+  });
+
+  it('"My Journey" as an experience title loses the 2 points', () => {
+    assert.equal(points(proseDoc(200, "My Journey"), "length"), 3);
+  });
+
+  it('a custom section titled "Volunteering" is ignored', () => {
+    const doc = docWith([section("experience", "Experience", [item({}, [words(200)])]), section("custom", "Volunteering", [])]);
+    assert.equal(points(doc, "length"), 5);
+  });
+
+  it("no visible sections gives 0", () => {
+    assert.equal(points(docWith([section("experience", "Experience", [], true)]), "length"), 0);
+  });
+});
+
+describe("whole document", () => {
+  it("the strong resume scores exactly 100 and every section is good", () => {
+    const result = checkResumeFile(strongResume());
+    assert.equal(result.score, 100);
+    for (const entry of result.sections) assert.equal(entry.status, "good", entry.id);
+  });
+
+  it("the weak resume scores below 40 with at least four sections that are not good", () => {
+    const result = checkResumeFile(weakResume());
+    assert.ok(result.score < 40, `score ${result.score}`);
+    assert.ok(result.sections.filter((entry) => entry.status !== "good").length >= 4);
+  });
+
+  it("a document at every schema cap returns an integer from 0 to 100", () => {
+    const types = ["summary", "experience", "education", "skills", "projects", "certifications", "custom"] as const;
+    const big = docWith(
+      Array.from({ length: 20 }, (_, at) =>
+        section(
+          types[at % types.length],
+          at % 2 ? "Experience" : "Notes",
+          Array.from({ length: 50 }, () =>
+            item({ heading: "Role", subheading: "Co", start: "2020-01", end: "2021-01", tags: ["a", "b", "c"] }, Array.from({ length: 20 }, () => GOOD)),
+          ),
+        ),
+      ),
+      FULL_HEADER,
+    );
+    const { score } = checkResumeFile(big);
+    assert.ok(Number.isInteger(score) && score >= 0 && score <= 100, `score ${score}`);
+  });
+
+  it("score equals the sum of section points and no section exceeds its max", () => {
+    for (const doc of [emptyResumeDocument(), strongResume(), weakResume()]) {
+      const result = checkResumeFile(doc);
+      assert.equal(result.score, result.sections.reduce((sum, entry) => sum + entry.points, 0));
+      for (const entry of result.sections) {
+        assert.ok(entry.points >= 0 && entry.points <= entry.max);
+        assert.ok(Number.isInteger(entry.points));
+      }
+    }
   });
 });

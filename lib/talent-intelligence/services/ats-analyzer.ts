@@ -3,6 +3,10 @@ import { formatResumeDate } from "../../resume-studio/format-date";
 import type { ResumeDocument, ResumeItem, ResumeSection, SectionType } from "../../resume-studio/schema";
 import type { ATSIndicator } from "../types";
 
+/** Word bounds shared by the text check below and the document check. */
+export const LENGTH_MIN_WORDS = 200;
+export const LENGTH_MAX_WORDS = 1200;
+
 export function runDeterministicAtsChecks(resumeText: string): ATSIndicator[] {
   const indicators: ATSIndicator[] = [];
   const lines = resumeText.split(/\n/).filter(Boolean);
@@ -10,12 +14,12 @@ export function runDeterministicAtsChecks(resumeText: string): ATSIndicator[] {
 
   indicators.push({
     category: "Length",
-    status: wordCount < 200 ? "critical" : wordCount > 1200 ? "warning" : "good",
+    status: wordCount < LENGTH_MIN_WORDS ? "critical" : wordCount > LENGTH_MAX_WORDS ? "warning" : "good",
     observation: `Resume is approximately ${wordCount} words.`,
     recommendation:
-      wordCount < 200
+      wordCount < LENGTH_MIN_WORDS
         ? "Add more detail about your genuine experience."
-        : wordCount > 1200
+        : wordCount > LENGTH_MAX_WORDS
           ? "Consider tightening — recruiters scan quickly."
           : "Length is within a typical range.",
   });
@@ -323,9 +327,52 @@ function checkBullets(doc: ResumeDocument): FileCheckSection {
   );
 }
 
-/** Replaced task by task; until then these score nothing. */
-function pending(id: FileCheckId, label: string, max: number): FileCheckSection {
-  return section(id, label, max, 0, "Not checked yet.", "");
+/** Titles an applicant tracking system recognises, per section type. Custom sections are not checked. */
+export const STANDARD_TITLES: Readonly<Record<Exclude<SectionType, "custom">, readonly string[]>> = {
+  summary: ["summary", "professional summary", "career summary", "profile", "professional profile", "objective", "career objective"],
+  experience: ["experience", "work experience", "professional experience", "employment history", "work history"],
+  education: ["education", "education and training", "academic background"],
+  skills: ["skills", "technical skills", "key skills", "core skills", "core competencies"],
+  projects: ["projects", "selected projects", "personal projects"],
+  certifications: ["certifications", "certificates", "licenses and certifications", "licences and certifications"],
+};
+
+function normalizeTitle(title: string): string {
+  return title.toLowerCase().replace(/&/g, " and ").replace(/\s+/g, " ").trim();
+}
+
+function isStandardTitle(section: ResumeSection): boolean {
+  if (section.type === "custom") return true;
+  return STANDARD_TITLES[section.type].includes(normalizeTitle(section.title));
+}
+
+function contentWords(doc: ResumeDocument): number {
+  const items = doc.sections.filter((section) => !section.hidden).flatMap((section) => section.items);
+  return (
+    countWords(doc.header.headline) +
+    items.reduce((sum, item) => sum + itemWords(item) + countWords(item.tags.join(" ")), 0)
+  );
+}
+
+function checkLength(doc: ResumeDocument): FileCheckSection {
+  const total = contentWords(doc);
+  const lengthOk = total >= LENGTH_MIN_WORDS && total <= LENGTH_MAX_WORDS;
+  const shown = doc.sections.filter((section) => !section.hidden);
+  const namesOk = shown.length > 0 && shown.every(isStandardTitle);
+  const observations = [
+    lengthOk ? `About ${total} words.` : `About ${total} words, outside the usual ${LENGTH_MIN_WORDS} to ${LENGTH_MAX_WORDS}.`,
+    namesOk ? "Section names are standard." : "Some section names are unusual or missing.",
+  ];
+  return section(
+    "length",
+    "Length and section names",
+    5,
+    (lengthOk ? 3 : 0) + (namesOk ? 2 : 0),
+    observations.join(" "),
+    lengthOk && namesOk
+      ? "Keep standard headings such as Experience and Education."
+      : "Aim for one to two pages and use standard section names.",
+  );
 }
 
 /** Deterministic points per section for a resume document. Same input, same output. */
@@ -338,7 +385,7 @@ export function checkResumeFile(doc: ResumeDocument): FileCheckResult {
     checkSummary(doc),
     checkEducation(doc),
     checkDates(doc),
-    pending("length", "Length and section names", 5),
+    checkLength(doc),
   ];
   return {
     version: FILE_CHECK_VERSION,
