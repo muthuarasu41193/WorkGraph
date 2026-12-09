@@ -7,6 +7,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireCoverLetterSession, type CoverLetterSession } from "@/lib/cover-letters/session";
 import { fetchLiveJobByPublicId } from "@/lib/jobs-catalog";
 import { recordEvent } from "@/lib/metrics/record";
+import type { ResumeDocument } from "@/lib/resume-studio/schema";
+import { createSupabaseResumeDocumentStore } from "@/lib/resume-studio/store";
 import { logErrorCode, logRouteError } from "@/lib/security/log";
 import { canUse, type Entitlement } from "@/lib/subscription/entitlements";
 import { recordUsage } from "@/lib/subscription/usage";
@@ -17,10 +19,15 @@ import {
 } from "@/lib/validation";
 import { tailoringRequestSchema } from "@/lib/validation/tailoring";
 
+import { buildDocumentSource, documentSkills } from "./document-source";
 import { runEvidenceTailoring, type RunTailoringParams, type TailoringRunResult } from "./service";
 
 export type ResumeLoadResult =
   | { ok: true; resumeText: string; skills: string[] }
+  | { ok: false; status: number; error: string };
+
+export type DocumentLoadResult =
+  | { ok: true; document: ResumeDocument }
   | { ok: false; status: number; error: string };
 
 export type JobLoadResult =
@@ -40,6 +47,10 @@ export type TailoringDependencies = {
     session: Extract<CoverLetterSession, { ok: true }>,
     jobId: string,
   ) => Promise<JobLoadResult>;
+  loadDocument: (
+    session: Extract<CoverLetterSession, { ok: true }>,
+    documentId: string,
+  ) => Promise<DocumentLoadResult>;
   run: (params: RunTailoringParams) => Promise<TailoringRunResult>;
   canUseFeature?: (userId: string, feature: "tailoring") => Promise<Entitlement>;
   record?: (userId: string, feature: "tailoring") => Promise<void>;
@@ -73,6 +84,21 @@ export async function loadTailoringResume(
     : [];
 
   return { ok: true, resumeText, skills };
+}
+
+/** The session client can bypass row security, so the store filters on the session user id itself. */
+export async function loadTailoringDocument(
+  session: { supabase: SupabaseClient; userId: string },
+  documentId: string,
+): Promise<DocumentLoadResult> {
+  try {
+    const stored = await createSupabaseResumeDocumentStore(session.supabase).get(session.userId, documentId);
+    if (!stored) return { ok: false, status: 404, error: "We could not find that resume." };
+    return { ok: true, document: stored.content };
+  } catch (error) {
+    logRouteError("tailoring", error);
+    return { ok: false, status: 500, error: "Could not load your resume. Please try again." };
+  }
 }
 
 export async function loadTailoringJob(
@@ -119,6 +145,7 @@ export async function handleTailoringRequest(
   const requireSession = deps.requireSession ?? requireCoverLetterSession;
   const loadResume = deps.loadResume ?? loadTailoringResume;
   const loadJob = deps.loadJob ?? loadTailoringJob;
+  const loadDocument = deps.loadDocument ?? loadTailoringDocument;
   const run = deps.run ?? runEvidenceTailoring;
   const canUseFeature = deps.canUseFeature ?? ((userId: string) => canUse(userId, "tailoring"));
   const record = deps.record ?? ((userId: string) => recordUsage(userId, "tailoring"));
@@ -130,14 +157,45 @@ export async function handleTailoringRequest(
     const auth = await requireSession(request);
     if (!auth.ok) return auth.response;
 
-    const resume = await loadResume(auth);
-    if (!resume.ok) {
-      return NextResponse.json({ error: resume.error }, { status: resume.status });
+    let resumeText: string | undefined;
+    let source: RunTailoringParams["source"];
+    let refs: ReturnType<typeof buildDocumentSource>["refs"] | null = null;
+    let skills: string[];
+
+    if (body.documentId) {
+      const loaded = await loadDocument(auth, body.documentId);
+      if (!loaded.ok) {
+        return NextResponse.json({ error: loaded.error }, { status: loaded.status });
+      }
+      const built = buildDocumentSource(loaded.document);
+      if (built.source.lines.length === 0) {
+        return NextResponse.json(
+          { error: "Add some bullet points to this resume first." },
+          { status: 400 },
+        );
+      }
+      source = built.source;
+      refs = built.refs;
+      skills = documentSkills(loaded.document);
+    } else {
+      const resume = await loadResume(auth);
+      if (!resume.ok) {
+        return NextResponse.json({ error: resume.error }, { status: resume.status });
+      }
+      resumeText = resume.resumeText;
+      skills = resume.skills;
     }
 
     const job = await loadJob(auth, body.jobId);
     if (!job.ok) {
       return NextResponse.json({ error: job.error }, { status: job.status });
+    }
+    // Nothing to tailor against: refuse before any model call or usage charge.
+    if (!job.description.trim()) {
+      return NextResponse.json(
+        { error: "This job has no description to tailor against." },
+        { status: 400 },
+      );
     }
 
     const decision = await canUseFeature(auth.userId, "tailoring");
@@ -145,11 +203,12 @@ export async function handleTailoringRequest(
 
     try {
       const result = await run({
-        resumeText: resume.resumeText,
+        resumeText,
+        source,
         jobTitle: job.title,
         company: job.company,
         jobDescription: job.description,
-        profileSkills: resume.skills,
+        profileSkills: skills,
       });
 
       try {
@@ -167,6 +226,7 @@ export async function handleTailoringRequest(
       return NextResponse.json({
         suggestions: result.suggestions.map((item) => ({
           sourceId: item.sourceId,
+          bulletId: refs?.get(item.sourceId)?.bulletId ?? null,
           rewrite: item.rewrite,
           jobRequirement: item.jobRequirement,
           sourceText: item.sourceText,

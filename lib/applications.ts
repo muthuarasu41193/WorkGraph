@@ -1,4 +1,5 @@
 export const APPLICATION_STATUSES = [
+  "saved",
   "applied",
   "screening",
   "interview",
@@ -30,6 +31,10 @@ export type Application = {
   next_step: string | null;
   next_step_date: string | null;
   timeline: ApplicationTimelineEvent[];
+  /** Public id of the catalog job this row was saved or applied from. */
+  job_id: string | null;
+  /** The tailored resume copy used for this job, if any. */
+  resume_document_id: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -45,6 +50,8 @@ export type ApplicationInsert = {
   contact_person?: string | null;
   next_step?: string | null;
   next_step_date?: string | null;
+  job_id?: string | null;
+  resume_document_id?: string | null;
 };
 
 export type ApplicationUpdate = Partial<
@@ -57,6 +64,7 @@ export type ApplicationUpdate = Partial<
 >;
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
+  saved: "Saved",
   applied: "Applied",
   screening: "Screening",
   interview: "Interview",
@@ -69,6 +77,7 @@ export const APPLICATION_COLUMNS: {
   label: string;
   description: string;
 }[] = [
+  { id: "saved", label: "Saved", description: "Jobs you want to apply for" },
   { id: "applied", label: "Applied", description: "Submitted applications" },
   { id: "screening", label: "Screening", description: "Recruiter or ATS review" },
   { id: "interview", label: "Interview", description: "Active interview loop" },
@@ -126,6 +135,8 @@ export function mapApplicationRow(row: Record<string, unknown>): Application {
     next_step_date:
       typeof row.next_step_date === "string" ? row.next_step_date.slice(0, 10) : null,
     timeline,
+    job_id: typeof row.job_id === "string" ? row.job_id : null,
+    resume_document_id: typeof row.resume_document_id === "string" ? row.resume_document_id : null,
     created_at: String(row.created_at ?? new Date().toISOString()),
     updated_at: String(row.updated_at ?? new Date().toISOString()),
   };

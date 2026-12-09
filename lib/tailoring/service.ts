@@ -25,7 +25,10 @@ export type TailoringCompletion = (args: {
 }) => Promise<string>;
 
 export type RunTailoringParams = {
-  resumeText: string;
+  /** Profile resume text. Not needed when `source` is given. */
+  resumeText?: string;
+  /** Ready-made numbered lines, for example from a resume document's bullets. */
+  source?: SourceDocument;
   jobTitle: string;
   company: string;
   jobDescription: string;
@@ -74,7 +77,7 @@ function parseAndVerify(
  */
 export async function runEvidenceTailoring(params: RunTailoringParams): Promise<TailoringRunResult> {
   const complete = params.complete ?? defaultComplete;
-  const source = buildSourceLines(params.resumeText);
+  const source = params.source ?? buildSourceLines(params.resumeText ?? "");
   const jobDescription = truncateJobText(params.jobDescription);
   const requirements = jobRequirementTexts(
     extractJobRequirements(jobDescription, {
