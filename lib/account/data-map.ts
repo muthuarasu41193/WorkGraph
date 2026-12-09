@@ -235,7 +235,7 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     ownerColumn: "user_id",
     export: true,
     deleteStrategy: "delete",
-    label: "Resume match reports, including scores and the resume lines cited as evidence",
+    label: "Resume match reports, including scores and the ids of the resume lines they cite",
   },
   {
     table: "resume_documents",
