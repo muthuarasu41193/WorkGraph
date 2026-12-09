@@ -38,8 +38,8 @@ export type MatchBreakdown = {
 };
 
 /** Bump on any change to weights, labels or the rating prompt. Part of the report cache key. */
-export const SCORER_VERSION = "1";
-export const EXTRACT_PROMPT_VERSION = "match-extract-v1";
+export const SCORER_VERSION = "2";
+export const EXTRACT_PROMPT_VERSION = "match-extract-v2";
 
 export const DISCLAIMER =
   "An estimate of how well your resume covers this posting, not a chance of being hired.";

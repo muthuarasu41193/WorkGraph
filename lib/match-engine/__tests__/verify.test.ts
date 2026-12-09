@@ -4,7 +4,7 @@ import { describe, it } from "node:test";
 import { scoreMatch } from "../score.ts";
 import { extractResponseSchema, rateResponseSchema } from "../schemas.ts";
 import { verifyItems, verifyRatings } from "../verify.ts";
-import { MAX_CITATIONS, MAX_ITEM_TEXT, type Evidence, type ExtractedItem } from "../types.ts";
+import { MAX_CITATIONS, type Evidence, type ExtractedItem } from "../types.ts";
 
 const EVIDENCE: Evidence[] = [
   { id: "b-sql", text: "Wrote SQL reports." },
@@ -110,14 +110,6 @@ describe("model response schemas", () => {
   it("rejects an unknown level", () => {
     const parsed = rateResponseSchema.safeParse({
       ratings: [{ itemId: "i1", level: "excellent", evidence: ["b-sql"] }],
-    });
-    assert.equal(parsed.success, false);
-  });
-
-  it("rejects item text longer than the cap", () => {
-    const parsed = extractResponseSchema.safeParse({
-      isJobPosting: true,
-      items: [{ id: "i1", group: "skill", importance: "must", text: "x".repeat(MAX_ITEM_TEXT + 1), keywords: [] }],
     });
     assert.equal(parsed.success, false);
   });

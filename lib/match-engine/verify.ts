@@ -1,15 +1,38 @@
 /** Code-side checks on what the model returned. A claim the resume cannot back up becomes "missing". */
 import type { ExtractResponse, RateResponse } from "./schemas";
-import { MAX_CITATIONS, MAX_ITEMS, type Evidence, type ExtractedItem, type VerifiedRating } from "./types";
+import { isProtectedRequirement } from "./protected";
+import {
+  MAX_CITATIONS,
+  MAX_ITEMS,
+  MAX_ITEM_TEXT,
+  MAX_KEYWORDS,
+  type Evidence,
+  type ExtractedItem,
+  type VerifiedRating,
+} from "./types";
 
+const MAX_KEYWORD_CHARS = 60;
+
+function oneLine(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Clean what the model extracted before anything else sees it: one line each (a posting cannot add rows
+ * or blocks to the rating prompt), cut to the caps, protected-characteristic requirements removed,
+ * duplicate ids dropped.
+ */
 export function verifyItems(raw: ExtractResponse["items"]): ExtractedItem[] {
   const seen = new Set<string>();
   const items: ExtractedItem[] = [];
   for (const entry of raw) {
-    const text = entry.text.trim();
+    const text = oneLine(entry.text).slice(0, MAX_ITEM_TEXT).trim();
+    const allKeywords = entry.keywords.map(oneLine).filter(Boolean);
     if (!text || seen.has(entry.id)) continue;
+    if (isProtectedRequirement(text) || allKeywords.some(isProtectedRequirement)) continue;
     seen.add(entry.id);
-    items.push({ ...entry, text, keywords: [...new Set(entry.keywords)] });
+    const keywords = [...new Set(allKeywords.map((word) => word.slice(0, MAX_KEYWORD_CHARS)))].slice(0, MAX_KEYWORDS);
+    items.push({ ...entry, text, keywords });
     if (items.length >= MAX_ITEMS) break;
   }
   return items;
