@@ -221,6 +221,70 @@ describe("dates", () => {
   });
 });
 
+const GOOD = "Led a team of 6 analysts through the monthly close and cut the cycle from 9 days to 4 days";
+const bulletsDoc = (...texts: string[]) =>
+  docWith([section("experience", "Experience", [job({}), item({ heading: "Analyst" }, texts)])]);
+
+describe("bullets", () => {
+  it("5 verb-first bullets, 2 with numbers, 8 to 20 words each, give 20", () => {
+    const doc = bulletsDoc(
+      GOOD,
+      "Built a weekly reporting model for 14 department heads and their direct teams",
+      "Managed the vendor list and the yearly contract renewals for the whole company",
+      "Created a short training guide for new analysts joining the finance team",
+      "Improved the review process so that errors were found before month end",
+    );
+    assert.equal(points(doc, "bullets"), 20);
+  });
+
+  it('"Responsible for ..." is not action-first', () => {
+    assert.equal(points(bulletsDoc(GOOD, "Responsible for the budget of 3 regions across the finance team"), "bullets"), 17);
+  });
+
+  it('"Worked on ..." is not action-first although it ends in ed', () => {
+    assert.equal(points(bulletsDoc(GOOD, "Worked on invoices for 12 clients across the whole region this year"), "bullets"), 17);
+  });
+
+  it('"• Led ..." is judged on "Led"', () => {
+    assert.equal(points(bulletsDoc(GOOD, "• Led a team of 4 analysts through the quarterly close process"), "bullets"), 20);
+  });
+
+  it('"- reduced ..." is action-first and has a result', () => {
+    assert.equal(points(bulletsDoc(GOOD, "- reduced close time by 30% across the whole finance department"), "bullets"), 20);
+  });
+
+  it("a 3-word and a 40-word bullet fail the length check", () => {
+    assert.equal(points(bulletsDoc(GOOD, "Led 4 people"), "bullets"), 18);
+    assert.equal(points(bulletsDoc(GOOD, `Led ${words(38, "team")} 3`), "bullets"), 18);
+  });
+
+  it("no number in any bullet gives at most 14", () => {
+    const plain = "Led the finance team through the monthly close process each period";
+    assert.equal(points(bulletsDoc(plain, plain), "bullets"), 14);
+  });
+
+  it("a bullet that starts with a non-Latin word does not throw", () => {
+    assert.doesNotThrow(() => checkResumeFile(bulletsDoc("Руководил командой из 5 человек в течение трёх лет")));
+  });
+
+  it("empty and spaces-only bullets are ignored", () => {
+    assert.equal(points(bulletsDoc(GOOD, "   ", ""), "bullets"), 20);
+  });
+
+  it("no bullets give 0 and critical", () => {
+    const entry = part(checkResumeFile(docWith([])), "bullets");
+    assert.equal(entry.points, 0);
+    assert.equal(entry.status, "critical");
+  });
+
+  it("projects bullets count and education bullets do not", () => {
+    const projects = docWith([section("projects", "Projects", [item({ heading: "Close tool" }, [GOOD, GOOD])])]);
+    const education = docWith([section("education", "Education", [item({ heading: "BSc" }, [GOOD, GOOD])])]);
+    assert.equal(points(projects, "bullets"), 20);
+    assert.equal(points(education, "bullets"), 0);
+  });
+});
+
 describe("fixtures", () => {
   it("the weak resume does not score 100", () => {
     assert.ok(checkResumeFile(weakResume()).score < 100);

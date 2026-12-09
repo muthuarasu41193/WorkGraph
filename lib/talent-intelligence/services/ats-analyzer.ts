@@ -248,6 +248,81 @@ function checkDates(doc: ResumeDocument): FileCheckSection {
   );
 }
 
+export const ACTION_VERBS: ReadonlySet<string> = new Set([
+  "led", "built", "designed", "implemented", "improved", "reduced", "increased", "managed", "developed",
+  "created", "launched", "delivered", "drove", "owned", "ran", "grew", "cut", "saved", "negotiated",
+  "analysed", "analyzed", "automated", "streamlined", "coordinated", "trained", "mentored", "planned",
+  "produced", "wrote", "shipped", "migrated", "optimised", "optimized", "resolved", "established",
+  "introduced", "oversaw", "directed", "supervised", "secured", "won", "generated", "closed", "sold",
+  "audited", "reconciled", "forecast", "budgeted", "redesigned", "rebuilt", "expanded", "simplified",
+  "standardised", "standardized", "completed", "prepared", "processed", "reviewed", "tested", "maintained",
+]);
+
+/** Openers that describe a duty, not an action. Some end in "ed", so they are checked first. */
+export const WEAK_OPENERS: ReadonlySet<string> = new Set([
+  "responsible", "worked", "helped", "assisted", "tasked", "involved", "participated", "duties",
+]);
+
+const LEADING_GLYPHS = /^[\s\-*•–—·]+/;
+const RESULT_MARK = /[\d%$₹€£]/;
+const BULLET_WORDS = { min: 6, max: 35 } as const;
+const BULLET_TARGETS = { action: 0.8, result: 0.3, length: 0.8 } as const;
+
+function firstWord(text: string): string {
+  const word = text.replace(LEADING_GLYPHS, "").split(/\s+/)[0] ?? "";
+  return /^[a-z]+/.exec(word.toLowerCase())?.[0] ?? "";
+}
+
+function isActionFirst(text: string): boolean {
+  const word = firstWord(text);
+  if (!word || WEAK_OPENERS.has(word)) return false;
+  return ACTION_VERBS.has(word) || /^[a-z]{3,}ed$/.test(word);
+}
+
+function isSensibleLength(text: string): boolean {
+  const count = countWords(text);
+  return count >= BULLET_WORDS.min && count <= BULLET_WORDS.max;
+}
+
+function scaled(max: number, rate: number, target: number): number {
+  return max * Math.min(1, rate / target);
+}
+
+const percent = (rate: number): string => `${Math.round(rate * 100)}%`;
+
+function checkBullets(doc: ResumeDocument): FileCheckSection {
+  const texts = [...visibleItems(doc, "experience"), ...visibleItems(doc, "projects")]
+    .flatMap((item) => item.bullets.map((bullet) => bullet.text.trim()))
+    .filter(Boolean);
+  if (texts.length === 0) {
+    return section("bullets", "Bullet points", 20, 0, "No bullet points found.", "Add bullets that say what you did and what changed.");
+  }
+  const rate = (test: (text: string) => boolean) => texts.filter(test).length / texts.length;
+  const action = rate(isActionFirst);
+  const result = rate((text) => RESULT_MARK.test(text));
+  const length = rate(isSensibleLength);
+  const earned =
+    scaled(8, action, BULLET_TARGETS.action) +
+    scaled(6, result, BULLET_TARGETS.result) +
+    scaled(6, length, BULLET_TARGETS.length);
+  const weakest =
+    action < BULLET_TARGETS.action
+      ? "Start bullets with an action verb such as led, built or reduced."
+      : result < BULLET_TARGETS.result
+        ? "Add a number, such as a percentage, amount or count, to more bullets."
+        : length < BULLET_TARGETS.length
+          ? `Keep bullets between ${BULLET_WORDS.min} and ${BULLET_WORDS.max} words.`
+          : "Keep bullets short and specific.";
+  return section(
+    "bullets",
+    "Bullet points",
+    20,
+    earned,
+    `${percent(action)} start with an action verb, ${percent(result)} show a result, ${percent(length)} are a sensible length.`,
+    weakest,
+  );
+}
+
 /** Replaced task by task; until then these score nothing. */
 function pending(id: FileCheckId, label: string, max: number): FileCheckSection {
   return section(id, label, max, 0, "Not checked yet.", "");
@@ -258,7 +333,7 @@ export function checkResumeFile(doc: ResumeDocument): FileCheckResult {
   const sections = [
     checkContact(doc),
     checkExperience(doc),
-    pending("bullets", "Bullet points", 20),
+    checkBullets(doc),
     checkSkills(doc),
     checkSummary(doc),
     checkEducation(doc),
