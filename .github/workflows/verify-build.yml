@@ -38,6 +38,9 @@ jobs:
 
       - name: Tests, including axe serious and critical
         run: npm test
+        env:
+          # GitHub's ubuntu-latest image ships Google Chrome. The PDF round-trip test fails, not skips, without it.
+          REQUIRE_PDF_BROWSER: "1"
 
       - name: Production build (matches Vercel)
         run: npm run build
