@@ -1,4 +1,5 @@
 /** ATSAnalyzer — deterministic baseline checks before LLM refinement. */
+import { formatResumeDate } from "../../resume-studio/format-date";
 import type { ResumeDocument, ResumeItem, ResumeSection, SectionType } from "../../resume-studio/schema";
 import type { ATSIndicator } from "../types";
 
@@ -192,6 +193,61 @@ function checkSkills(doc: ResumeDocument): FileCheckSection {
   );
 }
 
+function isCompleteJob(item: ResumeItem): boolean {
+  const hasEnd = item.current || item.end.trim() !== "";
+  return item.heading.trim() !== "" && item.subheading.trim() !== "" && item.start.trim() !== "" && hasEnd;
+}
+
+function checkExperience(doc: ResumeDocument): FileCheckSection {
+  const items = visibleItems(doc, "experience");
+  if (items.length === 0) {
+    return section("experience", "Experience", 25, 0, "No experience entries found.", "Add your work history, newest first.");
+  }
+  const complete = items.filter(isCompleteJob).length;
+  return section(
+    "experience",
+    "Experience",
+    25,
+    (25 * complete) / items.length,
+    `${complete} of ${items.length} roles have a title, company and dates.`,
+    complete === items.length ? "Keep every role in the same shape." : "Give every role a title, a company and dates.",
+  );
+}
+
+type DateStyle = "month-year" | "year" | "other";
+
+const MONTH_YEAR = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$/;
+
+/** `2021-01` and `Jan 2021` are both month-year, because the page prints them the same way. */
+function dateStyle(value: string): DateStyle {
+  const printed = formatResumeDate(value);
+  if (MONTH_YEAR.test(printed)) return "month-year";
+  return /^\d{4}$/.test(printed) ? "year" : "other";
+}
+
+function datesToCheck(doc: ResumeDocument): string[] {
+  return [...visibleItems(doc, "experience"), ...visibleItems(doc, "education")].flatMap((item) => {
+    const end = item.current || /^present$/i.test(item.end.trim()) ? "" : item.end;
+    return [item.start, end].map((value) => value.trim()).filter(Boolean);
+  });
+}
+
+function checkDates(doc: ResumeDocument): FileCheckSection {
+  const styles = new Set(datesToCheck(doc).map(dateStyle));
+  if (styles.size === 0) {
+    return section("dates", "Dates", 5, 0, "No dates found.", "Add start and end dates to your roles.");
+  }
+  const consistent = styles.size === 1 && !styles.has("other");
+  return section(
+    "dates",
+    "Dates",
+    5,
+    consistent ? 5 : 0,
+    consistent ? "Dates use one format." : "Dates mix formats or use words a reader cannot place.",
+    consistent ? "Keep one date format." : "Use one format throughout, such as Jan 2021.",
+  );
+}
+
 /** Replaced task by task; until then these score nothing. */
 function pending(id: FileCheckId, label: string, max: number): FileCheckSection {
   return section(id, label, max, 0, "Not checked yet.", "");
@@ -201,12 +257,12 @@ function pending(id: FileCheckId, label: string, max: number): FileCheckSection 
 export function checkResumeFile(doc: ResumeDocument): FileCheckResult {
   const sections = [
     checkContact(doc),
-    pending("experience", "Experience", 25),
+    checkExperience(doc),
     pending("bullets", "Bullet points", 20),
     checkSkills(doc),
     checkSummary(doc),
     checkEducation(doc),
-    pending("dates", "Dates", 5),
+    checkDates(doc),
     pending("length", "Length and section names", 5),
   ];
   return {

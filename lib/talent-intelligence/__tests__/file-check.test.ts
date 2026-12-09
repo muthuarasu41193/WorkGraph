@@ -145,6 +145,82 @@ describe("hidden sections", () => {
   });
 });
 
+const job = (patch: Parameters<typeof item>[0] = {}) =>
+  item({ heading: "Finance Manager", subheading: "Northwind", start: "2021-01", end: "2023-02", ...patch });
+const jobsDoc = (...items: ReturnType<typeof item>[]) => docWith([section("experience", "Experience", items)]);
+
+describe("experience", () => {
+  it("2 of 2 complete items give 25", () => {
+    assert.equal(points(jobsDoc(job(), job()), "experience"), 25);
+  });
+
+  it("1 of 2 complete gives 13", () => {
+    assert.equal(points(jobsDoc(job(), job({ subheading: "" })), "experience"), 13);
+  });
+
+  it("a current role with a blank end is complete", () => {
+    assert.equal(points(jobsDoc(job({ end: "", current: true })), "experience"), 25);
+  });
+
+  it("a non-current role with a blank end is incomplete", () => {
+    assert.equal(points(jobsDoc(job({ end: "" })), "experience"), 0);
+  });
+
+  it("a spaces-only company is incomplete", () => {
+    assert.equal(points(jobsDoc(job({ subheading: "   " })), "experience"), 0);
+  });
+
+  it("no items give 0 and critical", () => {
+    const entry = part(checkResumeFile(docWith([])), "experience");
+    assert.equal(entry.points, 0);
+    assert.equal(entry.status, "critical");
+  });
+
+  it("items in a hidden experience section are ignored", () => {
+    const doc = docWith([section("experience", "Experience", [job()], true)]);
+    assert.equal(points(doc, "experience"), 0);
+  });
+});
+
+const datedDoc = (...dates: Array<[string, string, boolean?]>) =>
+  docWith([
+    section(
+      "experience",
+      "Experience",
+      dates.map(([start, end, current]) => job({ start, end, current: current ?? false })),
+    ),
+  ]);
+
+describe("dates", () => {
+  it('"Jan 2020" and "2020-03" are the same style and give 5', () => {
+    assert.equal(points(datedDoc(["Jan 2020", "2020-03"]), "dates"), 5);
+  });
+
+  it('"2020" next to "2020-03" is mixed and gives 0', () => {
+    assert.equal(points(datedDoc(["2020", "2020-03"]), "dates"), 0);
+  });
+
+  it('free text like "last summer" gives 0', () => {
+    assert.equal(points(datedDoc(["last summer", "2021-01"]), "dates"), 0);
+  });
+
+  it("no dates give 0", () => {
+    assert.equal(points(docWith([]), "dates"), 0);
+  });
+
+  it("the end of a current role is skipped", () => {
+    assert.equal(points(datedDoc(["2021-01", "whenever", true]), "dates"), 5);
+  });
+
+  it("education dates are judged with experience dates", () => {
+    const doc = docWith([
+      section("experience", "Experience", [job()]),
+      section("education", "Education", [item({ heading: "BSc", start: "2013", end: "2017" })]),
+    ]);
+    assert.equal(points(doc, "dates"), 0);
+  });
+});
+
 describe("fixtures", () => {
   it("the weak resume does not score 100", () => {
     assert.ok(checkResumeFile(weakResume()).score < 100);
