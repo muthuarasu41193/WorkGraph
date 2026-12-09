@@ -1,5 +1,6 @@
 /** ATSAnalyzer — deterministic baseline checks before LLM refinement. */
 import { formatResumeDate } from "../../resume-studio/format-date";
+import { itemHasContent } from "../../resume-studio/item-content";
 import type { ResumeDocument, ResumeItem, ResumeSection, SectionType } from "../../resume-studio/schema";
 import type { ATSIndicator } from "../types";
 
@@ -57,7 +58,7 @@ export function runDeterministicAtsChecks(resumeText: string): ATSIndicator[] {
 // ---------------------------------------------------------------------------
 
 /** Bump on any change to a threshold or a point value below. */
-export const FILE_CHECK_VERSION = 1;
+export const FILE_CHECK_VERSION = 2;
 
 export type FileCheckId =
   | "contact"
@@ -95,13 +96,21 @@ function countWords(text: string): number {
   return trimmed ? trimmed.split(/\s+/).length : 0;
 }
 
-/** Sections a reader of the printed page would see. Hidden sections are not rendered. */
+/** Sections the printed page shows: not hidden, and with at least one item that prints. */
+function shownSections(doc: ResumeDocument): ResumeSection[] {
+  return doc.sections.filter((section) => !section.hidden && section.items.some(itemHasContent));
+}
+
+function shownItems(sections: readonly ResumeSection[]): ResumeItem[] {
+  return sections.flatMap((section) => section.items.filter(itemHasContent));
+}
+
 function visibleSections(doc: ResumeDocument, type: SectionType): ResumeSection[] {
-  return doc.sections.filter((section) => section.type === type && !section.hidden);
+  return shownSections(doc).filter((section) => section.type === type);
 }
 
 function visibleItems(doc: ResumeDocument, type: SectionType): ResumeItem[] {
-  return visibleSections(doc, type).flatMap((section) => section.items);
+  return shownItems(visibleSections(doc, type));
 }
 
 function itemWords(item: ResumeItem): number {
@@ -198,7 +207,8 @@ function checkSkills(doc: ResumeDocument): FileCheckSection {
 }
 
 function isCompleteJob(item: ResumeItem): boolean {
-  const hasEnd = item.current || item.end.trim() !== "";
+  // A whole range typed into the start field ("Jan 2019 - Mar 2022") prints in full, so it is a complete range.
+  const hasEnd = item.current || item.end.trim() !== "" || DATE_RANGE.test(item.start);
   return item.heading.trim() !== "" && item.subheading.trim() !== "" && item.start.trim() !== "" && hasEnd;
 }
 
@@ -218,37 +228,58 @@ function checkExperience(doc: ResumeDocument): FileCheckSection {
   );
 }
 
-type DateStyle = "month-year" | "year" | "other";
+type DateStyle = "month-year" | "year" | "range" | "other";
 
-const MONTH_YEAR = /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4}$/;
+const MONTH =
+  "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+const MONTH_YEAR = new RegExp(`^${MONTH}\\.?\\s+\\d{4}$`, "i");
+const NUMERIC_MONTH_YEAR = /^(?:0?[1-9]|1[0-2])\/\d{4}$/;
+const DATE_RANGE = /\d{4}.*(?:\d{4}|present|current)/i;
 
-/** `2021-01` and `Jan 2021` are both month-year, because the page prints them the same way. */
+/** `2021-01`, `Jan 2021`, `January 2021` and `03/2021` are all month-year; the page prints the first as `Jan 2021`. */
 function dateStyle(value: string): DateStyle {
+  if (DATE_RANGE.test(value)) return "range";
   const printed = formatResumeDate(value);
-  if (MONTH_YEAR.test(printed)) return "month-year";
+  if (MONTH_YEAR.test(printed) || NUMERIC_MONTH_YEAR.test(printed)) return "month-year";
   return /^\d{4}$/.test(printed) ? "year" : "other";
 }
 
-function datesToCheck(doc: ResumeDocument): string[] {
-  return [...visibleItems(doc, "experience"), ...visibleItems(doc, "education")].flatMap((item) => {
+/** Styles used in one kind of section. The end of a current role is skipped. */
+function dateStyles(doc: ResumeDocument, type: SectionType): Set<DateStyle> {
+  const values = visibleItems(doc, type).flatMap((item) => {
     const end = item.current || /^present$/i.test(item.end.trim()) ? "" : item.end;
     return [item.start, end].map((value) => value.trim()).filter(Boolean);
   });
+  return new Set(values.map(dateStyle));
 }
 
+/**
+ * Judged inside each section type: a resume may show jobs as "Jan 2021" and education as "2013",
+ * and the app's own seeded resume does exactly that.
+ */
 function checkDates(doc: ResumeDocument): FileCheckSection {
-  const styles = new Set(datesToCheck(doc).map(dateStyle));
-  if (styles.size === 0) {
+  const groups = [dateStyles(doc, "experience"), dateStyles(doc, "education")];
+  if (groups.every((styles) => styles.size === 0)) {
     return section("dates", "Dates", 5, 0, "No dates found.", "Add start and end dates to your roles.");
   }
-  const consistent = styles.size === 1 && !styles.has("other");
+  const unreadable = groups.some((styles) => styles.has("other"));
+  const mixed = groups.some((styles) => styles.size > 1);
+  const consistent = !unreadable && !mixed;
   return section(
     "dates",
     "Dates",
     5,
     consistent ? 5 : 0,
-    consistent ? "Dates use one format." : "Dates mix formats or use words a reader cannot place.",
-    consistent ? "Keep one date format." : "Use one format throughout, such as Jan 2021.",
+    consistent
+      ? "Dates use one format in each section."
+      : unreadable
+        ? "Some dates use words a reader cannot place."
+        : "Dates mix formats within a section.",
+    consistent
+      ? "Keep one date format in each section."
+      : unreadable
+        ? "Use dates such as Jan 2021 or 2021."
+        : "Use one format within each section, such as Jan 2021.",
   );
 }
 
@@ -267,13 +298,19 @@ export const WEAK_OPENERS: ReadonlySet<string> = new Set([
   "responsible", "worked", "helped", "assisted", "tasked", "involved", "participated", "duties",
 ]);
 
-const LEADING_GLYPHS = /^[\s\-*•–—·]+/;
+/** Leading punctuation, symbols and list numbering such as "▪", "●", "-", "1." or "2)". A bare number stays. */
+const LEADING_MARKER = /^(?:[\s\p{P}\p{S}]|\d{1,2}[.)](?=\s))+/u;
 const RESULT_MARK = /[\d%$₹€£]/;
 const BULLET_WORDS = { min: 6, max: 35 } as const;
 const BULLET_TARGETS = { action: 0.8, result: 0.3, length: 0.8 } as const;
 
+/** Judged on the words after the marker. */
+function withoutMarker(text: string): string {
+  return text.replace(LEADING_MARKER, "");
+}
+
 function firstWord(text: string): string {
-  const word = text.replace(LEADING_GLYPHS, "").split(/\s+/)[0] ?? "";
+  const word = text.split(/\s+/)[0] ?? "";
   return /^[a-z]+/.exec(word.toLowerCase())?.[0] ?? "";
 }
 
@@ -295,16 +332,18 @@ function scaled(max: number, rate: number, target: number): number {
 const percent = (rate: number): string => `${Math.round(rate * 100)}%`;
 
 function checkBullets(doc: ResumeDocument): FileCheckSection {
-  const texts = [...visibleItems(doc, "experience"), ...visibleItems(doc, "projects")]
+  const bullets = [...visibleItems(doc, "experience"), ...visibleItems(doc, "projects")]
     .flatMap((item) => item.bullets.map((bullet) => bullet.text.trim()))
-    .filter(Boolean);
-  if (texts.length === 0) {
+    .map((raw) => ({ raw, clean: withoutMarker(raw).trim() }))
+    .filter((bullet) => bullet.clean !== "");
+  if (bullets.length === 0) {
     return section("bullets", "Bullet points", 20, 0, "No bullet points found.", "Add bullets that say what you did and what changed.");
   }
-  const rate = (test: (text: string) => boolean) => texts.filter(test).length / texts.length;
-  const action = rate(isActionFirst);
-  const result = rate((text) => RESULT_MARK.test(text));
-  const length = rate(isSensibleLength);
+  const rate = (test: (bullet: { raw: string; clean: string }) => boolean) =>
+    bullets.filter(test).length / bullets.length;
+  const action = rate((bullet) => isActionFirst(bullet.clean));
+  const result = rate((bullet) => RESULT_MARK.test(bullet.raw));
+  const length = rate((bullet) => isSensibleLength(bullet.clean));
   const earned =
     scaled(8, action, BULLET_TARGETS.action) +
     scaled(6, result, BULLET_TARGETS.result) +
@@ -347,7 +386,7 @@ function isStandardTitle(section: ResumeSection): boolean {
 }
 
 function contentWords(doc: ResumeDocument): number {
-  const items = doc.sections.filter((section) => !section.hidden).flatMap((section) => section.items);
+  const items = shownItems(shownSections(doc));
   return (
     countWords(doc.header.headline) +
     items.reduce((sum, item) => sum + itemWords(item) + countWords(item.tags.join(" ")), 0)
@@ -357,7 +396,7 @@ function contentWords(doc: ResumeDocument): number {
 function checkLength(doc: ResumeDocument): FileCheckSection {
   const total = contentWords(doc);
   const lengthOk = total >= LENGTH_MIN_WORDS && total <= LENGTH_MAX_WORDS;
-  const shown = doc.sections.filter((section) => !section.hidden);
+  const shown = shownSections(doc);
   const namesOk = shown.length > 0 && shown.every(isStandardTitle);
   const observations = [
     lengthOk ? `About ${total} words.` : `About ${total} words, outside the usual ${LENGTH_MIN_WORDS} to ${LENGTH_MAX_WORDS}.`,

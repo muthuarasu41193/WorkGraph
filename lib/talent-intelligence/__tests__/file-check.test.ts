@@ -212,12 +212,69 @@ describe("dates", () => {
     assert.equal(points(datedDoc(["2021-01", "whenever", true]), "dates"), 5);
   });
 
-  it("education dates are judged with experience dates", () => {
+  it("year-only education next to month-year jobs is consistent (seeded resumes look like this)", () => {
     const doc = docWith([
       section("experience", "Experience", [job()]),
       section("education", "Education", [item({ heading: "BSc", start: "2013", end: "2017" })]),
     ]);
+    assert.equal(points(doc, "dates"), 5);
+  });
+
+  it("education that mixes styles within itself is not consistent", () => {
+    const doc = docWith([
+      section("experience", "Experience", [job()]),
+      section("education", "Education", [item({ heading: "BSc", start: "2013", end: "2017-05" })]),
+    ]);
     assert.equal(points(doc, "dates"), 0);
+  });
+
+  it("mixed and unreadable dates get different messages", () => {
+    const mixed = part(checkResumeFile(datedDoc(["2020", "2020-03"])), "dates");
+    const unreadable = part(checkResumeFile(datedDoc(["last summer", "2021-01"])), "dates");
+    assert.ok(!mixed.observation.includes("cannot place"));
+    assert.ok(unreadable.observation.includes("cannot place"));
+  });
+
+  it("full month names, lowercase, Sept, a trailing dot and 03/2019 are month-year", () => {
+    assert.equal(points(datedDoc(["January 2019", "March 2022"]), "dates"), 5);
+    assert.equal(points(datedDoc(["jan 2019", "mar 2022"]), "dates"), 5);
+    assert.equal(points(datedDoc(["Sept 2019", "Mar. 2022"]), "dates"), 5);
+    assert.equal(points(datedDoc(["03/2019", "2022-05"]), "dates"), 5);
+  });
+
+  it("a whole range typed into the start field is a printed range and counts as one style", () => {
+    assert.equal(points(datedDoc(["Jan 2019 - Mar 2022", ""], ["Mar 2015 - Dec 2018", ""]), "dates"), 5);
+  });
+
+  it('an end typed as "Present" on a non-current role is skipped', () => {
+    assert.equal(points(datedDoc(["2021-01", "Present"]), "dates"), 5);
+    assert.equal(points(jobsDoc(job({ end: "Present" })), "experience"), 25);
+  });
+});
+
+describe("what the page prints", () => {
+  it("a range typed into the start field with no end counts as a complete role", () => {
+    assert.equal(points(jobsDoc(job({ start: "Jan 2019 - Mar 2022", end: "" }), job({ start: "2015 - 2018", end: "" })), "experience"), 25);
+  });
+
+  it("a blank item added in the editor does not count as an incomplete role", () => {
+    assert.equal(points(jobsDoc(job(), item()), "experience"), 25);
+  });
+
+  it("a section whose items are all blank is ignored by the names check", () => {
+    const doc = docWith([
+      section("education", "Education", [item({ heading: "BSc" }, [words(200)])]),
+      section("experience", "My Journey", [item()]),
+    ]);
+    assert.equal(points(doc, "length"), 5);
+  });
+
+  it("a hidden section with a non-standard title does not cost the names points", () => {
+    const doc = docWith([
+      section("experience", "Experience", [item({}, [words(200)])]),
+      section("experience", "My Journey", [item({ heading: "x" })], true),
+    ]);
+    assert.equal(points(doc, "length"), 5);
   });
 });
 
@@ -251,6 +308,20 @@ describe("bullets", () => {
 
   it('"- reduced ..." is action-first and has a result', () => {
     assert.equal(points(bulletsDoc(GOOD, "- reduced close time by 30% across the whole finance department"), "bullets"), 20);
+  });
+
+  it('Word-style markers "▪", "●", "1." and "2)" are skipped before the verb check', () => {
+    for (const marker of ["▪", "●", "1.", "2)"]) {
+      assert.equal(points(bulletsDoc(GOOD, `${marker} Led a team of 4 analysts through the quarterly close process`), "bullets"), 20, marker);
+    }
+  });
+
+  it("a bullet that starts with a number keeps it (6 analysts ...)", () => {
+    assert.equal(points(bulletsDoc(GOOD, "6 analysts reported to me during the quarterly close process"), "bullets"), 17);
+  });
+
+  it("a marker does not count as a word towards the minimum length", () => {
+    assert.equal(points(bulletsDoc(GOOD, "- Led a team of five"), "bullets"), 18);
   });
 
   it("a 3-word and a 40-word bullet fail the length check", () => {
@@ -311,9 +382,9 @@ describe("length", () => {
 describe("section names", () => {
   it('"Work Experience", "Education" and "Technical Skills" are standard', () => {
     const doc = docWith([
-      section("experience", "Work Experience", []),
-      section("education", " education ", []),
-      section("skills", "Technical Skills", []),
+      section("experience", "Work Experience", [item({ heading: "x" })]),
+      section("education", " education ", [item({ heading: "x" })]),
+      section("skills", "Technical Skills", [item({ tags: ["x"] })]),
     ]);
     assert.equal(points(doc, "length"), 2);
   });
