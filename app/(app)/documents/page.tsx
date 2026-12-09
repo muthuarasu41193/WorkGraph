@@ -29,7 +29,12 @@ export default async function DocumentsPage() {
   const documents = await loadDocuments(resolveAuthenticatedUserId(user))
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4">
-      <h1 className="text-role-title">{messages.shellDocuments}</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1 className="text-role-title">{messages.shellDocuments}</h1>
+        <Link href="/documents/check" className="inline-flex min-h-11 items-center underline">
+          {messages.fileCheckLink}
+        </Link>
+      </div>
       {documents === null ? (
         <p role="alert" className="rounded-[var(--radius-card)] border border-danger bg-danger-wash p-3">
           {messages.resumeLoadError}

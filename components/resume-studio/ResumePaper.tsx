@@ -1,11 +1,9 @@
 import { formatDateRange } from "../../lib/resume-studio/format-date";
+import { itemHasContent as hasContent } from "../../lib/resume-studio/item-content";
 import { RESUME_PAPER_CSS } from "../../lib/resume-studio/paper-css";
 import { isSafeLink, type ResumeDocument, type ResumeItem, type ResumeSection, type TemplateId } from "../../lib/resume-studio/schema";
 
 type Props = { doc: ResumeDocument; templateId: TemplateId };
-
-const hasContent = (item: ResumeItem) =>
-  Boolean(item.heading || item.subheading || item.start || item.end || item.current || item.bullets.length || item.tags.length);
 
 function Bullets({ item }: { item: ResumeItem }) {
   if (item.bullets.length === 0) return null;

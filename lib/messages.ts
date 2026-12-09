@@ -103,4 +103,12 @@ export const messages = {
   resumeAddSection: "Add section",
   resumeTemplate: "Template",
   resumeLoadError: "Your documents could not be loaded. You can try the page again.",
+  resumeTabCheck: "Check",
+  fileCheckTitle: "File check",
+  fileCheckEstimate: "An estimate of how well software can read this file, not a chance of being hired.",
+  fileCheckGood: "Good",
+  fileCheckPartly: "Partly",
+  fileCheckNeedsWork: "Needs work",
+  fileCheckLink: "File check",
+  fileCheckBack: "Back to the editor",
 } as const

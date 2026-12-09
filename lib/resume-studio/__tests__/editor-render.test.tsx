@@ -48,6 +48,16 @@ describe("ResumeEditor first render", () => {
     assert.ok(html.includes("Cut month-end close from 9 days to 4"));
   });
 
+  it("shows the file check and its estimate caveat", () => {
+    assert.ok(html.includes("File check"));
+    assert.ok(html.includes("An estimate of how well software can read this file, not a chance of being hired."));
+    assert.match(html, /\d+ \/ 100/);
+  });
+
+  it("renders a Check tab button next to Edit and Preview", () => {
+    assert.match(html, /role="tab"[^>]*>Check<\/button>/);
+  });
+
   it("starts with nothing to undo or redo and no conflict message", () => {
     assert.ok(!html.includes("changed in another tab"));
     assert.equal((html.match(/disabled=""[^>]*>(?:<svg[^>]*>.*?<\/svg>)?\s*Undo/s) ?? []).length > 0, true);
