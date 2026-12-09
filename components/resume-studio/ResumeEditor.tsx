@@ -1,9 +1,10 @@
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import { Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react"
 
+import { FileCheckPanel } from "@/components/resume-studio/FileCheckPanel"
 import { ResumePaper } from "@/components/resume-studio/ResumePaper"
 import { SectionEditor } from "@/components/resume-studio/SectionEditor"
 import { SortableList } from "@/components/resume-studio/SortableList"
@@ -16,6 +17,7 @@ import { messages } from "@/lib/messages"
 import { addCustomSection, commit, moveSection, redo, replacePresent, startHistory, undo, updateHeader, type History } from "@/lib/resume-studio/edit"
 import { RESUME_LIMITS, RESUME_TEMPLATES, type ResumeDocument, type TemplateId } from "@/lib/resume-studio/schema"
 import type { StoredResumeDocument } from "@/lib/resume-studio/store"
+import { checkResumeFile } from "@/lib/talent-intelligence/services/ats-analyzer"
 
 /** Typing in one field within this window is a single undo step. */
 const COALESCE_MS = 1_000
@@ -24,7 +26,13 @@ const MAX_LINKS = 10
 const TEMPLATE_LABELS: Record<TemplateId, string> = { plain: "Plain", compact: "Compact" }
 
 type EditorState = { history: History; mergeKey: string; at: number }
-type Tab = "edit" | "preview"
+type Tab = "edit" | "preview" | "check"
+
+const TAB_LABELS: Record<Tab, string> = {
+  edit: messages.resumeTabEdit,
+  preview: messages.resumeTabPreview,
+  check: messages.resumeTabCheck,
+}
 
 const STATUS_TEXT = {
   saved: messages.resumeStatusSaved,
@@ -82,6 +90,8 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
   const { schedule, status } = useAutosave({ id: initial.id, version: initial.version, getTemplateId })
 
   const doc = state.history.present
+  // Pure and cheap; the document identity changes only on an edit, so other re-renders reuse the result.
+  const fileCheck = useMemo(() => checkResumeFile(doc), [doc])
   const scheduled = useRef(initial.content)
   useEffect(() => {
     if (doc === scheduled.current) return
@@ -148,9 +158,9 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
       )}
 
       <div role="tablist" aria-label="Resume view" className="flex gap-1 lg:hidden">
-        {(["edit", "preview"] as const).map((id) => (
+        {(["edit", "preview", "check"] as const).map((id) => (
           <Button key={id} type="button" role="tab" size="sm" variant={tab === id ? "default" : "outline"} aria-selected={tab === id} onClick={() => setTab(id)}>
-            {id === "edit" ? messages.resumeTabEdit : messages.resumeTabPreview}
+            {TAB_LABELS[id]}
           </Button>
         ))}
       </div>
@@ -182,9 +192,14 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
             </Button>
           </form>
         </div>
-        <div className={tab === "preview" ? "block" : "hidden lg:block"}>
-          <div className="overflow-auto rounded-[var(--radius-card)] border border-border-default">
-            <ResumePaper doc={doc} templateId={templateId} />
+        <div className="flex flex-col gap-4">
+          <div className={tab === "preview" ? "block" : "hidden lg:block"}>
+            <div className="overflow-auto rounded-[var(--radius-card)] border border-border-default">
+              <ResumePaper doc={doc} templateId={templateId} />
+            </div>
+          </div>
+          <div className={tab === "check" ? "block" : "hidden lg:block"}>
+            <FileCheckPanel result={fileCheck} />
           </div>
         </div>
       </div>
