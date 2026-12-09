@@ -77,6 +77,8 @@ export async function createApplicationForUser(input: ApplicationInsert): Promis
       next_step: followUpDefaults.next_step,
       next_step_date: followUpDefaults.next_step_date,
       timeline,
+      job_id: input.job_id?.trim() || null,
+      resume_document_id: input.resume_document_id ?? null,
     })
     .select("*")
     .single();
@@ -121,12 +123,17 @@ export async function updateApplicationForUser(
   if (patch.contact_person !== undefined) updates.contact_person = patch.contact_person?.trim() || null;
   if (patch.next_step !== undefined) updates.next_step = patch.next_step?.trim() || null;
   if (patch.next_step_date !== undefined) updates.next_step_date = patch.next_step_date || null;
+  if (patch.resume_document_id !== undefined) updates.resume_document_id = patch.resume_document_id;
 
   if (patch.status !== undefined) {
     if (!isApplicationStatus(patch.status)) {
       throw new ApplicationsApiError("Invalid status", 400);
     }
     updates.status = patch.status;
+    // Applying for a saved job starts the clock today, not on the day it was saved.
+    if (current.status === "saved" && patch.status === "applied" && patch.applied_date === undefined) {
+      updates.applied_date = new Date().toISOString().slice(0, 10);
+    }
     if (patch.status !== current.status) {
       timeline = appendTimelineEvent(timeline, {
         type: "status_change",
