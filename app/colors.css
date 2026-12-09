@@ -1,139 +1,78 @@
-/* WorkGraph design system — refined color tokens for professional global SaaS */
+/* Semantic aliases. Values live in tokens.css, which also handles dark mode.
+   No color literals in this file. */
 
 :root {
-  /* Brand red — refined from #E11D2E to be more sophisticated, less aggressive */
-  --wg-brand-50: #fdf3f3;
-  --wg-brand-100: #fae1e2;
-  --wg-brand-200: #f3c4c6;
-  --wg-brand-300: #e89d9f;
-  --wg-brand-400: #db6d71;
-  --wg-brand-500: #ce4248;
-  --wg-brand-600: #be2d33;  /* Primary — deep, professional red */
-  --wg-brand-700: #9b2328;
-  --wg-brand-800: #7c1f22;
-  --wg-brand-900: #651c1e;
-  --wg-brand-950: #3a0f10;
+  --wg-brand-50: var(--accent-wash);
+  --wg-brand-100: var(--accent-wash);
+  --wg-brand-200: color-mix(in srgb, var(--accent) 30%, var(--surface-raised));
+  --wg-brand-300: color-mix(in srgb, var(--accent) 45%, var(--surface-raised));
+  --wg-brand-400: color-mix(in srgb, var(--accent) 70%, var(--surface-raised));
+  --wg-brand-500: var(--accent);
+  --wg-brand-600: var(--accent);
+  --wg-brand-700: color-mix(in srgb, var(--accent) 85%, var(--ink));
+  --wg-brand-800: color-mix(in srgb, var(--accent) 75%, var(--ink));
+  --wg-brand-900: color-mix(in srgb, var(--accent) 60%, var(--ink));
+  --wg-brand-950: color-mix(in srgb, var(--accent) 40%, var(--ink));
 
   --wg-primary: var(--wg-brand-600);
   --wg-primary-dark: var(--wg-brand-700);
   --wg-primary-light: var(--wg-brand-500);
   --wg-primary-hover: var(--wg-brand-700);
-  --wg-primary-foreground: #ffffff;
+  --wg-primary-foreground: var(--accent-ink);
 
-  /* Neutral slate — warmer, less blue, more professional */
-  --wg-slate-50: #fafafa;
-  --wg-slate-100: #f4f4f5;
-  --wg-slate-200: #e4e4e7;
-  --wg-slate-300: #d4d4d8;
-  --wg-slate-400: #a1a1aa;
-  --wg-slate-500: #71717a;
-  --wg-slate-600: #52525b;
-  --wg-slate-700: #3f3f46;
-  --wg-slate-800: #27272a;
-  --wg-slate-900: #18181b;
-  --wg-slate-950: #09090b;
+  --wg-slate-50: var(--surface);
+  --wg-slate-100: var(--surface-sunken);
+  --wg-slate-200: var(--hairline);
+  --wg-slate-300: color-mix(in srgb, var(--ink-subtle) 25%, var(--hairline));
+  --wg-slate-400: var(--ink-subtle);
+  --wg-slate-500: var(--ink-subtle);
+  --wg-slate-600: var(--ink-muted);
+  --wg-slate-700: var(--ink-muted);
+  --wg-slate-800: var(--ink);
+  --wg-slate-900: var(--ink);
+  --wg-slate-950: var(--ink);
 
-  /* Text hierarchy — refined contrast ratios */
-  --wg-text-primary: var(--wg-slate-900);
-  --wg-text-secondary: var(--wg-slate-600);
-  --wg-text-tertiary: var(--wg-slate-500);
-  --wg-text-muted: var(--wg-text-tertiary);
-  --wg-text-inverse: #ffffff;
-  --wg-text-primary-hover: var(--wg-slate-800);
-  --wg-text-secondary-hover: var(--wg-slate-700);
-  --wg-text-muted-hover: var(--wg-slate-500);
-  --wg-text-heading: var(--wg-text-primary);
-  --wg-text-body: var(--wg-text-secondary);
+  --wg-text-primary: var(--ink);
+  --wg-text-secondary: var(--ink-muted);
+  --wg-text-tertiary: var(--ink-subtle);
+  --wg-text-muted: var(--ink-subtle);
+  --wg-text-inverse: var(--accent-ink);
+  --wg-text-primary-hover: var(--ink);
+  --wg-text-secondary-hover: var(--ink);
+  --wg-text-muted-hover: var(--ink-muted);
+  --wg-text-heading: var(--ink);
+  --wg-text-body: var(--ink-muted);
 
-  /* Surfaces — subtle depth, less stark white */
-  --wg-bg: var(--wg-slate-50);
-  --wg-bg-hover: var(--wg-slate-100);
-  --wg-surface: #ffffff;
-  --wg-surface-hover: var(--wg-slate-50);
-  --wg-surface-active: var(--wg-slate-100);
-  --wg-bg-secondary: var(--wg-slate-100);
-  --wg-bg-secondary-hover: var(--wg-slate-200);
+  --wg-bg: var(--surface);
+  --wg-bg-hover: var(--surface-sunken);
+  --wg-surface: var(--surface-raised);
+  --wg-surface-hover: var(--surface-sunken);
+  --wg-surface-active: var(--surface-sunken);
+  --wg-bg-secondary: var(--surface-sunken);
+  --wg-bg-secondary-hover: var(--hairline);
 
-  /* Borders — softer, more refined */
-  --wg-border: var(--wg-slate-200);
-  --wg-border-default: var(--wg-slate-200);
+  --wg-border: var(--hairline);
+  --wg-border-default: var(--hairline);
   --wg-border-strong: var(--wg-slate-300);
   --wg-border-hover: var(--wg-slate-300);
-  --wg-placeholder: var(--wg-slate-400);
+  --wg-placeholder: var(--ink-subtle);
 
-  /* Semantic — harmonized with brand */
-  --wg-success: #059669;
-  --wg-success-50: #ecfdf5;
-  --wg-success-100: #d1fae5;
-  --wg-success-foreground: #065f46;
-  --wg-warning: #d97706;
-  --wg-warning-50: #fffbeb;
-  --wg-warning-100: #fef3c7;
-  --wg-warning-foreground: #92400e;
-  --wg-info: #2563eb;
-  --wg-info-50: #eff6ff;
-  --wg-info-100: #dbeafe;
-  --wg-info-foreground: #1e40af;
-  --wg-accent-blue: var(--wg-info);
-  --wg-error: var(--wg-brand-600);
-  --wg-error-50: var(--wg-brand-50);
-  --wg-error-100: var(--wg-brand-100);
-
-  /* Button and card hover shadows */
-  --wg-shadow-ink-04: rgb(15 23 42 / 0.04);
-  --wg-shadow-ink-06: rgb(15 23 42 / 0.06);
-  --wg-shadow-red-12: rgb(225 29 46 / 0.12);
-  --wg-shadow-red-18: rgb(225 29 46 / 0.18);
-}
-
-.dark,
-[data-theme="dark"] {
-  --wg-primary: var(--wg-brand-500);
-  --wg-primary-dark: var(--wg-brand-600);
-  --wg-primary-light: var(--wg-brand-400);
-  --wg-primary-hover: var(--wg-brand-400);
-
-  --wg-text-primary: var(--wg-slate-50);
-  --wg-text-secondary: var(--wg-slate-300);
-  --wg-text-tertiary: var(--wg-slate-400);
-  --wg-text-muted: var(--wg-text-tertiary);
-  --wg-text-inverse: var(--wg-slate-950);
-  --wg-text-primary-hover: #ffffff;
-  --wg-text-secondary-hover: var(--wg-slate-300);
-  --wg-text-muted-hover: var(--wg-slate-400);
-  --wg-text-heading: var(--wg-text-primary);
-  --wg-text-body: var(--wg-text-secondary);
-
-  --wg-bg: var(--wg-slate-950);
-  --wg-bg-hover: var(--wg-slate-900);
-  --wg-surface: var(--wg-slate-900);
-  --wg-surface-hover: var(--wg-slate-800);
-  --wg-surface-active: var(--wg-slate-800);
-  --wg-bg-secondary: var(--wg-slate-900);
-  --wg-bg-secondary-hover: var(--wg-slate-800);
-
-  --wg-border: var(--wg-slate-800);
-  --wg-border-default: var(--wg-slate-800);
-  --wg-border-strong: var(--wg-slate-700);
-  --wg-border-hover: var(--wg-slate-700);
-  --wg-placeholder: var(--wg-slate-500);
-
-  --wg-success: #34d399;
-  --wg-success-50: rgb(16 185 129 / 0.1);
-  --wg-success-100: rgb(16 185 129 / 0.16);
-  --wg-success-foreground: #a7f3d0;
-  --wg-warning: #fbbf24;
-  --wg-warning-50: rgb(245 158 11 / 0.1);
-  --wg-warning-100: rgb(245 158 11 / 0.16);
-  --wg-warning-foreground: #fde68a;
-  --wg-info: #60a5fa;
-  --wg-info-50: rgb(59 130 246 / 0.1);
-  --wg-info-100: rgb(59 130 246 / 0.16);
-  --wg-info-foreground: #bfdbfe;
-  --wg-accent-blue: var(--wg-info);
-  --wg-error: var(--wg-brand-400);
-  --wg-error-50: rgb(225 29 46 / 0.1);
-  --wg-error-100: rgb(225 29 46 / 0.16);
+  --wg-success: var(--positive);
+  --wg-success-50: var(--positive-wash);
+  --wg-success-100: var(--positive-wash);
+  --wg-success-foreground: var(--positive);
+  --wg-warning: var(--caution);
+  --wg-warning-50: var(--caution-wash);
+  --wg-warning-100: var(--caution-wash);
+  --wg-warning-foreground: var(--caution);
+  --wg-info: var(--accent);
+  --wg-info-50: var(--accent-wash);
+  --wg-info-100: var(--accent-wash);
+  --wg-info-foreground: var(--accent);
+  --wg-accent-blue: var(--accent);
+  --wg-error: var(--danger);
+  --wg-error-50: var(--danger-wash);
+  --wg-error-100: var(--danger-wash);
 }
 
 @layer utilities {

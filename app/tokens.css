@@ -44,6 +44,15 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
+  /* Component timings used by the --wg-* styles */
+  --wg-time-100: 100ms;
+  --wg-time-160: 160ms;
+  --wg-time-200: 200ms;
+  --wg-time-300: 300ms;
+  --wg-time-600: 0.6s;
+  --wg-time-1400: 1.4s;
+  --wg-time-1500: 1.5s;
+  --wg-time-2200: 2.2s;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 

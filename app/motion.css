@@ -7,8 +7,8 @@
 
 [data-theme="dark"],
 .dark {
-  --wg-skeleton-base: var(--wg-slate-800);
-  --wg-skeleton-highlight: var(--wg-slate-700);
+  --wg-skeleton-base: var(--ink-wash);
+  --wg-skeleton-highlight: color-mix(in srgb, var(--hairline) 30%, var(--ink-wash));
 }
 
 @keyframes wg-shimmer {

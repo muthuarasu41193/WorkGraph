@@ -627,8 +627,8 @@
 
 .dark .wg-nav-item__badge,
 [data-theme="dark"] .wg-nav-item__badge {
-  background: var(--wg-brand-950);
-  color: var(--wg-brand-300);
+  background: var(--accent-wash);
+  color: var(--accent);
 }
 
 .dark .wg-nav-item__count,
@@ -638,5 +638,5 @@
 
 .dark .wg-nav-item--active .wg-nav-item__count,
 [data-theme="dark"] .wg-nav-item--active .wg-nav-item__count {
-  color: var(--wg-brand-300);
+  color: var(--accent);
 }
