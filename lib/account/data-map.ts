@@ -115,7 +115,7 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     ownerColumn: "user_id",
     export: true,
     deleteStrategy: "delete",
-    label: "Records of cover letter, tailoring, Talent Intelligence, and ATS use",
+    label: "Records of cover letter, tailoring, resume match report, Talent Intelligence, and ATS use",
   },
   {
     table: "job_alerts",

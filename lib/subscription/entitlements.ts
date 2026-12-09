@@ -33,6 +33,8 @@ export function freeMonthlyLimit(feature: PaidFeature): number {
       return LIMITS.free.coverLettersPerMonth;
     case "tailoring":
       return LIMITS.free.tailoringPerMonth;
+    case "resume_report":
+      return LIMITS.free.resumeReportsPerMonth;
     default:
       return 0;
   }

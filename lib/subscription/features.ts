@@ -4,6 +4,7 @@ export const PAID_FEATURES = [
   "tailoring",
   "talent_intelligence",
   "ats_score",
+  "resume_report",
 ] as const;
 
 export type PaidFeature = (typeof PAID_FEATURES)[number];
