@@ -154,6 +154,63 @@ export function removeBullet(doc: ResumeDocument, sectionId: string, itemId: str
   );
 }
 
+function squash(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Applies an accepted rewrite to one bullet. `expectedOldText` is the line the model was shown; if the
+ * user has edited the bullet since, the suggestion no longer fits and nothing changes.
+ */
+export function replaceBulletText(
+  doc: ResumeDocument,
+  bulletId: string,
+  text: string,
+  expectedOldText: string,
+): ResumeDocument {
+  const next = text.trim();
+  if (!next || next.length > RESUME_LIMITS.bulletText) return doc;
+  for (const section of doc.sections) {
+    for (const item of section.items) {
+      const bullet = item.bullets.find((entry) => entry.id === bulletId);
+      if (!bullet) continue;
+      if (squash(bullet.text) !== squash(expectedOldText)) return doc;
+      if (squash(bullet.text) === squash(next)) return doc;
+      return updateBullet(doc, section.id, item.id, bulletId, next);
+    }
+  }
+  return doc;
+}
+
+/**
+ * Adds a skill the user has confirmed they have. It goes into the skills section (made if missing),
+ * never twice, and the section's visibility is left as the user set it.
+ */
+export function addSkill(doc: ResumeDocument, skill: string, newId: () => string): ResumeDocument {
+  const value = squash(skill).slice(0, RESUME_LIMITS.tagChars);
+  if (!value) return doc;
+  const skillSections = doc.sections.filter((section) => section.type === "skills");
+  const known = new Set(skillSections.flatMap((section) => section.items.flatMap((item) => item.tags.map((tag) => squash(tag).toLowerCase()))));
+  if (known.has(value.toLowerCase())) return doc;
+
+  const section = skillSections[0];
+  if (!section) {
+    if (doc.sections.length >= RESUME_LIMITS.sections) return doc;
+    const created: ResumeSection = {
+      id: newId(),
+      type: "skills",
+      title: "Skills",
+      hidden: false,
+      items: [{ ...blankItem(newId()), tags: [value] }],
+    };
+    return { ...doc, sections: [...doc.sections, created] };
+  }
+
+  const room = section.items.find((item) => item.tags.length < RESUME_LIMITS.tagsPerItem);
+  if (room) return updateItem(doc, section.id, room.id, { tags: [...room.tags, value] });
+  return addItem(doc, section.id, { ...blankItem(newId()), tags: [value] });
+}
+
 export type History = { past: ResumeDocument[]; present: ResumeDocument; future: ResumeDocument[] };
 
 const HISTORY_LIMIT = 50;

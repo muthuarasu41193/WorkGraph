@@ -291,7 +291,7 @@ export function TrackerBoard({
 
   const movedPastApplied = rows.filter((row) => row.status === "screening" || row.status === "interview" || row.status === "offer").length
   const updateDays = rows
-    .filter((row) => row.status !== "applied")
+    .filter((row) => row.status !== "applied" && row.status !== "saved")
     .map((row) => daysBetween(row.applied_date))
     .filter((value): value is number => value != null)
   const medianDays = median(updateDays)

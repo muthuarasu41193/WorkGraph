@@ -125,6 +125,7 @@ export default function KanbanBoard({
 
   const byStatus = useMemo(() => {
     const map: Record<ApplicationStatus, Application[]> = {
+      saved: [],
       applied: [],
       screening: [],
       interview: [],

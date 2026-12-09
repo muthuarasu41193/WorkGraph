@@ -267,7 +267,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="company">Company</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Google" />
+                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Northwind Fabrication, St Mary's Hospital" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -297,12 +297,12 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="role">Role</Label>
-                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Software Engineer" />
+                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Electrician, Staff nurse, Software engineer" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="level">Level</Label>
-                  <Input id="level" value={level} onChange={(e) => setLevel(e.target.value)} placeholder="e.g. L4, SDE-2" />
+                  <Input id="level" value={level} onChange={(e) => setLevel(e.target.value)} placeholder="e.g. Apprentice, Senior, L4" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="result">Interview outcome (self-reported)</Label>
@@ -330,7 +330,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
                   id="skills"
                   value={skillsText}
                   onChange={(e) => setSkillsText(e.target.value)}
-                  placeholder="e.g. React, System design, SQL"
+                  placeholder="e.g. Welding, Patient care, SQL"
                 />
               </div>
             </>
@@ -349,7 +349,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
                     id="interview-round"
                     value={interviewRound}
                     onChange={(e) => setInterviewRound(e.target.value)}
-                    placeholder="e.g. System design"
+                    placeholder="e.g. Practical test, Panel, System design"
                   />
                 </div>
               </div>
@@ -383,7 +383,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <VaultRichEditor
               value={questionsHtml}
               onChange={setQuestionsHtml}
-              placeholder="List coding questions, system design prompts, behavioral questions…"
+              placeholder="List the questions, tasks or practical tests you were given…"
               minHeight="240px"
             />
           ) : null}

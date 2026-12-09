@@ -37,6 +37,8 @@ export const applicationInsertSchema = z.object({
   contact_person: nullableTrimmed(200),
   next_step: nullableTrimmed(500),
   next_step_date: optionalNullableDate,
+  job_id: nullableTrimmed(200),
+  resume_document_id: z.string().uuid().nullable().optional(),
 });
 
 export type ApplicationInsertInput = z.infer<typeof applicationInsertSchema>;
@@ -61,6 +63,7 @@ export const applicationUpdateSchema = z
         return value === "" || value === null ? null : value;
       }),
     mark_followed_up: z.boolean().optional(),
+    resume_document_id: z.string().uuid().nullable().optional(),
   })
   .refine(
     (value) => Object.entries(value).some(([, entry]) => entry !== undefined),

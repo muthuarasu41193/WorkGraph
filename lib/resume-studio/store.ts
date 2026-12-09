@@ -12,6 +12,8 @@ export type ResumeDocumentSummary = {
   updatedAt: string;
   targetJobTitle: string | null;
   targetCompany: string | null;
+  /** Public id of the job a tailored copy was made for. Null for the base resume. */
+  targetJobId?: string | null;
 };
 
 export type StoredResumeDocument = ResumeDocumentSummary & { content: ResumeDocument };
@@ -57,21 +59,23 @@ type DbRow = {
   updated_at: string;
   target_job_title: string | null;
   target_company: string | null;
+  target_job_id?: string | null;
   content?: unknown;
 };
 
 type DbError = { code?: string; message?: string };
 
-const TABLE = "resume_documents";
-const SUMMARY_COLUMNS = "id,title,is_base,template_id,version,updated_at,target_job_title,target_company";
-const FULL_COLUMNS = `${SUMMARY_COLUMNS},content`;
+export const TABLE = "resume_documents";
+const SUMMARY_COLUMNS =
+  "id,title,is_base,template_id,version,updated_at,target_job_title,target_company,target_job_id";
+export const FULL_COLUMNS = `${SUMMARY_COLUMNS},content`;
 const LIST_LIMIT = 100;
 
 function isMissingRelation(error: DbError): boolean {
   return error.code === "42P01" || error.code === "PGRST205";
 }
 
-function fail(error: DbError): never {
+export function fail(error: DbError): never {
   throw new ResumeStoreError(isMissingRelation(error) ? "unavailable" : "failed");
 }
 
@@ -88,10 +92,11 @@ function toSummary(row: DbRow): ResumeDocumentSummary {
     updatedAt: row.updated_at,
     targetJobTitle: row.target_job_title,
     targetCompany: row.target_company,
+    targetJobId: row.target_job_id ?? null,
   };
 }
 
-function toStored(row: DbRow): StoredResumeDocument {
+export function toStored(row: DbRow): StoredResumeDocument {
   const content = resumeDocumentSchema.safeParse(row.content);
   if (!content.success) throw new ResumeStoreError("failed");
   return { ...toSummary(row), content: content.data };

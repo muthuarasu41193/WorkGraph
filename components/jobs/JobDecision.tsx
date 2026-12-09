@@ -16,21 +16,13 @@ import { jobCardView } from "@/lib/job-feed"
 import { AIProvenance } from "@/components/product/AIProvenance"
 import { JobTailoringPanel } from "@/components/jobs/JobTailoringPanel"
 import { buildJobSummary, jobSummaryLabel, sanitizeJobDescription } from "@/lib/job-summary"
-import { toggleSavedJobId } from "@/lib/saved-jobs-storage"
+import { useSavedJobs } from "@/hooks/use-saved-jobs"
+import { trackApplied } from "@/lib/resume-studio/track-applied"
 import { cn } from "@/lib/utils"
 
 function subscribeCollapse(onStoreChange: () => void) {
   window.addEventListener("wg-shell-collapse", onStoreChange)
   return () => window.removeEventListener("wg-shell-collapse", onStoreChange)
-}
-
-function subscribeSaved(onStoreChange: () => void) {
-  window.addEventListener("wg-saved-jobs", onStoreChange)
-  window.addEventListener("storage", onStoreChange)
-  return () => {
-    window.removeEventListener("wg-saved-jobs", onStoreChange)
-    window.removeEventListener("storage", onStoreChange)
-  }
 }
 
 function readIds(): string[] {
@@ -56,12 +48,8 @@ export function JobDecision({
   const view = jobCardView(job)
   const summary = buildJobSummary({ description: job.description, company: job.company })
   const storedDescription = sanitizeJobDescription(job.description, job.company)
-  const savedRaw = useSyncExternalStore(
-    subscribeSaved,
-    () => (userId ? window.localStorage.getItem(`wg-saved-catalog-jobs:${userId}`) ?? "" : ""),
-    () => "",
-  )
-  const saved = savedRaw.includes(`"${job.id}"`)
+  const { savedIds, toggle: toggleSaved } = useSavedJobs(userId)
+  const saved = savedIds.has(job.id)
   const idsRaw = useSyncExternalStore(
     (onStoreChange) => {
       window.addEventListener("focus", onStoreChange)
@@ -75,6 +63,7 @@ export function JobDecision({
   const previous = index > 0 ? ids[index - 1] : null
   const next = index >= 0 && index < ids.length - 1 ? ids[index + 1] : null
   const [askTrack, setAskTrack] = useState(false)
+  const [copying, setCopying] = useState(false)
 
   function go(id: string | null) {
     if (!id) return
@@ -98,8 +87,7 @@ export function JobDecision({
       router.push(`/login?next=/jobs/${encodeURIComponent(job.id)}`)
       return
     }
-    toggleSavedJobId(userId, job.id)
-    window.dispatchEvent(new Event("wg-saved-jobs"))
+    void toggleSaved(job.id)
   }
 
   function apply() {
@@ -113,18 +101,46 @@ export function JobDecision({
       router.push(`/login?next=/jobs/${encodeURIComponent(job.id)}`)
       return
     }
-    const res = await fetch("/api/applications", {
-      method: "POST",
-      credentials: "include",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ company: job.company, role: job.title, job_url: job.applyUrl ?? null, status: "applied" }),
+    // Reuses the row left by Save, so a saved job moves to Applied instead of appearing twice.
+    const outcome = await trackApplied(fetch, {
+      jobId: job.id,
+      company: job.company,
+      role: job.title,
+      jobUrl: job.applyUrl ?? null,
+      documentId: null,
     })
     setAskTrack(false)
-    if (!res.ok) {
+    if (outcome === "failed") {
       toast({ title: "Could not add this to your tracker", variant: "error" })
       return
     }
     toast({ title: "Added to your tracker", variant: "success" })
+  }
+
+  async function tailorResume() {
+    if (!userId) {
+      router.push(`/login?next=/jobs/${encodeURIComponent(job.id)}`)
+      return
+    }
+    setCopying(true)
+    try {
+      const res = await fetch("/api/resume-documents/copy", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jobId: job.id }),
+      })
+      const data = (await res.json()) as { document?: { id?: string }; error?: string }
+      if (!res.ok || !data.document?.id) {
+        toast({ title: data.error ?? "Could not prepare a tailored resume. Try again.", variant: "error" })
+        return
+      }
+      router.push(`/documents/resume/${encodeURIComponent(data.document.id)}?tab=job`)
+    } catch {
+      toast({ title: "Could not prepare a tailored resume. Try again.", variant: "error" })
+    } finally {
+      setCopying(false)
+    }
   }
 
   async function share() {
@@ -208,6 +224,9 @@ export function JobDecision({
         )}
       </section>
 
+      <Button type="button" className="mt-8 min-h-11" disabled={copying} onClick={() => void tailorResume()}>
+        {copying ? "Preparing your copy…" : "Tailor resume"}
+      </Button>
       <JobTailoringPanel jobId={job.id} userId={userId} />
 
       <section className="mt-8 space-y-2">

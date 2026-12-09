@@ -1,4 +1,4 @@
-import { GROQ_MODEL, getGroqClient } from "@/lib/groq";
+import { getGroqClient, groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 
 const MAX_RESUME_CHARS = 24_000;
@@ -12,9 +12,8 @@ export async function extractStructuredResumeWithGroq(normalizedText: string): P
   const resumeText = normalizedText.slice(0, MAX_RESUME_CHARS);
 
   const completion = await groq.chat.completions.create({
-    model: GROQ_MODEL,
+    ...groqCompletionSettings(5000),
     temperature: 0.1,
-    max_tokens: 4000,
     response_format: { type: "json_object" },
     messages: [
       {
