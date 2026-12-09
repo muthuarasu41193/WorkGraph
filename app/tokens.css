@@ -32,6 +32,10 @@
   --highlight-wash: #fff6dc;
   /* Modal scrim stays dark in both themes. Opacity is applied by the utility. */
   --scrim: #14181f;
+  /* Interview Vault band on the home page. Same deep red in both themes. */
+  --vault-surface: #7c1721;
+  --vault-ink: #ffffff;
+  --vault-ink-muted: #f3dadd;
 
   --shadow-flat: 0 0 #0000;
   --shadow-raised: 0 1px 2px rgb(20 24 31 / 0.08);

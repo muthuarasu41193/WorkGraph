@@ -1,19 +1,27 @@
 import Link from "next/link"
-import { cookies } from "next/headers"
 import Contact from "@/components/sections/Contact"
 import Testimonials from "@/components/sections/Testimonials"
 import { HeroSearch } from "@/components/marketing/HeroSearch"
 import { PricingTiers } from "@/components/marketing/PricingTiers"
-import { ProductJobCard } from "@/components/product/JobCard"
-import { MatchScore } from "@/components/product/MatchScore"
+import { CoverLetterDemo } from "@/components/marketing/home/CoverLetterDemo"
+import {
+  CONTAINER,
+  HiddenJobsSection,
+  HomeFaq,
+  SECTION_PAD,
+  SectionHeading,
+  SectionIntro,
+  VaultSection,
+} from "@/components/marketing/home/HomeSections"
+import { ResumeMatchDemo } from "@/components/marketing/home/ResumeMatchDemo"
+import { TradeRecordSheet } from "@/components/marketing/home/TradeRecordSheet"
+import { buttonVariants } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
-import { jobCardView, parseMatchPercent } from "@/lib/job-feed"
-import { fetchLiveJobsPage, mapJobRowToCard } from "@/lib/jobs-catalog"
 import { countedAtLabel } from "@/lib/credibility"
 import { accountDataRights } from "@/lib/account/privacy-copy"
 import { getSessionUser } from "@/lib/auth/session-server"
 import { getConsentedTestimonials, getIndexStats } from "@/lib/social-proof-server"
-import { createServerSupabaseClient } from "@/lib/supabase"
+import { cn } from "@/lib/utils"
 import type { IndexStats } from "@/lib/social-proof-server"
 
 export const dynamic = "force-dynamic"
@@ -28,11 +36,14 @@ function Stat({ label, value }: { label: string; value: number | null }) {
   )
 }
 
+function hasAnyCount(stats: IndexStats): boolean {
+  return [stats.liveJobs, stats.postedLast24Hours, stats.verifiedEmployers].some((value) => value != null)
+}
+
 function IndexNumbers({ stats }: { stats: IndexStats }) {
-  const shown = [stats.liveJobs, stats.postedLast24Hours, stats.verifiedEmployers].some((value) => value != null)
-  if (!shown) return <Text role="body-small">Index counts could not be loaded.</Text>
+  if (!hasAnyCount(stats)) return <Text role="body-small">Index counts could not be loaded.</Text>
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
       <Stat label="Jobs in the index" value={stats.liveJobs} />
       <Stat label="Posted in the last 24 hours" value={stats.postedLast24Hours} />
       <Stat label="Verified employers" value={stats.verifiedEmployers} />
@@ -45,108 +56,127 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [raw, testimonials, stats, session, demo] = await Promise.all([
+  const [raw, testimonials, stats, session] = await Promise.all([
     searchParams,
     getConsentedTestimonials(),
     getIndexStats(),
     getSessionUser(),
-    (async () => {
-      const page = await fetchLiveJobsPage(createServerSupabaseClient(await cookies()), { page: 1, pageSize: 1 })
-      const row = page.rows?.[0]
-      return row ? mapJobRowToCard(row, []) : null
-    })(),
   ])
   const accountDeleted = raw.accountDeleted === "1"
   const countedAt = new Date().toISOString()
-  const view = demo ? jobCardView(demo) : null
-  const score = demo ? parseMatchPercent(demo.matchLabel) : null
 
   return (
     <main id="main-content" tabIndex={-1}>
       {accountDeleted ? (
-        <section className="mx-auto max-w-6xl px-4 pt-6" role="status">
+        <section className={cn(CONTAINER, "pt-6")} role="status">
           <div className="rounded-card border border-hairline bg-surface-raised p-4">
             <Text role="body">{accountDataRights().deletedBanner}</Text>
           </div>
         </section>
       ) : null}
-      <section className="mx-auto grid max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
-        <div>
-          <Text as="h1" role="display">Search the live index</Text>
-          <Text role="body" className="mt-3 max-w-xl text-ink-muted">
-            Results come from the jobs index. No account is required to look.
-          </Text>
-          <div className="mt-4">
-            <HeroSearch />
+
+      <section className={cn(CONTAINER, "pb-24 pt-10 md:pb-[6.5rem] md:pt-[4.5rem]")}>
+        <h1 className="max-w-[17ch] font-serif text-[clamp(2.75rem,8vw,6.5rem)] font-semibold leading-[0.99] tracking-[-0.032em] text-balance">
+          What you learned in that interview is worth something.
+        </h1>
+        <div className="mt-10 grid gap-10 md:mt-12 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-16">
+          <div>
+            <p className="max-w-[34ch] text-lg text-ink-muted">
+              Write down how it went. Someone walking into the same room next week can pay to read it, whether you
+              weld, wire, nurse or code.
+            </p>
+            <div className="my-7 flex flex-wrap gap-3">
+              <Link href="/interview-vault/sell" className={buttonVariants({ variant: "default", size: "premium" })}>
+                Share your interview
+              </Link>
+              <Link href="#features" className={buttonVariants({ variant: "outline", size: "premium" })}>
+                Check my resume
+              </Link>
+            </div>
+            <p className="max-w-[40ch] border-t border-hairline pt-4 text-sm text-ink-muted">
+              Earn while you&apos;re employed or between jobs. Looking for work? The resume match, cover letters and
+              hidden jobs are here too.
+            </p>
           </div>
+          <TradeRecordSheet />
         </div>
-        <aside className="rounded-card border border-hairline bg-surface-raised p-4">
-          <Text as="h2" role="subheading">Index</Text>
-          <div className="mt-3">
-            <IndexNumbers stats={stats} />
-          </div>
-          {countedAtLabel(countedAt) && [stats.liveJobs, stats.postedLast24Hours, stats.verifiedEmployers].some((value) => value != null) ? (
-            <Text role="caption" className="mt-2 text-ink-subtle">{countedAtLabel(countedAt)}</Text>
-          ) : null}
-          <Text role="caption" className="mt-3 text-ink-subtle">
-            Posted means the listing date we stored. It is not a verification time. Suspected scams removed this month are not shown because that count is not stored.
-          </Text>
-        </aside>
       </section>
 
-      <section id="features" className="mx-auto max-w-6xl space-y-4 px-4 py-8">
-        <Text as="h2" role="title">A listing from the index</Text>
-        {demo && view ? (
-          <div className="grid gap-4 lg:grid-cols-2">
-            <div>
-              <ProductJobCard
-                title={demo.title}
-                company={demo.company}
-                location={demo.location}
-                remoteType={view.remoteType}
-                salary={view.salary}
-                match={view.match}
-                freshness={view.freshness}
-                source={view.source}
-                trust={view.trust}
-                applyLabel={view.applyLabel}
-              />
-              <Text role="caption" className="mt-2 text-ink-muted">Freshness uses the stored posted date. Trust is shown only when the listing is missing a link or a company name.</Text>
-            </div>
-            <div className="space-y-3">
-              {score != null ? <MatchScore score={score} reason={demo.matchLabel} requirements={demo.matchedSkills.map((skill) => ({ label: skill, met: true }))} /> : (
-                <Text role="body-small">No match breakdown is shown. This preview is not scored against a profile.</Text>
-              )}
-              <Text role="body-small">Salary distribution is omitted. These listings do not include pay.</Text>
+      <section id="search" className="border-y border-hairline bg-surface-raised">
+        <div className={cn(CONTAINER, "grid grid-cols-[minmax(0,1fr)] gap-8 py-10 lg:grid-cols-[minmax(0,1fr)_16rem]")}>
+          <div>
+            <Text as="h2" role="title">Search the live index</Text>
+            <Text role="body" className="mt-3 max-w-xl text-ink-muted">
+              Results come from the jobs index. No account is required to look.
+            </Text>
+            <div className="mt-4">
+              <HeroSearch />
             </div>
           </div>
-        ) : (
-          <Text role="body-small">No live listing was available to show.</Text>
-        )}
-        <Link href="/sources" className="inline-flex min-h-11 items-center text-accent">Where our jobs come from</Link>
+          <aside>
+            <Text as="h3" role="subheading">Index</Text>
+            <div className="mt-3">
+              <IndexNumbers stats={stats} />
+            </div>
+            {countedAtLabel(countedAt) && hasAnyCount(stats) ? (
+              <Text role="caption" className="mt-2 text-ink-subtle">{countedAtLabel(countedAt)}</Text>
+            ) : null}
+            <Text role="caption" className="mt-3 text-ink-subtle">
+              Posted means the listing date we stored. It is not a verification time.
+            </Text>
+          </aside>
+        </div>
       </section>
 
-      <section id="how-it-works" className="mx-auto max-w-6xl space-y-3 px-4 py-8">
-        <Text as="h2" role="title">How to use it</Text>
-        <ol className="space-y-2 text-role-body">
-          <li>Search the index. An account is not required.</li>
-          <li>Open a role to see where it was posted and whether the date is old.</li>
-          <li>Sign in to save a role or log an application.</li>
-        </ol>
-        <p id="interview-vault">
-          <Link href="/interview-vault" className="inline-flex min-h-11 items-center text-accent">Interview vault</Link>
-        </p>
+      <VaultSection />
+
+      <section id="features" className={cn(CONTAINER, SECTION_PAD, "scroll-mt-24", "grid gap-10 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-[4.5rem]")}>
+        <div>
+          <SectionHeading>See what the job asks for and what your resume misses.</SectionHeading>
+          <SectionIntro>
+            Paste the job description. Each requirement is checked against your resume, line by line. Add only what
+            is true for you.
+          </SectionIntro>
+          <SectionIntro small>An estimate of coverage, not a promise of an interview or an offer.</SectionIntro>
+        </div>
+        <ResumeMatchDemo />
       </section>
+
+      <div id="cover-letters" className="scroll-mt-24 border-y border-hairline bg-surface-raised">
+        <section className={cn(CONTAINER, SECTION_PAD, "grid gap-10 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-[4.5rem]")}>
+          <div>
+            <SectionHeading>A cover letter that sticks to your resume.</SectionHeading>
+            <SectionIntro>
+              Written from your latest resume and the job post. Numbers and company names found in neither are
+              flagged before you send.
+            </SectionIntro>
+            <SectionIntro small>
+              Select an underlined sentence to see the resume line behind it. Free accounts get a few letters each
+              month.
+            </SectionIntro>
+          </div>
+          <CoverLetterDemo />
+        </section>
+      </div>
+
+      <HiddenJobsSection />
 
       <Testimonials items={testimonials} />
 
-      <section id="pricing" className="mx-auto max-w-6xl px-4 py-8">
-        <Text as="h2" role="title">Pricing</Text>
-        <div className="mt-4">
-          <PricingTiers signedIn={Boolean(session)} />
-        </div>
-        <Link href="/pricing" className="mt-4 inline-flex min-h-11 items-center text-accent">Pricing details</Link>
-      </section>
+      <div id="pricing" className="scroll-mt-24 border-y border-hairline bg-surface-raised">
+        <section className={cn(CONTAINER, SECTION_PAD)}>
+          <SectionHeading>Start free. Pay once when you&apos;re applying hard.</SectionHeading>
+          <SectionIntro>Passes do not renew.</SectionIntro>
+          <div className="mt-8">
+            <PricingTiers signedIn={Boolean(session)} />
+          </div>
+          <Link href="/pricing" className="mt-4 inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline">
+            Pricing details
+          </Link>
+        </section>
+      </div>
+
+      <HomeFaq />
 
       <Contact />
     </main>

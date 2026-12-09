@@ -511,6 +511,9 @@ details[data-filter-dropdown="true"][open] > [data-filter-menu="true"] {
   --color-highlight-ink: var(--highlight-ink);
   --color-highlight-wash: var(--highlight-wash);
   --color-scrim: var(--scrim);
+  --color-vault-surface: var(--vault-surface);
+  --color-vault-ink: var(--vault-ink);
+  --color-vault-ink-muted: var(--vault-ink-muted);
 
   /* Aliases. Each one points at a semantic token so older class names keep working. */
   --color-background: var(--surface);
@@ -601,6 +604,7 @@ details[data-filter-dropdown="true"][open] > [data-filter-menu="true"] {
   --font-heading: var(--wg-font-heading);
   --font-sans: var(--wg-font-sans);
   --font-mono: var(--wg-font-mono);
+  --font-serif: var(--font-display-face), Georgia, "Times New Roman", serif;
   --font-numeric: var(--wg-font-mono);
 
   --text-xs: 12px;
