@@ -231,6 +231,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Job preferences (target roles, locations, work type, experience level, and minimum pay)",
   },
   {
+    table: "match_reports",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Resume match reports, including scores and the resume lines cited as evidence",
+  },
+  {
     table: "resume_documents",
     ownerColumn: "user_id",
     export: true,
