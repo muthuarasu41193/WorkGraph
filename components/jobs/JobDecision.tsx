@@ -16,21 +16,12 @@ import { jobCardView } from "@/lib/job-feed"
 import { AIProvenance } from "@/components/product/AIProvenance"
 import { JobTailoringPanel } from "@/components/jobs/JobTailoringPanel"
 import { buildJobSummary, jobSummaryLabel, sanitizeJobDescription } from "@/lib/job-summary"
-import { toggleSavedJobId } from "@/lib/saved-jobs-storage"
+import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { cn } from "@/lib/utils"
 
 function subscribeCollapse(onStoreChange: () => void) {
   window.addEventListener("wg-shell-collapse", onStoreChange)
   return () => window.removeEventListener("wg-shell-collapse", onStoreChange)
-}
-
-function subscribeSaved(onStoreChange: () => void) {
-  window.addEventListener("wg-saved-jobs", onStoreChange)
-  window.addEventListener("storage", onStoreChange)
-  return () => {
-    window.removeEventListener("wg-saved-jobs", onStoreChange)
-    window.removeEventListener("storage", onStoreChange)
-  }
 }
 
 function readIds(): string[] {
@@ -56,12 +47,8 @@ export function JobDecision({
   const view = jobCardView(job)
   const summary = buildJobSummary({ description: job.description, company: job.company })
   const storedDescription = sanitizeJobDescription(job.description, job.company)
-  const savedRaw = useSyncExternalStore(
-    subscribeSaved,
-    () => (userId ? window.localStorage.getItem(`wg-saved-catalog-jobs:${userId}`) ?? "" : ""),
-    () => "",
-  )
-  const saved = savedRaw.includes(`"${job.id}"`)
+  const { savedIds, toggle: toggleSaved } = useSavedJobs(userId)
+  const saved = savedIds.has(job.id)
   const idsRaw = useSyncExternalStore(
     (onStoreChange) => {
       window.addEventListener("focus", onStoreChange)
@@ -98,8 +85,7 @@ export function JobDecision({
       router.push(`/login?next=/jobs/${encodeURIComponent(job.id)}`)
       return
     }
-    toggleSavedJobId(userId, job.id)
-    window.dispatchEvent(new Event("wg-saved-jobs"))
+    void toggleSaved(job.id)
   }
 
   function apply() {

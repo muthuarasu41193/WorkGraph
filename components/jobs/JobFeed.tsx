@@ -24,7 +24,7 @@ import {
 import { attachMissingSkills } from "@/lib/job-requirements"
 import { dismissedSnapshot, readDismissedJobs, subscribeDismissedJobs, writeDismissedJobs } from "@/lib/dismissed-jobs"
 import { readSavedSearches, writeSavedSearches } from "@/lib/saved-searches"
-import { toggleSavedJobId } from "@/lib/saved-jobs-storage"
+import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { formatJobSource } from "@/lib/job-card-data"
 import { sanitizeJobDescription } from "@/lib/job-summary"
 import { feedFocusAnnouncement, nextListIndex } from "@/lib/a11y"
@@ -74,15 +74,6 @@ function railSnapshot() {
   return window.localStorage.getItem("wg-jobs-rail") === "closed"
 }
 
-function subscribeSaved(onStoreChange: () => void) {
-  window.addEventListener("wg-saved-jobs", onStoreChange)
-  window.addEventListener("storage", onStoreChange)
-  return () => {
-    window.removeEventListener("wg-saved-jobs", onStoreChange)
-    window.removeEventListener("storage", onStoreChange)
-  }
-}
-
 function isApplied(job: RecommendedJobCard, applications: AppliedRef[]): boolean {
   const company = job.company.trim().toLowerCase()
   const title = job.title.trim().toLowerCase()
@@ -103,16 +94,6 @@ async function previewTotal(params: URLSearchParams, skills: string[], sort: Fee
   if (!res.ok) return null
   const data = (await res.json()) as { total?: number }
   return typeof data.total === "number" ? data.total : null
-}
-
-function idsFromStorage(raw: string): Set<string> {
-  try {
-    const parsed = JSON.parse(raw || "[]") as unknown
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.filter((item): item is string => typeof item === "string"))
-  } catch {
-    return new Set()
-  }
 }
 
 function dismissedIdsFromStorage(raw: string): Set<string> {
@@ -147,13 +128,8 @@ export function JobFeed({
   const router = useRouter()
   const wide = useSyncExternalStore(subscribeWide, wideSnapshot, () => false)
   const railClosed = useSyncExternalStore(subscribeRail, railSnapshot, () => false)
-  const savedRaw = useSyncExternalStore(
-    subscribeSaved,
-    () => (userId ? window.localStorage.getItem(`wg-saved-catalog-jobs:${userId}`) ?? "" : ""),
-    () => "",
-  )
+  const { savedIds, toggle: toggleSaved } = useSavedJobs(userId)
   const dismissedRaw = useSyncExternalStore(subscribeDismissedJobs, dismissedSnapshot, () => "")
-  const savedIds = useMemo(() => idsFromStorage(savedRaw), [savedRaw])
   const dismissedIds = useMemo(() => dismissedIdsFromStorage(dismissedRaw), [dismissedRaw])
   const params = useMemo(() => new URLSearchParams(search), [search])
   const sort = params.has("sort") ? parseFeedSort(params.get("sort") ?? undefined) : defaultSort
@@ -320,8 +296,7 @@ export function JobFeed({
       router.push("/login?next=/jobs")
       return
     }
-    toggleSavedJobId(userId, job.id)
-    window.dispatchEvent(new Event("wg-saved-jobs"))
+    void toggleSaved(job.id)
   }
 
   function dismiss(job: RecommendedJobCard) {
@@ -733,7 +708,7 @@ export function JobFeed({
                 const view = jobCardView({ ...withGaps, missingSkills: withGaps.missingSkills?.slice(0, MISSING_GAPS_SHOWN) })
                 const saved = savedIds.has(row.job.id)
                 const applied = isApplied(row.job, applications) || (row.job.applyUrl ? trackedUrls.includes(row.job.applyUrl) : false)
-                const notes = [saved ? "Saved on this device" : null, applied ? "In your tracker" : null].filter(Boolean).join(" · ")
+                const notes = [saved ? "Saved" : null, applied ? "In your tracker" : null].filter(Boolean).join(" · ")
                 return (
                   <div
                     key={row.job.id}

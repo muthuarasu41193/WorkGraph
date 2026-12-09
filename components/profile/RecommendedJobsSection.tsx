@@ -66,7 +66,7 @@ import JobApplyButton from "@/components/design-system/JobApplyButton";
 import ApplyFollowupPrompt from "@/components/design-system/ApplyFollowupPrompt";
 import ResumeIntelligenceDialog from "@/components/talent-intelligence/ResumeIntelligenceDialog";
 import { recommendedJobToCardData } from "@/lib/job-card-data";
-import { readSavedJobIds, saveJobId, toggleSavedJobId } from "@/lib/saved-jobs-storage";
+import { useSavedJobs } from "@/hooks/use-saved-jobs";
 import { useDashboardContext } from "@/components/dashboard/DashboardProvider";
 import "@/components/design-system/job-card.css";
 import "@/components/profile/right-sidebar.css";
@@ -625,7 +625,7 @@ export default function RecommendedJobsSection({
   const [sortBy, setSortBy] = useState<SortOption>(
     parseEnumParam(searchParams.get("sort"), SORT_PARAM_VALUES, "best")
   );
-  const [savedJobs, setSavedJobs] = useState<Set<string>>(() => new Set());
+  const { savedIds: savedJobs, toggle: toggleSaved } = useSavedJobs(userId);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [isInitialLoading] = useState(false);
   const [isPageLoading, setIsPageLoading] = useState(false);
@@ -642,11 +642,6 @@ export default function RecommendedJobsSection({
   const deferredSearchInput = useDeferredValue(searchInput);
   const query = searchInput.trim();
   const isSearching = deferredSearchInput !== searchInput;
-
-  useEffect(() => {
-    if (!userId) return;
-    setSavedJobs(readSavedJobIds(userId));
-  }, [userId]);
 
   const markJobApplied = useCallback(
     async (job: { jobId: string; company: string; title: string; applyUrl: string }) => {
@@ -673,15 +668,10 @@ export default function RecommendedJobsSection({
 
   const saveJobForLater = useCallback(
     (jobId: string) => {
-      if (!userId) return;
-      saveJobId(userId, jobId);
-      setSavedJobs((prev) => {
-        const next = new Set(prev);
-        next.add(jobId);
-        return next;
-      });
+      if (!userId || savedJobs.has(jobId)) return;
+      void toggleSaved(jobId);
     },
-    [userId],
+    [userId, savedJobs, toggleSaved],
   );
 
   const catalogFilters = useMemo(
@@ -2089,14 +2079,9 @@ export default function RecommendedJobsSection({
               tailorHref={tailorHref}
               onSave={(id) => {
                 if (!userId) return;
-                const nowSaved = toggleSavedJobId(userId, id);
-                setSavedJobs((prev) => {
-                  const next = new Set(prev);
-                  if (nowSaved) next.add(id);
-                  else next.delete(id);
-                  return next;
+                void toggleSaved(id).then((nowSaved) => {
+                  if (nowSaved) emitNavFeedback("hidden-jobs", "pulse");
                 });
-                if (nowSaved) emitNavFeedback("hidden-jobs", "pulse");
               }}
               onClick={() => {
                 if (window.innerWidth < 768) {
