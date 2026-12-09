@@ -1,4 +1,5 @@
 /** ATSAnalyzer — deterministic baseline checks before LLM refinement. */
+import type { ResumeDocument, ResumeItem, ResumeSection, SectionType } from "../../resume-studio/schema";
 import type { ATSIndicator } from "../types";
 
 export function runDeterministicAtsChecks(resumeText: string): ATSIndicator[] {
@@ -44,4 +45,173 @@ export function runDeterministicAtsChecks(resumeText: string): ATSIndicator[] {
   });
 
   return indicators;
+}
+
+// ---------------------------------------------------------------------------
+// File readability check (spec 5.4): deterministic points per section.
+// ---------------------------------------------------------------------------
+
+/** Bump on any change to a threshold or a point value below. */
+export const FILE_CHECK_VERSION = 1;
+
+export type FileCheckId =
+  | "contact"
+  | "experience"
+  | "bullets"
+  | "skills"
+  | "summary"
+  | "education"
+  | "dates"
+  | "length";
+
+export type FileCheckSection = {
+  id: FileCheckId;
+  label: string;
+  points: number;
+  max: number;
+  status: ATSIndicator["status"];
+  observation: string;
+  recommendation: string;
+};
+
+export type FileCheckResult = {
+  version: number;
+  score: number;
+  sections: FileCheckSection[];
+};
+
+const EMAIL_FIELD = /^[\w.+-]+@[\w.-]+\.\w+$/;
+const PHONE_DIGITS = { min: 7, max: 15 } as const;
+const SUMMARY_WORDS = { full: 90, half: 150 } as const;
+const SKILLS_FULL = 3;
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+/** Sections a reader of the printed page would see. Hidden sections are not rendered. */
+function visibleSections(doc: ResumeDocument, type: SectionType): ResumeSection[] {
+  return doc.sections.filter((section) => section.type === type && !section.hidden);
+}
+
+function visibleItems(doc: ResumeDocument, type: SectionType): ResumeItem[] {
+  return visibleSections(doc, type).flatMap((section) => section.items);
+}
+
+function itemWords(item: ResumeItem): number {
+  return (
+    countWords(item.heading) +
+    countWords(item.subheading) +
+    item.bullets.reduce((sum, bullet) => sum + countWords(bullet.text), 0)
+  );
+}
+
+function section(
+  id: FileCheckId,
+  label: string,
+  max: number,
+  earned: number,
+  observation: string,
+  recommendation: string,
+): FileCheckSection {
+  const points = Math.max(0, Math.min(max, Math.round(earned)));
+  const status: ATSIndicator["status"] = points === max ? "good" : points === 0 ? "critical" : "warning";
+  return { id, label, points, max, status, observation, recommendation };
+}
+
+function checkContact(doc: ResumeDocument): FileCheckSection {
+  const { header } = doc;
+  const digits = header.phone.replace(/\D/g, "").length;
+  const parts: ReadonlyArray<readonly [string, number, boolean]> = [
+    ["name", 4, header.name.trim() !== ""],
+    ["email", 4, EMAIL_FIELD.test(header.email.trim())],
+    ["phone", 4, digits >= PHONE_DIGITS.min && digits <= PHONE_DIGITS.max],
+    ["location", 3, header.location.trim() !== ""],
+  ];
+  const missing = parts.filter(([, , present]) => !present).map(([name]) => name);
+  const earned = parts.reduce((sum, [, value, present]) => sum + (present ? value : 0), 0);
+  return section(
+    "contact",
+    "Contact details",
+    15,
+    earned,
+    missing.length === 0
+      ? "Name, email, phone and location are all present."
+      : `Missing or unreadable: ${missing.join(", ")}.`,
+    missing.length === 0 ? "Keep your contact details at the top." : "Fill in the missing contact details.",
+  );
+}
+
+function checkSummary(doc: ResumeDocument): FileCheckSection {
+  const total = visibleItems(doc, "summary").reduce((sum, item) => sum + itemWords(item), 0);
+  if (total === 0) {
+    return section("summary", "Summary", 10, 0, "No summary found.", "Add a two or three sentence summary.");
+  }
+  if (total <= SUMMARY_WORDS.full) {
+    return section("summary", "Summary", 10, 10, `The summary is ${total} words.`, "Keep it short.");
+  }
+  const earned = total <= SUMMARY_WORDS.half ? 5 : 0;
+  return section(
+    "summary",
+    "Summary",
+    10,
+    earned,
+    `The summary is ${total} words, which reads as one long block.`,
+    `Shorten it to ${SUMMARY_WORDS.full} words or fewer.`,
+  );
+}
+
+function checkEducation(doc: ResumeDocument): FileCheckSection {
+  const found = visibleItems(doc, "education").some((item) => item.heading.trim() !== "");
+  return section(
+    "education",
+    "Education",
+    10,
+    found ? 10 : 0,
+    found ? "An education entry was found." : "No education entry found.",
+    found ? "Keep degree and school easy to find." : "Add your degree or training, with the school.",
+  );
+}
+
+function checkSkills(doc: ResumeDocument): FileCheckSection {
+  const distinct = new Set(
+    visibleItems(doc, "skills")
+      .flatMap((item) => item.tags)
+      .map((tag) => tag.trim().toLowerCase())
+      .filter(Boolean),
+  );
+  const earned = distinct.size >= SKILLS_FULL ? 10 : distinct.size > 0 ? 5 : 0;
+  return section(
+    "skills",
+    "Skills",
+    10,
+    earned,
+    distinct.size === 0 ? "No skills listed." : `${distinct.size} distinct skills listed.`,
+    distinct.size >= SKILLS_FULL ? "Keep skills specific." : `List at least ${SKILLS_FULL} skills you really have.`,
+  );
+}
+
+/** Replaced task by task; until then these score nothing. */
+function pending(id: FileCheckId, label: string, max: number): FileCheckSection {
+  return section(id, label, max, 0, "Not checked yet.", "");
+}
+
+/** Deterministic points per section for a resume document. Same input, same output. */
+export function checkResumeFile(doc: ResumeDocument): FileCheckResult {
+  const sections = [
+    checkContact(doc),
+    pending("experience", "Experience", 25),
+    pending("bullets", "Bullet points", 20),
+    checkSkills(doc),
+    checkSummary(doc),
+    checkEducation(doc),
+    pending("dates", "Dates", 5),
+    pending("length", "Length and section names", 5),
+  ];
+  return {
+    version: FILE_CHECK_VERSION,
+    score: sections.reduce((sum, entry) => sum + entry.points, 0),
+    sections,
+  };
 }
