@@ -5,6 +5,20 @@
 
 The audience this has to serve: people looking for work, many recently laid off or displaced by AI, many outside the US, often on a mid-range Android phone in daylight. They are stressed, they have been overpromised by AI tools, and they are leaving LinkedIn because it feels like performative work. The interface should feel like a well-made financial tool: calm, factual, fast, adult — colorful only where it earns trust, never carnival.
 
+## Update, 10 December 2026: warm paper
+
+The approved dashboard design replaces the cool gray page of Signal Stamp. Where this section and the older text disagree, this section wins.
+
+- Page `#FBF8F7`, raised `#FFFDFC`, sunken `#F4EFED`, hairline `#E8E1DF`.
+- Ink `#0D1020`, muted `#3D4152`, subtle `#5C5F6E`. Accent stays `#A11F2B`, wash `#F7DFDF`.
+- Headings are Newsreader 700 (display, title, subheading, card title). Everything else is Inter. The `.text-role-*` classes in `app/typography.css` hold the scale.
+- Buttons are 40px tall. The secondary button is a red outline on the page.
+- The design uses one small capitals label, "Interview vault", on the vault panel. That is the only exception to the ban on all-caps labels below.
+
+`app/tokens.css` holds the values; the older tables below record the earlier palette.
+
+---
+
 ## What we will not do
 
 These apply to every direction, including the one we build.

@@ -122,7 +122,7 @@
 
 @layer utilities {
   .font-numeric {
-    font-family: var(--wg-font-mono);
+    font-family: var(--wg-font-sans);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
   }
@@ -181,4 +181,80 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--wg-text-tertiary);
+}
+/* Type roles: serif headings, sans everything else. In the components layer so a
+   utility such as text-accent still wins over a role's default colour. */
+@layer components {
+  .text-role-display,
+  .text-role-title,
+  .text-role-heading,
+  .text-role-h1,
+  .text-role-h2,
+  .text-role-subheading,
+  .text-role-card-title {
+    font-family: var(--font-display-face), Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    color: var(--ink);
+  }
+
+  .text-role-display {
+    font-size: clamp(1.875rem, 1.2rem + 2.2vw, 2.625rem);
+    line-height: 1.14;
+  }
+
+  .text-role-title,
+  .text-role-heading,
+  .text-role-h1 {
+    font-size: clamp(1.625rem, 1.3rem + 1.1vw, 2.125rem);
+    line-height: 1.18;
+  }
+
+  .text-role-h2,
+  .text-role-subheading {
+    font-size: 1.5rem;
+    line-height: 1.28;
+  }
+
+  .text-role-card-title {
+    font-size: 1.125rem;
+    line-height: 1.3;
+  }
+
+  .text-role-body,
+  .text-role-body-small,
+  .text-role-body-lg,
+  .text-role-caption,
+  .text-role-button {
+    font-family: var(--wg-font-sans);
+    letter-spacing: -0.006em;
+  }
+
+  .text-role-body,
+  .text-role-body-small {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+
+  .text-role-body-lg {
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+
+  .text-role-caption {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+
+  .text-role-button {
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25rem;
+  }
+
+  .text-role-code {
+    font-family: var(--wg-font-mono);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
 }
