@@ -5,6 +5,8 @@ import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { Lock, Star, Unlock } from "lucide-react";
+import { GuideResources } from "@/components/vault/GuideResources";
+import type { ResourceLink } from "@/lib/vault/resources";
 import { iconClass } from "@/lib/icon-styles";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelChips } from "@/components/vault/VaultEvidenceLabels";
@@ -49,6 +51,10 @@ type Props = {
   experience: VaultExperience;
   preview: string;
   fullContent: string;
+  /** Empty unless the viewer has access. */
+  resources?: ResourceLink[];
+  /** How many seller links a locked guide holds. */
+  resourceCount?: number;
   unlocked: boolean;
   isOwner: boolean;
   initialReviews: VaultReview[];
@@ -126,6 +132,8 @@ export default function VaultExperienceDetail({
   experience,
   preview,
   fullContent,
+  resources = [],
+  resourceCount = 0,
   unlocked: initialUnlocked,
   isOwner,
   initialReviews,
@@ -441,11 +449,23 @@ export default function VaultExperienceDetail({
         <CardContent className="space-y-4">
           <p className="text-sm leading-relaxed text-muted-foreground">{preview || "No preview available."}</p>
 
+          {!unlocked && !isOwner ? (
+            <p role="note" className="rounded-card border border-accent bg-accent-wash p-4 text-role-body text-ink">
+              For the detailed interview guide, please purchase this guide.
+              {resourceCount > 0
+                ? ` It includes ${resourceCount} ${resourceCount === 1 ? "link" : "links"} to the seller's videos and files.`
+                : null}
+            </p>
+          ) : null}
+
           {unlocked ? (
-            <div
-              className="prose prose-sm dark:prose-invert max-w-none border-t pt-4"
-              dangerouslySetInnerHTML={{ __html: fullContent }}
-            />
+            <>
+              <div
+                className="prose prose-sm dark:prose-invert max-w-none border-t pt-4"
+                dangerouslySetInnerHTML={{ __html: fullContent }}
+              />
+              <GuideResources links={resources} />
+            </>
           ) : (
             <div className="relative overflow-hidden rounded-lg border bg-muted/30 p-6">
               <p className="select-none text-sm leading-relaxed text-muted-foreground blur-sm" aria-hidden>

@@ -7,6 +7,7 @@ import {
   listReviewsForExperience,
 } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { countResourceLinks, loadResourceLinks } from "@/lib/vault/resources-store";
 
 export const dynamic = "force-dynamic";
 
@@ -25,15 +26,19 @@ export default async function VaultExperiencePage({ params }: PageProps) {
     notFound();
   }
 
-  const [reviews, related] = await Promise.all([
+  const [reviews, related, resources, resourceCount] = await Promise.all([
     listReviewsForExperience(id),
     getRelatedExperiences(view.experience),
+    view.unlocked ? loadResourceLinks(id) : [],
+    view.unlocked ? 0 : countResourceLinks(id),
   ]);
 
   return (
     <VaultExperienceDetail
       experience={view.experience}
       preview={view.preview}
+      resources={resources}
+      resourceCount={resourceCount}
       fullContent={view.full_content}
       unlocked={view.unlocked}
       isOwner={view.is_owner}
