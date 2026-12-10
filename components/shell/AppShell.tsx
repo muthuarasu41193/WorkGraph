@@ -199,7 +199,7 @@ export function AppShell({
               <button
                 id="shell-search"
                 type="button"
-                className="inline-flex min-h-10 w-full max-w-[525px] items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted"
+                className="inline-flex min-h-10 w-full min-w-0 max-w-[525px] items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted"
                 onClick={() => setPalette(true)}
               >
                 <Search aria-hidden className="size-4 shrink-0" />

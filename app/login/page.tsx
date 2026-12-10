@@ -172,7 +172,7 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-full text-md">
+          <Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-control text-md">
             {isSubmitting ? "Signing in…" : "Continue"}
           </Button>
         </form>

@@ -181,7 +181,7 @@ export default function ResetPasswordPage() {
               </div>
             </div>
 
-            <Button type="submit" disabled={submitting} className="h-12 w-full rounded-full text-md">
+            <Button type="submit" disabled={submitting} className="h-12 w-full rounded-control text-md">
               {submitting ? "Saving…" : "Save new password"}
             </Button>
           </form>

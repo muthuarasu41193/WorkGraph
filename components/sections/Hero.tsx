@@ -262,7 +262,7 @@ export default function Hero({ counts }: { counts: SocialProofCounts }) {
               <span className="relative inline-block text-brand">
                 LinkedIn.
                 <span
-                  className="absolute -bottom-1 left-0 h-[3px] w-full rounded-full bg-brand/40"
+                  className="absolute -bottom-1 left-0 h-[3px] w-full rounded-control bg-brand/40"
                   aria-hidden
                 />
               </span>
@@ -314,7 +314,7 @@ export default function Hero({ counts }: { counts: SocialProofCounts }) {
             >
               <Button
                 size="lg"
-                className="h-12 rounded-full bg-brand px-7 text-base font-semibold text-accent-ink shadow-brand hover:bg-brand-700 hover:shadow-md sm:h-[52px]"
+                className="h-12 rounded-control bg-brand px-7 text-base font-semibold text-accent-ink shadow-brand hover:bg-brand-700 hover:shadow-md sm:h-[52px]"
                 asChild
               >
                 <Link href="/signup">
@@ -325,7 +325,7 @@ export default function Hero({ counts }: { counts: SocialProofCounts }) {
               <Button
                 variant="ghost"
                 size="lg"
-                className="h-12 rounded-full px-6 text-base font-medium text-fg-secondary hover:bg-surface-active hover:text-fg-primary sm:h-[52px]"
+                className="h-12 rounded-control px-6 text-base font-medium text-fg-secondary hover:bg-surface-active hover:text-fg-primary sm:h-[52px]"
                 onClick={scrollToHowItWorks}
               >
                 <CirclePlay className="size-5 text-brand" aria-hidden />

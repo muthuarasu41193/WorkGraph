@@ -330,7 +330,7 @@ export default function CreateProfilePage() {
             setError("");
           }}
         >
-          <TabsList className="h-11 w-full rounded-full bg-muted/60 p-1 sm:w-auto sm:min-w-[340px]">
+          <TabsList className="h-11 w-full rounded-control bg-muted/60 p-1 sm:w-auto sm:min-w-[340px]">
             <TabsTrigger value="resume" className="flex-1 gap-2 rounded-full">
               <UploadCloud className="h-4 w-4 shrink-0" aria-hidden />
               Import resume
@@ -413,7 +413,7 @@ export default function CreateProfilePage() {
                     )}
                   </div>
 
-                  <Button type="submit" disabled={isLoading || !file} className="h-12 w-full rounded-full text-md">
+                  <Button type="submit" disabled={isLoading || !file} className="h-12 w-full rounded-control text-md">
                     {isLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
@@ -589,7 +589,7 @@ export default function CreateProfilePage() {
                     />
                   </div>
 
-                  <Button type="submit" disabled={isLoading} className="h-12 w-full rounded-full text-md">
+                  <Button type="submit" disabled={isLoading} className="h-12 w-full rounded-control text-md">
                     {isLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />

@@ -78,7 +78,7 @@ function NavLink({
         {active && (
           <motion.span
             layoutId="nav-active-indicator"
-            className="absolute -bottom-1 left-0 h-0.5 w-full rounded-full bg-brand"
+            className="absolute -bottom-1 left-0 h-0.5 w-full rounded-control bg-brand"
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
           />
         )}
@@ -182,7 +182,7 @@ export default function Navbar() {
               </Button>
               <Button
                 size="sm"
-                className="h-10 rounded-full bg-brand px-5 text-accent-ink hover:bg-brand-700"
+                className="h-10 rounded-control bg-brand px-5 text-accent-ink hover:bg-brand-700"
                 asChild
               >
                 <Link href="/signup">Get early access</Link>
@@ -250,14 +250,14 @@ export default function Navbar() {
                 </ul>
 
                 <div className="mt-auto flex flex-col gap-3 border-t border-border-default pt-6">
-                  <Button variant="outline" size="lg" className="h-12 w-full rounded-full" asChild>
+                  <Button variant="outline" size="lg" className="h-12 w-full rounded-control" asChild>
                     <Link href="/login" onClick={() => setMobileOpen(false)}>
                       Sign in
                     </Link>
                   </Button>
                   <Button
                     size="lg"
-                    className="h-12 w-full rounded-full bg-brand text-accent-ink hover:bg-brand-700"
+                    className="h-12 w-full rounded-control bg-brand text-accent-ink hover:bg-brand-700"
                     asChild
                   >
                     <Link href="/signup" onClick={() => setMobileOpen(false)}>

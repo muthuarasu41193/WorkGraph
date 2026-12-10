@@ -49,6 +49,12 @@
     letter-spacing: var(--wg-tracking-heading);
   }
 
+  /* Page and section titles use the same serif as the dashboard, on every page. */
+  h1,
+  h2 {
+    font-family: var(--font-display-face), Georgia, "Times New Roman", serif;
+  }
+
   h1 {
     font-weight: 700;
     font-size: clamp(1.5rem, 4.5vw + 0.5rem, 3rem);

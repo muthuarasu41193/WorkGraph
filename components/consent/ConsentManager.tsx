@@ -20,7 +20,7 @@ import {
 type View = "banner" | "preferences";
 
 const equalActionClass =
-  "h-11 w-full rounded-full px-5 text-sm font-semibold text-accent-ink transition-colors";
+  "h-11 w-full rounded-control px-5 text-sm font-semibold text-accent-ink transition-colors";
 
 export function ConsentManager() {
   const titleId = useId();
@@ -151,7 +151,7 @@ export function ConsentManager() {
           ) : (
             <button
               type="button"
-              className="mt-3 w-full rounded-full border border-border-default py-2.5 text-sm font-semibold text-fg-secondary hover:bg-surface-active"
+              className="mt-3 w-full rounded-control border border-border-default py-2.5 text-sm font-semibold text-fg-secondary hover:bg-surface-active"
               onClick={() => persist({ ...draft, strictlyNecessary: true })}
             >
               Save choices
