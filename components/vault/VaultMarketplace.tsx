@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelsExplainer } from "@/components/vault/VaultEvidenceLabels";
 import { Input } from "@/components/ui/input";
@@ -261,6 +262,10 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
           .
         </p>
       )}
+
+      <div className="mt-10">
+        <ReferenceGuides />
+      </div>
     </div>
   );
 }

@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { REFERENCE_NOTICE, getReferenceGuide } from "@/lib/vault/reference-guides";
+
+type PageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const guide = getReferenceGuide((await params).slug);
+  return {
+    title: guide ? `${guide.role} (reference guide) | WorkGraph` : "Not found | WorkGraph",
+    robots: { index: false, follow: true },
+  };
+}
+
+export default async function ReferenceGuidePage({ params }: PageProps) {
+  const guide = getReferenceGuide((await params).slug);
+  if (!guide) notFound();
+
+  return (
+    <article className="mx-auto w-full max-w-3xl px-4 py-8">
+      <Link href="/interview-vault/reference" className="text-role-body text-accent">
+        All reference guides
+      </Link>
+      <p role="note" className="mt-4 rounded-card border border-accent bg-accent-wash p-4 text-role-body text-ink">
+        {REFERENCE_NOTICE}
+      </p>
+
+      <h1 className="mt-6 text-role-title">{guide.role}</h1>
+      <p className="mt-1 text-role-body text-ink-muted">
+        {guide.employer} · {guide.level} · {guide.skills.join(", ")}
+      </p>
+      <p className="mt-4 text-role-body-lg text-ink">{guide.summary}</p>
+
+      {guide.rounds.map((round) => (
+        <section key={round.name} className="mt-6">
+          <h2 className="text-role-subheading">{round.name}</h2>
+          <p className="mt-1 text-role-body text-ink-muted">{round.detail}</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-role-body text-ink">
+            {round.questions.map((question) => (
+              <li key={question}>{question}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
+
+      <section className="mt-6">
+        <h2 className="text-role-subheading">How to prepare</h2>
+        <ul className="mt-2 list-disc space-y-1 pl-5 text-role-body text-ink">
+          {guide.prepare.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ul>
+        <p className="mt-4 text-role-body text-ink">
+          <strong>Tip:</strong> {guide.tip}
+        </p>
+      </section>
+
+      <p className="mt-8 border-t border-hairline pt-4 text-role-body text-ink-muted">
+        Had a real interview like this?{" "}
+        <Link href="/interview-vault/sell" className="text-accent underline">
+          Share your experience
+        </Link>
+        .
+      </p>
+    </article>
+  );
+}
