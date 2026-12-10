@@ -15,9 +15,9 @@ export type SubscriptionStatus = {
 };
 
 export const LIMITS = {
-  free: { coverLettersPerMonth: 3, interviewQuestionsPerWeek: 5, tailoringPerMonth: 2 },
-  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1 },
-  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1 },
+  free: { coverLettersPerMonth: 3, interviewQuestionsPerWeek: 5, tailoringPerMonth: 2, resumeReportsPerMonth: 5 },
+  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1 },
+  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1 },
 } as const;
 
 const TIERS = new Set<SubscriptionTier>(["free", "premium", "pro"]);

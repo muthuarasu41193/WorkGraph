@@ -115,7 +115,7 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     ownerColumn: "user_id",
     export: true,
     deleteStrategy: "delete",
-    label: "Records of cover letter, tailoring, Talent Intelligence, and ATS use",
+    label: "Records of cover letter, tailoring, resume match report, Talent Intelligence, and ATS use",
   },
   {
     table: "job_alerts",
@@ -229,6 +229,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     export: true,
     deleteStrategy: "delete",
     label: "Job preferences (target roles, locations, work type, experience level, and minimum pay)",
+  },
+  {
+    table: "match_reports",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Resume match reports, including scores and the ids of the resume lines they cite",
   },
   {
     table: "resume_documents",

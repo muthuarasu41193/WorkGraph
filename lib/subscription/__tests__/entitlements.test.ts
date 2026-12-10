@@ -308,3 +308,57 @@ describe("logErrorCode", () => {
     assert.deepEqual(lines, ["[subscription/entitlement] unknown_error"]);
   });
 });
+
+describe("resume match reports", () => {
+  it("is a paid feature with 5 free reports a month and unlimited on paid plans", () => {
+    assert.ok((PAID_FEATURES as readonly string[]).includes("resume_report"));
+    assert.equal(LIMITS.free.resumeReportsPerMonth, 5);
+    assert.equal(LIMITS.premium.resumeReportsPerMonth, -1);
+    assert.equal(LIMITS.pro.resumeReportsPerMonth, -1);
+  });
+
+  it("allows a free user under the cap and reports the limit of 5", async () => {
+    const decision = await canUse(USER, "resume_report", {
+      now: NOW,
+      readSubscription: async () => freeStatus(),
+      countUsage: async (_userId, feature) => {
+        assert.equal(feature, "resume_report");
+        return 4;
+      },
+    });
+    assert.equal(decision.allowed, true);
+    assert.equal(decision.limit, 5);
+    assert.equal(decision.used, 4);
+  });
+
+  it("denies a free user who has used 5 reports this month", async () => {
+    const decision = await canUse(USER, "resume_report", {
+      now: NOW,
+      readSubscription: async () => freeStatus(),
+      countUsage: async () => 5,
+    });
+    assert.equal(decision.allowed, false);
+    assert.equal(decision.reason, "limit_reached");
+    assert.equal(decision.limit, 5);
+    assert.equal(decision.resetsAt, RESETS);
+  });
+
+  it("allows a paid plan without reading usage", async () => {
+    let counted = false;
+    const decision = await canUse(USER, "resume_report", {
+      now: NOW,
+      readSubscription: async () => ({
+        tier: "premium",
+        isActive: true,
+        expiresAt: new Date("2026-12-01T00:00:00.000Z"),
+      }),
+      countUsage: async () => {
+        counted = true;
+        return 99;
+      },
+    });
+    assert.equal(decision.allowed, true);
+    assert.equal(decision.limit, -1);
+    assert.equal(counted, false);
+  });
+});
