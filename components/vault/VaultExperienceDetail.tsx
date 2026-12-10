@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRupeeCharge, formatUsdFromRupees } from "@/lib/billing/usd";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -371,7 +372,7 @@ export default function VaultExperienceDetail({
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>
-          <Badge className="px-3 py-1 text-base">₹{experience.price_inr.toLocaleString("en-IN")}</Badge>
+          <Badge className="px-3 py-1 text-base">{formatUsdFromRupees(experience.price_inr)}</Badge>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -456,8 +457,11 @@ export default function VaultExperienceDetail({
                 {!isOwner ? (
                   <>
                     <Button onClick={() => void handleUnlock()} disabled={purchasing}>
-                      {purchasing ? "Processing…" : `Unlock for ₹${experience.price_inr.toLocaleString("en-IN")}`}
+                      {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}
                     </Button>
+                    <p className="text-xs text-muted-foreground">
+                      You will be charged {formatRupeeCharge(experience.price_inr * 100)}.
+                    </p>
                     <p className="max-w-xs text-center text-xs text-muted-foreground">
                       Refunds follow the{" "}
                       <Link href={REFUND_TERMS_HREF} className="underline underline-offset-2 hover:text-foreground">

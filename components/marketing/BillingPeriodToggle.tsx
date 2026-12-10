@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/text";
 type Props = {
   period: SeekerBillingPeriod;
   onChange: (period: SeekerBillingPeriod) => void;
-  /** Formatted savings for the longer Pass, e.g. "Save ₹198". */
+  /** Formatted savings for the longer Pass, e.g. "Save $2.98". */
   annualSavingsLabel: string | null;
   disabled?: boolean;
   className?: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatRupeeCharge, sellerPriceField, sellerPriceRupees } from "@/lib/billing/usd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
@@ -63,7 +64,8 @@ export default function VaultSellForm({ initialDraft }: Props) {
   );
   const [questionsHtml, setQuestionsHtml] = useState(initialDraft?.questions_html ?? "");
   const [tipsHtml, setTipsHtml] = useState(initialDraft?.tips_html ?? "");
-  const [priceInr, setPriceInr] = useState(String(initialDraft?.price_inr ?? 499));
+  const savedPriceRupees = initialDraft?.price_inr;
+  const [priceUsd, setPriceUsd] = useState(() => sellerPriceField(initialDraft?.price_inr));
   const [attestationAccepted, setAttestationAccepted] = useState(false);
 
   const parseSkills = useCallback((): string[] => {
@@ -103,7 +105,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
           rounds_data: roundsData,
           questions_html: questionsHtml,
           tips_html: tipsHtml,
-          price_inr: Number(priceInr) || 499,
+          price_inr: sellerPriceRupees(priceUsd, savedPriceRupees),
           draft_step: step,
         }),
       });
@@ -133,7 +135,8 @@ export default function VaultSellForm({ initialDraft }: Props) {
     roundsData,
     questionsHtml,
     tipsHtml,
-    priceInr,
+    priceUsd,
+    savedPriceRupees,
     step,
   ]);
 
@@ -259,7 +262,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
             {step === 2 && "Describe each round of the process."}
             {step === 3 && "List the questions you were asked."}
             {step === 4 && "Share preparation tips and advice."}
-            {step === 5 && "Set your price in INR."}
+            {step === 5 && "Set your price in US dollars."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -400,16 +403,17 @@ export default function VaultSellForm({ initialDraft }: Props) {
           {step === 5 ? (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="price">Price (INR)</Label>
+                <Label htmlFor="price">Price (USD)</Label>
                 <Input
                   id="price"
                   type="number"
-                  min={99}
-                  max={9999}
-                  value={priceInr}
-                  onChange={(e) => setPriceInr(e.target.value)}
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={priceUsd}
+                  onChange={(e) => setPriceUsd(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">You keep 70% of each sale. Recommended: ₹299–₹999.</p>
+                <p className="text-xs text-muted-foreground">Whole dollars, $3 to $12 recommended. Buyers pay {formatRupeeCharge(sellerPriceRupees(priceUsd, savedPriceRupees) * 100)}. The platform fee is not final.</p>
               </div>
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">Contributor attestation</legend>

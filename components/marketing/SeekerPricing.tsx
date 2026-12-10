@@ -8,14 +8,12 @@ import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingF
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
 import {
-  approximateInVisitorCurrency,
-  formatPaise,
-  pass90SavingsPaise,
+  pass90Savings,
   passPlanIdForPeriod,
   type SeekerBillingPeriod,
 } from "@/lib/billing/pricing-display";
+import { formatRupeeCharge, formatUsdCents, formatUsdFromPaise } from "@/lib/billing/usd";
 import { PASS_PLANS, type PassPlanId } from "@/lib/billing/plans";
-import type { SupportedCurrency } from "@/lib/currency";
 import { cn } from "@/lib/utils";
 
 export type SeekerPricingLimits = {
@@ -34,9 +32,6 @@ const FALLBACK_LIMITS: SeekerPricingLimits = {
 
 export type SeekerPricingProps = {
   signedIn: boolean;
-  locale: string;
-  /** Display currency inferred from the visitor. Charge remains INR via Razorpay. */
-  displayCurrency: SupportedCurrency;
   taxWording: string;
   limits?: SeekerPricingLimits;
   /**
@@ -89,8 +84,6 @@ function PassIncludes() {
 
 export function SeekerPricing({
   signedIn,
-  locale,
-  displayCurrency,
   taxWording,
   limits = FALLBACK_LIMITS,
   annualPlan = null,
@@ -103,40 +96,32 @@ export function SeekerPricing({
   const selectedPlanId = passPlanIdForPeriod(period);
   const catalogPlan = PASS_PLANS[selectedPlanId];
   // TODO(data) when founder publishes an annual Pass, prefer annualPlan for period === "annual"
-  const displayAmountPaise =
-    period === "annual" && annualPlan ? annualPlan.amountPaise : catalogPlan.amountPaise;
-  const displayLabel =
-    period === "annual" && annualPlan ? annualPlan.label : catalogPlan.label;
+  const annualOverride = period === "annual" ? annualPlan : null;
+  const displayLabel = annualOverride ? annualOverride.label : catalogPlan.label;
   // Checkout always uses a catalog PassPlanId so Razorpay order amounts stay server-trusted.
   const checkoutPlanId: PassPlanId = catalogPlan.id;
   const checkoutAmountPaise = catalogPlan.amountPaise;
 
-  const priceLabel = formatPaise(displayAmountPaise, locale, "INR");
-  const approx = approximateInVisitorCurrency(displayAmountPaise, displayCurrency, locale);
+  const priceLabel = annualOverride
+    ? formatUsdFromPaise(annualOverride.amountPaise)
+    : formatUsdCents(catalogPlan.usdCents);
+  const chargeLabel = formatRupeeCharge(checkoutAmountPaise);
 
-  const savingsPaise = pass90SavingsPaise(
-    PASS_PLANS.pass_30.amountPaise,
-    annualPlan?.amountPaise ?? PASS_PLANS.pass_90.amountPaise,
-  );
-  const approxSavings = approximateInVisitorCurrency(savingsPaise, displayCurrency, locale);
+  const savingsCents = pass90Savings(PASS_PLANS.pass_30.usdCents, PASS_PLANS.pass_90.usdCents);
   const annualSavingsLabel =
-    savingsPaise > 0
-      ? `Save ${formatPaise(savingsPaise, locale, "INR")}${
-          approxSavings ? ` (about ${approxSavings})` : ""
-        } vs three 30-day Passes`
-      : null;
+    savingsCents > 0 ? `Save ${formatUsdCents(savingsCents)} vs three 30-day Passes` : null;
 
   const checkoutOptions: PassCheckoutOption[] = useMemo(
     () => [
       {
         id: checkoutPlanId,
         label: displayLabel,
-        priceLabel: formatPaise(checkoutAmountPaise, locale, "INR"),
+        priceLabel: formatUsdCents(catalogPlan.usdCents),
         amountPaise: checkoutAmountPaise,
         currency: "INR",
       },
     ],
-    [checkoutPlanId, displayLabel, checkoutAmountPaise, locale],
+    [checkoutPlanId, displayLabel, catalogPlan.usdCents, checkoutAmountPaise],
   );
 
   if (state === "loading") {
@@ -197,7 +182,7 @@ export function SeekerPricing({
             Enough to search, track, and try the AI tools without a card.
           </Text>
           <Text role="heading" className="mt-4 font-numeric">
-            {formatPaise(0, locale, "INR")}
+            {formatUsdCents(0)}
           </Text>
           <FreeIncludes limits={limits} />
           <Link
@@ -228,11 +213,9 @@ export function SeekerPricing({
             <Text role="heading" className="font-numeric">
               {priceLabel}
             </Text>
-            {approx ? (
-              <Text role="caption" className="text-ink-subtle">
-                About {approx}. Charged in INR.
-              </Text>
-            ) : null}
+            <Text role="caption" className="text-ink-subtle">
+              Charged as {chargeLabel}.
+            </Text>
           </div>
           <PassIncludes />
           <PassCheckout
