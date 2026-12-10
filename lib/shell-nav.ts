@@ -22,6 +22,12 @@ export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/prep-pack", label: "Interview prep", short: messages.shellPrep, tab: false, group: "account" },
   { href: "/insights", label: messages.shellInsights, short: messages.shellInsights, tab: false, group: "account" },
   { href: "/alerts", label: "Alerts", short: "Alerts", tab: false, group: "account" },
+  { href: "/profile?view=workgraph-direct", label: "WorkGraph Direct", short: "WorkGraph Direct", tab: false, group: "account" },
+  { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume Intelligence", tab: false, group: "account" },
+  { href: "/profile?view=job-discovery", label: "Hidden jobs discovery", short: "Hidden jobs discovery", tab: false, group: "account" },
+  { href: "/profile?view=job-news", label: "Job news", short: "Job news", tab: false, group: "account" },
+  { href: "/profile?view=hidden-jobs", label: "Dismissed jobs", short: "Dismissed jobs", tab: false, group: "account" },
+  { href: "/profile?view=vault", label: "Prep notes", short: "Prep notes", tab: false, group: "account" },
   { href: "/profile?view=profile", label: messages.shellProfile, short: messages.shellProfile, tab: false, group: "account" },
   { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
 ]

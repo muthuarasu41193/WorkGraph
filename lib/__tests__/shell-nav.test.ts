@@ -17,7 +17,10 @@ describe("sidebar", () => {
 
   it("keeps the other pages in the account menu", () => {
     const account = SHELL_DESTINATIONS.filter((dest) => dest.group === "account").map((dest) => dest.label);
-    assert.deepEqual(account, ["Tracker", "Interview prep", "Insights", "Alerts", "Profile", "Settings"]);
+    assert.deepEqual(account, [
+      "Tracker", "Interview prep", "Insights", "Alerts", "WorkGraph Direct", "Resume Intelligence", "Hidden jobs discovery",
+      "Job news", "Dismissed jobs", "Prep notes", "Profile", "Settings",
+    ]);
   });
 
   it("highlights exactly one item per page", () => {

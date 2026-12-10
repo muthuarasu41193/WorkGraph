@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { WorkGraphMark } from "@/components/brand/WorkGraphLogo"
+import { useTheme } from "@/components/theme/ThemeProvider"
 import { signOutClient } from "@/lib/auth/client"
 import { readShellScroll, saveShellScroll, shellScrollId } from "@/lib/shell-scroll"
 import { SHELL_DESTINATIONS, shellActive, shellInitials, shellTitle } from "@/lib/shell-nav"
@@ -51,6 +52,7 @@ export function AppShell({
   const [help, setHelp] = useState(false)
   const [chord, setChord] = useState<"g" | null>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
+  const theme = useTheme()
   const primary = SHELL_DESTINATIONS.filter((dest) => dest.group === "primary")
   const account = SHELL_DESTINATIONS.filter((dest) => dest.group === "account")
   const tabs = SHELL_DESTINATIONS.filter((dest) => dest.tab)
@@ -66,6 +68,9 @@ export function AppShell({
           {dest.label}
         </DropdownMenuItem>
       ))}
+      <DropdownMenuItem onSelect={theme.toggle}>
+        {theme.resolved === "light" ? "Dark mode" : "Light mode"}
+      </DropdownMenuItem>
       <DropdownMenuItem onSelect={() => router.push("/#contact")}>Send feedback to a person</DropdownMenuItem>
       {userId ? (
         <DropdownMenuItem onSelect={() => void signOutClient().then(() => router.push("/"))}>Sign out</DropdownMenuItem>
@@ -187,7 +192,7 @@ export function AppShell({
                   </span>
                   <ChevronDown aria-hidden className="size-4 shrink-0" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent side="top" align="start">{accountItems(account)}</DropdownMenuContent>
+                <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="start">{accountItems(account)}</DropdownMenuContent>
               </DropdownMenu>
             </div>
           </aside>
@@ -215,7 +220,7 @@ export function AppShell({
               {userId ? (
                 <DropdownMenu>
                   <DropdownMenuTrigger aria-label="Account menu" className={AVATAR}>{initials}</DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">{accountItems(account)}</DropdownMenuContent>
+                  <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
                 </DropdownMenu>
               ) : (
                 <Button asChild size="sm" className="shrink-0">
@@ -257,7 +262,7 @@ export function AppShell({
               <MoreHorizontal aria-hidden className="size-5" />
               More
             </DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="end">{accountItems(more)}</DropdownMenuContent>
+            <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="end">{accountItems(more)}</DropdownMenuContent>
           </DropdownMenu>
         </nav>
         <ShellCommandPalette open={palette} onOpenChange={setPalette} />

@@ -34,3 +34,15 @@ export function recentGuides<T extends { published_at: string | null; skills: st
     .slice(0, 3)
     .map((guide) => ({ ...guide, skills: guide.skills.slice(0, 3) }));
 }
+
+/** Three jobs that have a page of their own; employer signals do not. */
+export function dashboardJobs<T extends { id: string; title: string; company: string; location: string }>(
+  jobs: T[],
+  savedIds: string[],
+) {
+  const saved = new Set(savedIds);
+  return jobs
+    .filter((job) => !job.id.startsWith("wg-signal-"))
+    .slice(0, 3)
+    .map(({ id, title, company, location }) => ({ id, title, company, location, saved: saved.has(id) }));
+}

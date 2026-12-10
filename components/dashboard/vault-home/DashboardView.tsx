@@ -19,9 +19,11 @@ export type DashboardGuide = {
   bookmarked: boolean;
   helpful: boolean;
   helpfulCount: number;
+  /** The viewer wrote it, so it takes no helpful vote from them. */
+  own?: boolean;
 };
 
-export type DashboardJob = { id: string; title: string; company: string; location: string; url?: string | null };
+export type DashboardJob = { id: string; title: string; company: string; location: string; url?: string | null; saved?: boolean };
 
 export type DashboardViewProps = {
   greeting: string;
@@ -87,7 +89,9 @@ function GuideRow({ guide }: { guide: DashboardGuide }) {
         ))}
       </span>
       <span className="ml-auto flex items-center gap-1">
-        <ReactionButton kind="helpful" experienceId={guide.id} initialOn={guide.helpful} initialCount={guide.helpfulCount} signedIn />
+        {guide.own ? null : (
+          <ReactionButton kind="helpful" experienceId={guide.id} initialOn={guide.helpful} initialCount={guide.helpfulCount} signedIn />
+        )}
         <ReactionButton kind="bookmark" experienceId={guide.id} initialOn={guide.bookmarked} signedIn />
       </span>
     </li>
@@ -181,7 +185,7 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
                     {[job.company, job.location].filter(Boolean).join(" · ")}
                   </span>
                 </span>
-                <JobSaveButton jobId={job.id} title={job.title} />
+                <JobSaveButton jobId={job.id} title={job.title} initialSaved={job.saved} />
               </li>
             ))}
           </ul>

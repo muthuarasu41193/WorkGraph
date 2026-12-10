@@ -6,8 +6,8 @@ import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 
-export function JobSaveButton({ jobId, title }: { jobId: string; title: string }) {
-  const [saved, setSaved] = useState(false);
+export function JobSaveButton({ jobId, title, initialSaved = false }: { jobId: string; title: string; initialSaved?: boolean }) {
+  const [saved, setSaved] = useState(initialSaved);
   const [busy, setBusy] = useState(false);
 
   async function toggle() {

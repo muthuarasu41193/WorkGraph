@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { browseLabel, impactLine, recentGuides, timeAgo } from "../home-view";
+import { browseLabel, dashboardJobs, impactLine, recentGuides, timeAgo } from "../home-view";
 
 const NOW = new Date("2026-12-11T12:00:00Z");
 
@@ -31,6 +31,15 @@ describe("impactLine", () => {
   it("separates the number of guides from money from sales", () => {
     assert.deepEqual(impactLine(5, 3563), { contributions: "5 contributions", sales: "$37.51" });
     assert.deepEqual(impactLine(1, 0), { contributions: "1 contribution", sales: null });
+  });
+});
+
+describe("dashboardJobs", () => {
+  const job = (id: string) => ({ id, title: "t", company: "c", location: "l" });
+
+  it("leaves out employer signals, which have no job page, and marks saved jobs", () => {
+    const rows = dashboardJobs([job("wg-signal-1"), job("a"), job("b"), job("c"), job("d")], ["b"]);
+    assert.deepEqual(rows.map((r) => [r.id, r.saved]), [["a", false], ["b", true], ["c", false]]);
   });
 });
 

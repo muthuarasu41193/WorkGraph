@@ -1,6 +1,7 @@
 import { getProfileFirstName, getTimeGreeting } from "@/lib/home-dashboard";
-import { impactLine, recentGuides, timeAgo } from "@/lib/home-view";
+import { dashboardJobs, impactLine, recentGuides, timeAgo } from "@/lib/home-view";
 import type { RecommendedJobCard } from "@/lib/job-dashboard";
+import { savedJobsStore } from "@/lib/saved-jobs/server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import type { Profile } from "@/lib/types";
 import { loadReactionState } from "@/lib/vault/reactions";
@@ -19,6 +20,10 @@ export default async function VaultHome({ profile, recommendedJobs }: { profile:
   const recent = recentGuides(published);
   const store = await reactionStore();
   const reactions = store ? await loadReactionState(store, profile.id, recent.map((guide) => guide.id)) : {};
+  // Bookmarks show as empty rather than failing the page if saved jobs cannot be read.
+  const savedIds = await savedJobsStore()
+    .then((jobs) => jobs?.listIds(profile.id) ?? [])
+    .catch(() => []);
   const impact = impactLine(
     seller?.experiences.filter((guide) => guide.published_at).length ?? 0,
     seller?.total_earnings_inr ?? 0,
@@ -41,13 +46,9 @@ export default async function VaultHome({ profile, recommendedJobs }: { profile:
         bookmarked: reactions[guide.id]?.bookmarked ?? false,
         helpful: reactions[guide.id]?.helpful ?? false,
         helpfulCount: reactions[guide.id]?.helpfulCount ?? 0,
+        own: guide.seller_id === profile.id,
       }))}
-      jobs={recommendedJobs.slice(0, 3).map((job) => ({
-        id: job.id,
-        title: job.title,
-        company: job.company,
-        location: job.location,
-      }))}
+      jobs={dashboardJobs(recommendedJobs, savedIds)}
     />
   );
 }
