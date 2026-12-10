@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { ReactionButton } from "@/components/vault/ReactionButton";
+import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import { browseLabel } from "@/lib/home-view";
 
 import { CompanyMark } from "./CompanyMark";
@@ -163,10 +164,15 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
             ))}
           </ul>
         ) : (
-          <p className="mt-3 rounded-card border border-hairline bg-surface-raised p-5 text-role-body text-ink-muted">
-            No experiences are published yet.{" "}
-            <Link href="/interview-vault/sell" className="text-accent underline">Share the first one</Link>.
-          </p>
+          <>
+            <p className="mt-3 rounded-card border border-hairline bg-surface-raised p-5 text-role-body text-ink-muted">
+              No experiences are published yet.{" "}
+              <Link href="/interview-vault/sell" className="text-accent underline">Share the first one</Link>.
+            </p>
+            <div className="mt-6">
+              <ReferenceGuides />
+            </div>
+          </>
         )}
       </section>
 
