@@ -27,7 +27,7 @@ const inter = localFont({
 });
 
 const newsreader = localFont({
-  src: [{ path: "./fonts/newsreader/newsreader-latin.woff2", weight: "600", style: "normal" }],
+  src: [{ path: "./fonts/newsreader/newsreader-latin.woff2", weight: "600 700", style: "normal" }],
   variable: "--font-display-face",
   display: "swap",
   preload: false,

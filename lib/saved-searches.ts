@@ -7,17 +7,32 @@ export type SavedSearch = {
 
 const KEY = "wg-saved-searches"
 
-export function readSavedSearches(): SavedSearch[] {
-  if (typeof window === "undefined") return []
+const NONE: SavedSearch[] = []
+
+let cachedRaw: string | null = null
+let cached: SavedSearch[] = NONE
+
+function parse(raw: string): SavedSearch[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(KEY) ?? "[]") as SavedSearch[]
-    if (!Array.isArray(parsed)) return []
+    const parsed = JSON.parse(raw) as SavedSearch[]
+    if (!Array.isArray(parsed)) return NONE
     return parsed
       .filter((item) => item && typeof item.name === "string" && typeof item.query === "string" && typeof item.id === "string")
       .slice(0, 20)
   } catch {
-    return []
+    return NONE
   }
+}
+
+/** Gives the same array until the stored text changes, as useSyncExternalStore requires. */
+export function readSavedSearches(): SavedSearch[] {
+  if (typeof window === "undefined") return NONE
+  const raw = localStorage.getItem(KEY) ?? "[]"
+  if (raw !== cachedRaw) {
+    cachedRaw = raw
+    cached = parse(raw)
+  }
+  return cached
 }
 
 export function writeSavedSearches(items: SavedSearch[]): void {

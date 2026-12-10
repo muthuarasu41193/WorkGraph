@@ -1,7 +1,8 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import HomeDashboard from "@/components/dashboard/home/HomeDashboard";
+import VaultHome from "@/components/dashboard/vault-home/VaultHome";
 import ProfileShell from "../../components/profile/premium/ProfileShell";
+import { SignedInShell } from "@/components/shell/SignedInShell";
 import WorkGraphProviders from "../../components/providers/WorkGraphProviders";
 import { getSessionUser } from "../../lib/auth/session-server";
 import { loadProfileJobDashboard } from "../../lib/job-dashboard";
@@ -49,18 +50,12 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   ]);
 
   const homeDashboard = (
-    <HomeDashboard
-      profile={profile}
-      recommendedJobs={jobDashboard.recommended}
-      semanticJobMatches={semanticJobMatches}
-      jobPipeline={jobDashboard.pipeline}
-      matchedListings={jobDashboard.matchedListings}
-      feedKind={jobDashboard.feedKind}
-    />
+    <VaultHome profile={profile} recommendedJobs={jobDashboard.recommended} />
   );
 
   return (
     <WorkGraphProviders>
+      <SignedInShell>
       <div className="wg-profile-root">
         <ProfileShell
           profile={profile}
@@ -80,6 +75,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
         />
         {children}
       </div>
+      </SignedInShell>
     </WorkGraphProviders>
   );
 }

@@ -32,9 +32,9 @@ describe("computeContributorEarnings", () => {
     assert.equal(result.netInr, 750);
     assert.equal(result.feeRatePercentLabel, "25%");
     assert.match(result.feePolicyNote, /planning assumption/i);
-    assert.equal(result.grossUsd, 12);
-    assert.equal(result.feeUsd, 3);
-    assert.equal(result.netUsd, 9);
+    assert.equal(result.grossUsd, 10.53);
+    assert.equal(result.feeUsd, 2.63);
+    assert.equal(result.netUsd, 7.89);
   });
 
   it("never trusts negative or non-finite gross amounts", () => {

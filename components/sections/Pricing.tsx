@@ -155,7 +155,7 @@ function BillingToggle({
           type="button"
           onClick={() => onChange("monthly")}
           className={cn(
-            "relative z-sticky rounded-full px-5 py-2 text-sm font-semibold transition-colors",
+            "relative z-sticky rounded-control px-5 py-2 text-sm font-semibold transition-colors",
             !isAnnual ? "text-fg-primary" : "text-fg-tertiary",
           )}
           aria-pressed={!isAnnual}
@@ -166,7 +166,7 @@ function BillingToggle({
           type="button"
           onClick={() => onChange("annual")}
           className={cn(
-            "relative z-sticky rounded-full px-5 py-2 text-sm font-semibold transition-colors",
+            "relative z-sticky rounded-control px-5 py-2 text-sm font-semibold transition-colors",
             isAnnual ? "text-fg-primary" : "text-fg-tertiary",
           )}
           aria-pressed={isAnnual}
@@ -290,7 +290,7 @@ function PricingCard({
       <Link
         href={tier.cta.href}
         className={cn(
-          "mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-full font-semibold transition-colors duration-base ease-standard",
+          "mt-8 inline-flex min-h-11 w-full items-center justify-center rounded-control font-semibold transition-colors duration-base ease-standard",
           tier.cta.style === "outline" &&
             "border-2 border-brand bg-transparent py-3 text-brand hover:bg-brand-50",
           tier.cta.style === "primary" &&
@@ -383,7 +383,7 @@ function EnterpriseCta() {
       </p>
       <Link
         href="#contact"
-        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-8 py-3 text-base font-semibold text-fg-primary transition-colors duration-base hover:bg-surface-active"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-control bg-surface px-8 py-3 text-base font-semibold text-fg-primary transition-colors duration-base hover:bg-surface-active"
       >
         Contact Sales →
       </Link>

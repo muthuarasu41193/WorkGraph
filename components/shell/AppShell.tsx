@@ -1,9 +1,9 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Menu, Search } from "lucide-react"
+import { Bell, Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, SquareUser, type LucideIcon } from "lucide-react"
 import { SkipLink } from "@/components/a11y/SkipLink"
 import { ShellCommandPalette } from "@/components/shell/ShellCommandPalette"
 import { Button } from "@/components/ui/button"
@@ -13,47 +13,72 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { WorkGraphMark } from "@/components/brand/WorkGraphLogo"
+import { useTheme } from "@/components/theme/ThemeProvider"
 import { signOutClient } from "@/lib/auth/client"
 import { readShellScroll, saveShellScroll, shellScrollId } from "@/lib/shell-scroll"
-import { SHELL_DESTINATIONS, shellActive, shellTitle } from "@/lib/shell-nav"
+import { SHELL_DESTINATIONS, shellActive, shellInitials, shellTitle } from "@/lib/shell-nav"
 import { cn } from "@/lib/utils"
 
-const COLLAPSE_KEY = "wg-shell-collapsed"
-
-function subscribeCollapse(onStoreChange: () => void) {
-  window.addEventListener("wg-shell-collapse", onStoreChange)
-  return () => window.removeEventListener("wg-shell-collapse", onStoreChange)
+const ICONS: Record<string, LucideIcon> = {
+  "/home": LayoutGrid,
+  "/jobs": Search,
+  "/interview-vault": Bookmark,
+  "/documents": SquareUser,
+  "/profile?view=cover-letters": FilePenLine,
+  "/interview-vault/dashboard": Layers,
 }
 
-function collapsedSnapshot() {
-  return window.localStorage.getItem(COLLAPSE_KEY) === "1"
-}
+const AVATAR = "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-wash text-role-body font-semibold text-accent"
 
 export function AppShell({
   userId,
   email,
+  name,
+  headline,
   children,
 }: {
   userId: string | null
   email: string | null
+  name: string | null
+  headline: string | null
   children: React.ReactNode
 }) {
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const search = searchParams.toString()
   const router = useRouter()
-  const collapsed = useSyncExternalStore(subscribeCollapse, collapsedSnapshot, () => false)
   const [palette, setPalette] = useState(false)
   const [help, setHelp] = useState(false)
   const [chord, setChord] = useState<"g" | null>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
+  const theme = useTheme()
+  const primary = SHELL_DESTINATIONS.filter((dest) => dest.group === "primary")
+  const account = SHELL_DESTINATIONS.filter((dest) => dest.group === "account")
   const tabs = SHELL_DESTINATIONS.filter((dest) => dest.tab)
+  const more = [...primary.filter((dest) => !dest.tab), ...account]
+  const initials = shellInitials(name, email)
+  const displayName = name?.trim() || email || "Account"
+  const title = shellTitle(pathname)
 
-  function toggleCollapsed() {
-    window.localStorage.setItem(COLLAPSE_KEY, collapsed ? "0" : "1")
-    window.dispatchEvent(new Event("wg-shell-collapse"))
-  }
+  const accountItems = (items: typeof SHELL_DESTINATIONS) => (
+    <>
+      {items.map((dest) => (
+        <DropdownMenuItem key={dest.href} onSelect={() => router.push(dest.href)}>
+          {dest.label}
+        </DropdownMenuItem>
+      ))}
+      <DropdownMenuItem onSelect={theme.toggle}>
+        {theme.resolved === "light" ? "Dark mode" : "Light mode"}
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => router.push("/#contact")}>Send feedback to a person</DropdownMenuItem>
+      {userId ? (
+        <DropdownMenuItem onSelect={() => void signOutClient().then(() => router.push("/"))}>Sign out</DropdownMenuItem>
+      ) : (
+        <DropdownMenuItem onSelect={() => router.push("/login?next=/home")}>Sign in</DropdownMenuItem>
+      )}
+    </>
+  )
 
   useEffect(() => {
     const id = shellScrollId(pathname, search)
@@ -127,93 +152,87 @@ export function AppShell({
   }, [chord, router])
 
   return (
-    <TooltipProvider>
-      <div className="min-h-screen bg-surface text-ink">
+    <>
+      <div data-app-shell className="min-h-screen bg-surface text-ink">
         <SkipLink />
         <div className="flex min-h-screen">
-          <aside
-            className={cn(
-              "sticky top-0 hidden h-screen shrink-0 flex-col border-r border-hairline bg-surface-raised md:flex",
-              collapsed ? "w-16" : "w-56",
-            )}
-          >
-            <div className="flex min-h-11 items-center justify-between px-3">
-              {collapsed ? null : <p className="text-role-body-small font-semibold">WorkGraph</p>}
-              <button
-                type="button"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-control hover:bg-surface-sunken"
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                onClick={toggleCollapsed}
-              >
-                <Menu className="size-4" />
-              </button>
-            </div>
-            <nav aria-label="Primary" className="flex flex-1 flex-col gap-1 px-2">
-              {SHELL_DESTINATIONS.map((dest) => {
+          <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-hairline bg-surface md:flex lg:w-[250px]">
+            <Link href="/home" className="mx-8 mt-6 inline-flex items-center gap-3 hover:no-underline">
+              <WorkGraphMark className="size-7" />
+              <span className="text-[1.3125rem] font-semibold tracking-tight text-ink">WorkGraph</span>
+            </Link>
+            <span aria-hidden className="mx-8 mt-3 block h-px w-6 bg-hairline" />
+            <nav aria-label="Primary" className="mt-6 flex flex-1 flex-col gap-1 overflow-y-auto px-2.5">
+              {primary.map((dest) => {
                 const active = shellActive(pathname, dest.href, search)
-                const link = (
+                const Icon = ICONS[dest.href] ?? LayoutGrid
+                return (
                   <Link
+                    key={dest.href}
                     href={dest.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-2 rounded-control px-2 text-role-body-small",
+                      "flex min-h-11 items-center gap-4 rounded-control px-5 text-base hover:no-underline",
                       active ? "bg-accent-wash font-medium text-accent" : "text-ink hover:bg-surface-sunken",
                     )}
                   >
-                    <span className="inline-flex size-6 items-center justify-center text-role-caption">{dest.short.slice(0, 1)}</span>
-                    {collapsed ? null : dest.label}
+                    <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+                    {dest.label}
                   </Link>
-                )
-                if (!collapsed) return <div key={dest.href}>{link}</div>
-                return (
-                  <Tooltip key={dest.href}>
-                    <TooltipTrigger asChild>{link}</TooltipTrigger>
-                    <TooltipContent side="right">{dest.label}</TooltipContent>
-                  </Tooltip>
                 )
               })}
             </nav>
+            <div className="mx-4 border-t border-hairline py-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-surface-sunken">
+                  <span className={AVATAR}>{initials}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-role-body font-semibold text-ink">{displayName}</span>
+                    {headline ? <span className="block truncate text-role-caption text-ink-muted">{headline}</span> : null}
+                  </span>
+                  <ChevronDown aria-hidden className="size-4 shrink-0" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="start">{accountItems(account)}</DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-nav flex min-h-14 flex-wrap items-center gap-2 border-b border-hairline bg-surface px-3">
-              <h1 className="min-w-0 max-w-full flex-1 truncate text-role-subheading">{shellTitle(pathname)}</h1>
+            <header className="sticky top-0 z-nav flex min-h-[60px] items-center gap-3 bg-surface px-4 lg:px-12">
+              <Link href="/home" aria-label="WorkGraph home" className="shrink-0 md:hidden">
+                <WorkGraphMark className="size-7" />
+              </Link>
               <button
                 id="shell-search"
                 type="button"
-                className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-control border border-hairline px-3 text-role-caption text-ink-muted"
-                aria-label="Search"
+                className="inline-flex min-h-10 w-full min-w-0 max-w-[525px] items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted"
                 onClick={() => setPalette(true)}
               >
-                <Search className="size-4" />
-                <span className="hidden sm:inline">Search</span>
-                <kbd className="hidden text-role-caption sm:inline">⌘K</kbd>
+                <Search aria-hidden className="size-4 shrink-0" />
+                <span className="truncate">Search jobs, companies, or skills</span>
               </button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" className="min-h-11 max-w-48 truncate">
-                    {email ? email : "Account"}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                  {userId ? (
-                    <>
-                      <DropdownMenuItem onSelect={() => router.push("/profile")}>Profile</DropdownMenuItem>
-                      <DropdownMenuItem onSelect={() => router.push("/profile?view=settings")}>Settings</DropdownMenuItem>
-                      <DropdownMenuItem
-                        onSelect={() => {
-                          void signOutClient().then(() => router.push("/"))
-                        }}
-                      >
-                        Sign out
-                      </DropdownMenuItem>
-                    </>
-                  ) : (
-                    <DropdownMenuItem onSelect={() => router.push("/login?next=/jobs")}>Sign in</DropdownMenuItem>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <Link
+                href="/alerts"
+                aria-label="Alerts"
+                className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-control text-ink hover:bg-surface-sunken"
+              >
+                <Bell aria-hidden className="size-5" strokeWidth={1.75} />
+              </Link>
+              {userId ? (
+                <DropdownMenu>
+                  <DropdownMenuTrigger aria-label="Account menu" className={AVATAR}>{initials}</DropdownMenuTrigger>
+                  <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
+                </DropdownMenu>
+              ) : (
+                <Button asChild size="sm" className="shrink-0">
+                  <Link href="/login?next=/home">Sign in</Link>
+                </Button>
+              )}
             </header>
-            <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none md:pb-6">{children}</div>
+            <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none md:pb-6">
+              {/* Documents and Alerts print their own page heading. */}
+              {["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
+              {children}
+            </div>
           </div>
         </div>
         <nav
@@ -222,20 +241,29 @@ export function AppShell({
         >
           {tabs.map((dest) => {
             const active = shellActive(pathname, dest.href, search)
+            const Icon = ICONS[dest.href] ?? LayoutGrid
             return (
               <Link
                 key={dest.href}
                 href={dest.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-11 flex-1 flex-col items-center justify-center text-role-caption",
-                  active ? "border-t-2 border-accent font-semibold text-accent" : "text-ink-muted",
+                  "flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-role-caption hover:no-underline",
+                  active ? "font-semibold text-accent" : "text-ink-muted",
                 )}
               >
+                <Icon aria-hidden className="size-5" strokeWidth={1.75} />
                 {dest.short}
               </Link>
             )
           })}
+          <DropdownMenu>
+            <DropdownMenuTrigger className="flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-role-caption text-ink-muted">
+              <MoreHorizontal aria-hidden className="size-5" />
+              More
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="end">{accountItems(more)}</DropdownMenuContent>
+          </DropdownMenu>
         </nav>
         <ShellCommandPalette open={palette} onOpenChange={setPalette} />
         {help ? (
@@ -276,6 +304,6 @@ export function AppShell({
           </div>
         ) : null}
       </div>
-    </TooltipProvider>
+    </>
   )
 }

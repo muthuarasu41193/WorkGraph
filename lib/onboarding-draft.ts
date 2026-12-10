@@ -29,7 +29,7 @@ export const EMPTY_ONBOARDING: OnboardingDraft = {
   remote: "",
   authorization: "",
   salary: "",
-  salaryCurrency: "INR",
+  salaryCurrency: "USD",
   jobTypes: [],
   experienceLevel: "any",
   dealBreakers: "",

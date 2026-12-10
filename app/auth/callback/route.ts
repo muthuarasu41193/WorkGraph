@@ -11,8 +11,8 @@ function getRequiredEnv(key: string): string {
 export async function GET(request: Request) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
-  const nextRaw = requestUrl.searchParams.get("next") || "/profile";
-  const next = nextRaw.startsWith("/") ? nextRaw : "/profile";
+  const nextRaw = requestUrl.searchParams.get("next") || "/home";
+  const next = nextRaw.startsWith("/") ? nextRaw : "/home";
   const origin = requestUrl.origin;
   const loginWith = (errorKey: string) =>
     NextResponse.redirect(`${origin}/login?next=${encodeURIComponent(next)}&error=${encodeURIComponent(errorKey)}`);

@@ -1,9 +1,6 @@
 import { redirect } from "next/navigation";
 import VaultDashboard from "@/components/vault/VaultDashboard";
 import { getSessionUser } from "@/lib/auth/session-server";
-import { resolvePreferredCurrency } from "@/lib/currency";
-import { loadWalletSnapshot } from "@/lib/home-dashboard";
-import { loadUserProfile } from "@/lib/load-profile";
 import { emptyVaultEarningsDashboard } from "@/lib/vault/earnings";
 import { getSellerDashboard } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
@@ -24,12 +21,6 @@ export default async function VaultDashboardPage() {
     );
   }
 
-  const [wallet, profile] = await Promise.all([loadWalletSnapshot(), loadUserProfile(user.id)]);
-  const displayCurrency = resolvePreferredCurrency({
-    walletCurrency: wallet?.currency,
-    location: profile?.location,
-  });
-
   let dashboard: Awaited<ReturnType<typeof getSellerDashboard>>;
   try {
     dashboard = await getSellerDashboard(user.id);
@@ -37,5 +28,5 @@ export default async function VaultDashboardPage() {
     dashboard = emptyVaultEarningsDashboard();
   }
 
-  return <VaultDashboard dashboard={dashboard} currency={displayCurrency} />;
+  return <VaultDashboard dashboard={dashboard} />;
 }

@@ -25,7 +25,7 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
       { name: "Practical test", detail: "Find the fault in a motor starter circuit, 30 minutes." },
     ],
     tip: "Bring your own tester and say out loud what you are checking.",
-    price: "₹299",
+    price: "$3",
   },
   {
     trade: "Welder",
@@ -36,7 +36,7 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
       { name: "Foreman chat", detail: "Which procedures I had welded to, and for how long." },
     ],
     tip: "Ask which position and filler they test before you travel.",
-    price: "₹349",
+    price: "$4",
   },
   {
     trade: "Plumber",
@@ -47,7 +47,7 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
       { name: "Trial job", detail: "Replaced a leaking trap while a supervisor watched." },
     ],
     tip: "They watched how I left the floor as closely as the joint.",
-    price: "₹249",
+    price: "$3",
   },
   {
     trade: "Nurse",
@@ -58,7 +58,7 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
       { name: "Calculation test", detail: "Drug doses and drip rates, no phone allowed." },
     ],
     tip: "Say when you would escalate. They listen for it.",
-    price: "₹299",
+    price: "$3",
   },
   {
     trade: "Software engineer",
@@ -69,7 +69,7 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
       { name: "Design", detail: "A ledger that must never lose an entry." },
     ],
     tip: "Talk about failure before they ask about it.",
-    price: "₹499",
+    price: "$5",
   },
 ]
 

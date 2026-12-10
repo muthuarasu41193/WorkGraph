@@ -4,24 +4,40 @@ export type ShellDest = {
   href: string
   label: string
   short: string
-  /** Shown in the mobile tab bar. At most five. */
+  /** Shown in the phone tab bar, which keeps one slot for "More". */
   tab: boolean
+  /** "primary" is the sidebar; "account" is the menu under the user's name. */
+  group: "primary" | "account"
 }
 
-/**
- * Primary destinations. Profile, insights, prep, and settings keep their existing URLs.
- * Jobs, tracker, and onboarding are new routes inside this shell.
- */
+/** The six sidebar items of the approved design, then the account menu. */
 export const SHELL_DESTINATIONS: ShellDest[] = [
-  { href: "/jobs", label: messages.shellJobs, short: messages.shellJobs, tab: true },
-  { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true },
-  { href: "/prep-pack", label: messages.shellPrep, short: messages.shellPrep, tab: true },
-  { href: "/insights", label: messages.shellInsights, short: messages.shellInsights, tab: true },
-  { href: "/profile", label: messages.shellProfile, short: messages.shellProfile, tab: true },
-  { href: "/documents", label: messages.shellDocuments, short: messages.shellDocuments, tab: false },
-  { href: "/alerts", label: "Alerts", short: "Alerts", tab: false },
-  { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false },
+  { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
+  { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
+  { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
+  { href: "/documents", label: "Resume Builder", short: "Resume", tab: false, group: "primary" },
+  { href: "/profile?view=cover-letters", label: "Cover Letter Builder", short: "Letters", tab: false, group: "primary" },
+  { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: true, group: "primary" },
+  { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: false, group: "account" },
+  { href: "/prep-pack", label: "Interview prep", short: messages.shellPrep, tab: false, group: "account" },
+  { href: "/insights", label: messages.shellInsights, short: messages.shellInsights, tab: false, group: "account" },
+  { href: "/alerts", label: "Alerts", short: "Alerts", tab: false, group: "account" },
+  { href: "/profile?view=workgraph-direct", label: "WorkGraph Direct", short: "WorkGraph Direct", tab: false, group: "account" },
+  { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume Intelligence", tab: false, group: "account" },
+  { href: "/profile?view=job-discovery", label: "Hidden jobs discovery", short: "Hidden jobs discovery", tab: false, group: "account" },
+  { href: "/profile?view=job-news", label: "Job news", short: "Job news", tab: false, group: "account" },
+  { href: "/profile?view=hidden-jobs", label: "Dismissed jobs", short: "Dismissed jobs", tab: false, group: "account" },
+  { href: "/profile?view=vault", label: "Prep notes", short: "Prep notes", tab: false, group: "account" },
+  { href: "/profile?view=profile", label: messages.shellProfile, short: messages.shellProfile, tab: false, group: "account" },
+  { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
 ]
+
+/** Two-letter avatar text from the name, else the email. */
+export function shellInitials(name: string | null | undefined, email: string | null | undefined): string {
+  const words = (name ?? "").trim().split(/\s+/).filter(Boolean)
+  const fromName = words.slice(0, 2).map((word) => word[0]).join("")
+  return (fromName || email?.trim()[0] || "WG").toUpperCase()
+}
 
 export function shellTitle(pathname: string): string {
   if (pathname.startsWith("/jobs/")) return messages.shellJob
@@ -35,15 +51,20 @@ export function shellTitle(pathname: string): string {
 }
 
 export function shellActive(pathname: string, href: string, search = ""): boolean {
-  const params = new URLSearchParams(search)
-  if (href.startsWith("/profile?view=settings")) {
-    return pathname === "/profile" && params.get("view") === "settings"
-  }
-  if (href === "/profile") {
-    return pathname === "/profile" && params.get("view") !== "settings"
-  }
-  const path = href.split("?")[0] ?? href
-  return pathname === path || pathname.startsWith(`${path}/`)
+  const view = new URLSearchParams(search).get("view")
+  const [path = href, query] = href.split("?")
+  const wantedView = new URLSearchParams(query ?? "").get("view")
+  if (wantedView) return pathname === path && view === wantedView
+  // /profile without a view shows the dashboard.
+  if (path === "/home") return pathname === "/home" || (pathname === "/profile" && !view)
+  if (pathname !== path && !pathname.startsWith(`${path}/`)) return false
+  // A longer destination, such as My contributions, wins over its parent.
+  return !SHELL_DESTINATIONS.some(
+    (other) =>
+      other.href.length > path.length &&
+      other.href.startsWith(`${path}/`) &&
+      (pathname === other.href || pathname.startsWith(`${other.href}/`)),
+  )
 }
 
 /** Subsequence match. Exact includes rank above a loose fuzzy hit. */

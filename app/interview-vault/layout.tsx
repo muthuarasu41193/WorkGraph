@@ -3,6 +3,8 @@ import { SkipLink } from "@/components/a11y/SkipLink";
 import VaultNav from "@/components/vault/VaultNav";
 import WorkGraphProviders from "@/components/providers/WorkGraphProviders";
 import Footer from "@/components/layout/Footer";
+import { SignedInShell } from "@/components/shell/SignedInShell";
+import { getSessionUser } from "@/lib/auth/session-server";
 import { routeShareMetadata } from "@/lib/seo";
 
 const VAULT_TITLE = "Interview Vault | WorkGraph";
@@ -26,7 +28,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function InterviewVaultLayout({ children }: { children: React.ReactNode }) {
+export default async function InterviewVaultLayout({ children }: { children: React.ReactNode }) {
+  if (await getSessionUser()) {
+    return (
+      <WorkGraphProviders>
+        <SignedInShell>
+          <main className="mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">{children}</main>
+        </SignedInShell>
+      </WorkGraphProviders>
+    );
+  }
+
   return (
     <WorkGraphProviders>
       <div className="min-h-dvh bg-background">

@@ -29,7 +29,6 @@ export function AuthSplitShell({
     <SkipLink />
     <main id="main-content" tabIndex={-1} className="flex min-h-[100dvh] flex-col bg-background antialiased outline-none lg:flex-row">
       <header className="wg-auth-panel relative shrink-0 border-b px-6 py-8 lg:hidden">
-        <div className="pointer-events-none absolute inset-0 wg-auth-grid opacity-[0.35]" aria-hidden />
         <div className="relative flex items-center gap-3">
           <Link href="/" className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             <WorkGraphLogo />
@@ -39,7 +38,6 @@ export function AuthSplitShell({
       </header>
 
       <aside className="wg-auth-panel relative hidden min-h-[100dvh] flex-[1.05] border-r lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-14 xl:px-16">
-        <div className="pointer-events-none absolute inset-0 wg-auth-grid opacity-[0.35]" aria-hidden />
         <div className="relative">
           <Link
             href="/"
@@ -49,8 +47,8 @@ export function AuthSplitShell({
           </Link>
 
           <div className="mt-14 max-w-lg space-y-5 xl:mt-20">
-            {panelEyebrow ? <p className="wg-label-mono">{panelEyebrow}</p> : null}
-            <h1 className="text-pretty text-3xl font-semibold leading-[1.15] tracking-tight text-foreground xl:text-[2.125rem]">
+            {panelEyebrow ? <p className="text-role-body text-ink-muted">{panelEyebrow}</p> : null}
+            <h1 className="text-pretty text-role-display text-ink">
               {panelHeadline}
             </h1>
             {panelDescription ? (

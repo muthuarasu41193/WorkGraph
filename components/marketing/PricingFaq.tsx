@@ -19,7 +19,7 @@ export const DEFAULT_SEEKER_PRICING_FAQ: PricingFaqItem[] = [
     id: "billing",
     question: "How does billing work?",
     answer:
-      "WorkGraph Pass is a one-time payment through Razorpay in Indian rupees. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again.",
+      "Prices are shown in US dollars. WorkGraph Pass is a one-time payment through Razorpay, charged in Indian rupees at the amount shown beside the price. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again.",
   },
   {
     id: "data",

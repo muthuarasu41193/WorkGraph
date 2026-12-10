@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsdFromRupees } from "@/lib/billing/usd";
 import Link from "next/link";
 import { Lock, Star } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
@@ -43,7 +44,7 @@ export default function VaultExperienceCard({ experience, className }: Props) {
               ) : null}
             </div>
             <div className="flex shrink-0 flex-col items-end gap-1">
-              <Badge variant="secondary">₹{experience.price_inr.toLocaleString("en-IN")}</Badge>
+              <Badge variant="secondary">{formatUsdFromRupees(experience.price_inr)}</Badge>
               <Lock className={iconClass("inline", "text-muted-foreground")} aria-hidden />
             </div>
           </div>

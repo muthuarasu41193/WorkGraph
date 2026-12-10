@@ -140,7 +140,7 @@ export default function InterviewVault({ publishedGuides }: { publishedGuides: n
                 </div>
 
                 <Button
-                  className="mt-6 w-full rounded-full bg-brand text-accent-ink hover:bg-brand-700 sm:w-auto"
+                  className="mt-6 w-full rounded-control bg-brand text-accent-ink hover:bg-brand-700 sm:w-auto"
                   asChild
                 >
                   <Link href="/signup">
@@ -187,7 +187,7 @@ export default function InterviewVault({ publishedGuides }: { publishedGuides: n
         <div className="mt-12 flex flex-col items-center gap-2 text-center">
           <Button
             size="lg"
-            className="h-12 rounded-full bg-brand px-8 text-base font-semibold text-accent-ink hover:bg-brand-700"
+            className="h-12 rounded-control bg-brand px-8 text-base font-semibold text-accent-ink hover:bg-brand-700"
             asChild
           >
             <Link href="/signup">

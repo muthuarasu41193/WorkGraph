@@ -1,3 +1,4 @@
+import { usdToRupees } from "@/lib/billing/usd";
 import { cookies } from "next/headers";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
@@ -448,7 +449,7 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
       rounds_data: input.rounds_data ?? [],
       questions_html: input.questions_html ?? "",
       tips_html: input.tips_html ?? "",
-      price_inr: input.price_inr ?? 499,
+      price_inr: input.price_inr ?? usdToRupees(6),
       status: "draft",
       draft_step: input.draft_step ?? 0,
     })

@@ -176,7 +176,7 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-full text-md">
+          <Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-control text-md">
             {isSubmitting ? "Creating account…" : "Create account"}
             {!isSubmitting ? <Sparkles className="h-4 w-4" aria-hidden /> : null}
           </Button>
@@ -189,7 +189,7 @@ export default function SignupPage() {
               <p className="text-xs leading-relaxed text-positive/90">
                 After you confirm your email, sign in with the same password to upload your resume.
               </p>
-              <Button asChild variant="outline" className="w-full rounded-full border-positive bg-surface text-positive hover:bg-positive-wash">
+              <Button asChild variant="outline" className="w-full rounded-control border-positive bg-surface text-positive hover:bg-positive-wash">
                 <Link href="/login?next=/create-profile">Go to sign in</Link>
               </Button>
             </AlertDescription>
