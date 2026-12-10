@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import HomeDashboard from "@/components/dashboard/home/HomeDashboard";
+import VaultHome from "@/components/dashboard/vault-home/VaultHome";
 import HomeDashboardSkeleton from "@/components/dashboard/home/HomeDashboardSkeleton";
 import { loadHomeDashboardPageProps } from "@/lib/home-dashboard-server";
 
@@ -12,14 +12,7 @@ export default async function DashboardHomePage() {
 
   return (
     <Suspense fallback={<HomeDashboardSkeleton />}>
-      <HomeDashboard
-        profile={props.profile}
-        recommendedJobs={props.recommendedJobs}
-        semanticJobMatches={props.semanticJobMatches}
-        jobPipeline={props.jobPipeline}
-        matchedListings={props.matchedListings}
-        feedKind={props.feedKind}
-      />
+      <VaultHome profile={props.profile} recommendedJobs={props.recommendedJobs} />
     </Suspense>
   );
 }

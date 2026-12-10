@@ -32,8 +32,8 @@ export async function handleReaction(input: {
   const body = bodyShape.safeParse(input.body);
   if (!id.success || !body.success) return reply(400, { ok: false, error: "That request is not valid." });
   try {
-    const write = input.on ? input.store.add : input.store.remove;
-    await write.call(input.store, body.data.kind, input.userId, id.data);
+    if (input.on) await input.store.add(body.data.kind, input.userId, id.data);
+    else await input.store.remove(body.data.kind, input.userId, id.data);
     return reply(200, { ok: true });
   } catch (error) {
     logRouteError("api/vault/reactions", error);
@@ -50,8 +50,8 @@ export async function loadReactionState(
   if (experienceIds.length === 0) return {};
   try {
     const [saved, helped, counts] = await Promise.all([
-      userId ? store.mine("bookmark", userId, experienceIds) : [],
-      userId ? store.mine("helpful", userId, experienceIds) : [],
+      userId ? store.mine("bookmark", userId, experienceIds) : ([] as string[]),
+      userId ? store.mine("helpful", userId, experienceIds) : ([] as string[]),
       store.helpfulCounts(experienceIds),
     ]);
     const countById = new Map(counts.map((row) => [row.experienceId, row.count]));
