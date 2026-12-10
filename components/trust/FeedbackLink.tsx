@@ -3,6 +3,7 @@ import Link from "next/link"
 export function FeedbackLink({ className }: { className?: string }) {
   return (
     <Link
+      data-feedback-link
       href="/#contact"
       className={
         className ??

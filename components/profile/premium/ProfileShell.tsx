@@ -1,10 +1,14 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
 import type { FeedDemoHint, JobPipelineCounts, RecommendedJobCard } from "../../../lib/job-dashboard";
 import DashboardHydrator from "../../dashboard/DashboardHydrator";
-import DashboardLayout from "../../dashboard/layout/DashboardLayout";
+import { LegalNav } from "@/components/legal/LegalDocument";
+import { resolveDashboardRouteFromSearchParams } from "@/lib/dashboard-routes";
+import { useProfileNavStore } from "@/stores/profile-nav-store";
+import "../../dashboard/layout/dashboard-layout.css";
 import DashboardSectionSkeleton from "../../dashboard/DashboardSectionSkeleton";
 import { DashboardProvider } from "../../dashboard/DashboardProvider";
 import DashboardViewRouter from "../../dashboard/sections/DashboardViewRouter";
@@ -248,12 +252,21 @@ function ProfileShellInner({
     ],
   );
 
+  // Sidebar links change ?view= without remounting, so follow the address.
+  const search = useSearchParams().toString();
+  useEffect(() => {
+    useProfileNavStore.getState().setActiveRoute(resolveDashboardRouteFromSearchParams(new URLSearchParams(search)));
+  }, [search]);
+
   return (
     <DashboardProvider value={dashboardValue}>
       {wgEnabled ? <DashboardHydrator /> : null}
-      <DashboardLayout>
+      <div className="wg-dash-root mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">
         <DashboardViewRouter sections={sections} />
-      </DashboardLayout>
+        <div className="mt-[var(--space-7)] border-t border-hairline pt-[var(--space-4)] md:hidden">
+          <LegalNav />
+        </div>
+      </div>
       <ProfileSaveStatus />
     </DashboardProvider>
   );

@@ -89,7 +89,7 @@ export default function LoginPage() {
       const nextPath =
         typeof params.get("next") === "string" && params.get("next")!.startsWith("/")
           ? params.get("next")!
-          : "/profile";
+          : "/home";
 
       const result = await signInWithPassword(email, password);
       if (!result.ok) {

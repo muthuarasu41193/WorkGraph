@@ -258,3 +258,8 @@
     line-height: 1.5;
   }
 }
+
+/* The signed-in shell offers feedback in the account menu, so the floating link would cover the sidebar. */
+body:has([data-app-shell]) [data-feedback-link] {
+  display: none;
+}

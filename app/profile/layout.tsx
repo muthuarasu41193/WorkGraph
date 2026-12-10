@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import HomeDashboard from "@/components/dashboard/home/HomeDashboard";
 import ProfileShell from "../../components/profile/premium/ProfileShell";
+import { SignedInShell } from "@/components/shell/SignedInShell";
 import WorkGraphProviders from "../../components/providers/WorkGraphProviders";
 import { getSessionUser } from "../../lib/auth/session-server";
 import { loadProfileJobDashboard } from "../../lib/job-dashboard";
@@ -61,6 +62,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
 
   return (
     <WorkGraphProviders>
+      <SignedInShell>
       <div className="wg-profile-root">
         <ProfileShell
           profile={profile}
@@ -80,6 +82,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
         />
         {children}
       </div>
+      </SignedInShell>
     </WorkGraphProviders>
   );
 }
