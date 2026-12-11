@@ -34,6 +34,12 @@ describe("attachGuideBodies", () => {
     assert.deepEqual(rows, [{ id: "a", company: "Acme", questions_html: "Q", tips_html: "T", rounds_data: [] }]);
   });
 
+  it("asks in batches so a long list cannot overflow the request address", async () => {
+    const { db, asked } = fakeDb([]);
+    await attachGuideBodies(db, Array.from({ length: 250 }, (_, i) => ({ id: String(i) })));
+    assert.deepEqual(asked.map((ids) => ids.length), [100, 100, 50]);
+  });
+
   it("does not query for an empty list", async () => {
     const { db, asked } = fakeDb([]);
     assert.deepEqual(await attachGuideBodies(db, []), []);
