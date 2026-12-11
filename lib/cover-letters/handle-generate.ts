@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { recordEvent } from "@/lib/metrics/record";
+import { extractResumeTextFromBuffer } from "@/lib/resume-intelligence/extract-text";
+import { extractFromResumeText } from "@/lib/resume-intelligence/heuristic";
 import { logErrorCode, logRouteError } from "@/lib/security/log";
 import { canUse, type Entitlement } from "@/lib/subscription/entitlements";
 import { recordUsage } from "@/lib/subscription/usage";
@@ -11,6 +13,7 @@ import {
   parseWithSchema,
   publicErrorResponse,
 } from "@/lib/validation";
+import { parseResumeUploadFile } from "@/lib/validation/resume";
 
 import { requireCoverLetterSession, type CoverLetterSession } from "./session";
 import { generateCoverLetter, type GenerateCoverLetterParams, type GeneratedCoverLetter } from "./service";
@@ -25,11 +28,49 @@ export type CoverLetterGenerateDependencies = {
   generate: (params: GenerateCoverLetterParams) => Promise<GeneratedCoverLetter>;
   canUseFeature?: (userId: string, feature: "cover_letter") => Promise<Entitlement>;
   record?: (userId: string, feature: "cover_letter") => Promise<void>;
+  extractResume?: (file: File) => Promise<string>;
 };
 
 /**
- * Resume text is read from the session user's profile row.
- * A user id or resume in the request body is never used.
+ * Text of a resume uploaded for one letter. The file is read and thrown away:
+ * nothing is stored and the profile is not touched.
+ */
+async function extractUploadedResume(file: File): Promise<string> {
+  const buffer = Buffer.from(await file.arrayBuffer());
+  return (await extractResumeTextFromBuffer(buffer, file.name, file.type)).text;
+}
+
+function senderFrom(resumeText: string) {
+  const found = extractFromResumeText(resumeText);
+  return {
+    name: found.full_name,
+    email: found.email ?? "",
+    phone: found.phone ?? "",
+    location: found.location ?? "",
+    link: found.linkedin_url ?? "",
+  };
+}
+
+/** A multipart request carries an optional resume file beside the job fields. */
+async function readRequest(request: Request): Promise<{ fields: unknown; upload: unknown }> {
+  if (!request.headers.get("content-type")?.startsWith("multipart/form-data")) {
+    return { fields: await request.json().catch(() => ({})), upload: undefined };
+  }
+  const form = await request.formData().catch(() => null);
+  if (!form) return { fields: {}, upload: null };
+  return {
+    fields: {
+      jobTitle: form.get("jobTitle") ?? "",
+      company: form.get("company") ?? "",
+      jobDescription: form.get("jobDescription") ?? "",
+    },
+    upload: form.get("resume"),
+  };
+}
+
+/**
+ * The resume is the session user's saved one, or a file sent with this request.
+ * A user id in the request body is never used, nor resume text in a JSON body.
  */
 export async function loadCoverLetterResumeText(session: {
   supabase: SupabaseClient;
@@ -86,28 +127,41 @@ export async function handleCoverLetterGenerate(
   const generate = deps.generate ?? generateCoverLetter;
   const canUseFeature = deps.canUseFeature ?? ((userId: string) => canUse(userId, "cover_letter"));
   const record = deps.record ?? ((userId: string) => recordUsage(userId, "cover_letter"));
+  const extractResume = deps.extractResume ?? extractUploadedResume;
 
   try {
-    const rawBody = await request.json().catch(() => ({}));
-    const body = parseWithSchema(coverLetterGenerateSchema, rawBody);
+    const { fields, upload } = await readRequest(request);
+    const body = parseWithSchema(coverLetterGenerateSchema, fields);
 
     const auth = await requireSession(request);
     if (!auth.ok) return auth.response;
 
-    const resume = await loadResumeText(auth);
-    if (!resume.ok) {
-      return NextResponse.json({ error: resume.error }, { status: resume.status });
-    }
+    let resumeText: string;
+    let contact: ReturnType<typeof senderFrom> | undefined;
 
-    const decision = await canUseFeature(auth.userId, "cover_letter");
-    if (!decision.allowed) return limitResponse(decision);
+    if (upload === undefined) {
+      const resume = await loadResumeText(auth);
+      if (!resume.ok) {
+        return NextResponse.json({ error: resume.error }, { status: resume.status });
+      }
+      const decision = await canUseFeature(auth.userId, "cover_letter");
+      if (!decision.allowed) return limitResponse(decision);
+      resumeText = resume.resumeText;
+    } else {
+      const file = parseResumeUploadFile(upload);
+      // Reading a file costs work, so the monthly limit is checked first.
+      const decision = await canUseFeature(auth.userId, "cover_letter");
+      if (!decision.allowed) return limitResponse(decision);
+      resumeText = await extractResume(file);
+      contact = senderFrom(resumeText);
+    }
 
     try {
       const generated = await generate({
         jobTitle: body.jobTitle,
         company: body.company,
         jobDescription: body.jobDescription,
-        resumeText: resume.resumeText,
+        resumeText,
       });
       if (typeof generated.letter !== "string" || !generated.letter.trim()) {
         return NextResponse.json(
@@ -127,7 +181,7 @@ export async function handleCoverLetterGenerate(
       await recordEvent("cover_letter", auth.userId, {
         warning_count: warnings.length,
       });
-      return NextResponse.json({ letter: generated.letter, warnings });
+      return NextResponse.json({ letter: generated.letter, warnings, ...(contact ? { contact } : {}) });
     } catch (err) {
       logRouteError("cover-letters/generate", err);
       return NextResponse.json(
