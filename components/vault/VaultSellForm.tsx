@@ -5,6 +5,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
+import { ResourceLinksEditor } from "@/components/vault/ResourceLinksEditor";
+import type { ResourceLink } from "@/lib/vault/resources";
 import VaultRichEditor from "@/components/vault/VaultRichEditor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,11 +38,13 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   initialDraft: VaultExperience | null;
+  initialResources?: ResourceLink[];
 };
 
 const AUTOSAVE_MS = 2000;
 
-export default function VaultSellForm({ initialDraft }: Props) {
+export default function VaultSellForm({ initialDraft, initialResources = [] }: Props) {
+  const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
   const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
   const [step, setStep] = useState(initialDraft?.draft_step ?? 0);
@@ -392,12 +396,15 @@ export default function VaultSellForm({ initialDraft }: Props) {
           ) : null}
 
           {step === 4 ? (
-            <VaultRichEditor
-              value={tipsHtml}
-              onChange={setTipsHtml}
-              placeholder="What would you do differently? Resources that helped? Insider tips?"
-              minHeight="240px"
-            />
+            <>
+              <VaultRichEditor
+                value={tipsHtml}
+                onChange={setTipsHtml}
+                placeholder="What would you do differently? Resources that helped? Insider tips?"
+                minHeight="240px"
+              />
+              <ResourceLinksEditor links={resources} onChange={setResources} ensureDraft={ensureDraft} />
+            </>
           ) : null}
 
           {step === 5 ? (

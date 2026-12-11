@@ -3,6 +3,7 @@ import VaultSellForm from "@/components/vault/VaultSellForm";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { getSellerDraft } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { loadResourceLinks } from "@/lib/vault/resources-store";
 
 export const dynamic = "force-dynamic";
 
@@ -21,5 +22,7 @@ export default async function VaultSellPage() {
     }
   }
 
-  return <VaultSellForm initialDraft={draft} />;
+  const resources = draft ? await loadResourceLinks(draft.id) : [];
+
+  return <VaultSellForm initialDraft={draft} initialResources={resources} />;
 }

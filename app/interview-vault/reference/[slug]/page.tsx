@@ -57,6 +57,14 @@ export default async function ReferenceGuidePage({ params }: PageProps) {
         </p>
       </section>
 
+      <p className="mt-8 rounded-card border border-hairline bg-surface-raised p-4 text-role-body text-ink">
+        For detailed interview guides from real candidates, including any videos and files they add,{" "}
+        <Link href="/interview-vault" className="text-accent underline">
+          browse the Interview Vault
+        </Link>{" "}
+        and purchase a guide.
+      </p>
+
       <p className="mt-8 border-t border-hairline pt-4 text-role-body text-ink-muted">
         Had a real interview like this?{" "}
         <Link href="/interview-vault/sell" className="text-accent underline">
