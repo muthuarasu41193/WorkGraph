@@ -10,8 +10,15 @@ import { resolveAuthenticatedUserId } from "@/lib/security/session-identity"
 
 export const dynamic = "force-dynamic"
 
-export default async function ResumeEditorPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ResumeEditorPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string }>
+}) {
   const { id } = await params
+  const { tab } = await searchParams
   const user = await getSessionUser()
   if (!user) redirect(`/login?next=/documents/resume/${encodeURIComponent(id)}`)
 
@@ -25,5 +32,5 @@ export default async function ResumeEditorPage({ params }: { params: Promise<{ i
       </p>
     )
   }
-  return <ResumeEditor initial={result.body.document as StoredResumeDocument} />
+  return <ResumeEditor initial={result.body.document as StoredResumeDocument} initialTab={tab === "job" ? "job" : undefined} />
 }

@@ -3,7 +3,8 @@
  * Fee rate is a planning assumption, not final policy — label it in UI.
  */
 
-import { convertInrToCurrency, formatCurrencyAmount } from "@/lib/currency";
+import { formatUsdCents } from "@/lib/billing/usd";
+import { convertInrToCurrency } from "@/lib/currency";
 
 /** Planning assumption only. Not final fee policy. Override via VAULT_PLATFORM_FEE_RATE (0–1). */
 export const VAULT_PLATFORM_FEE_RATE_DEFAULT = 0.25;
@@ -68,7 +69,7 @@ export function computeContributorEarnings(
 }
 
 export function formatUsdEarnings(amountUsd: number): string {
-  return formatCurrencyAmount(amountUsd, "USD", "en-US");
+  return formatUsdCents(Math.round(Math.max(0, amountUsd) * 100));
 }
 
 /** Empty seller dashboard payload (verified purchases only; zero earnings). */

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsdCents, paiseToUsdCents } from "@/lib/billing/usd";
 import {
   CartesianGrid,
   Line,
@@ -10,15 +11,13 @@ import {
   YAxis,
 } from "recharts";
 import { WG_COLORS } from "@/lib/design-tokens";
-import { convertInrToCurrency, formatCurrencyAmount, type SupportedCurrency } from "@/lib/currency";
 import type { VaultDashboardStats } from "@/lib/vault";
 
 type Props = {
   salesByDay: VaultDashboardStats["sales_by_day"];
-  currency: SupportedCurrency;
 };
 
-export default function VaultEarningsChart({ salesByDay, currency }: Props) {
+export default function VaultEarningsChart({ salesByDay }: Props) {
   if (salesByDay.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center rounded-lg border border-dashed text-sm text-muted-foreground">
@@ -29,7 +28,7 @@ export default function VaultEarningsChart({ salesByDay, currency }: Props) {
 
   const data = salesByDay.map((d) => ({
     ...d,
-    earnings_display: convertInrToCurrency(d.earnings_inr, currency),
+    earnings_display: paiseToUsdCents(d.earnings_inr * 100) / 100,
     label: new Date(d.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
   }));
 
@@ -44,7 +43,7 @@ export default function VaultEarningsChart({ salesByDay, currency }: Props) {
           <Tooltip
             formatter={(value, name) => [
               name === "earnings_display"
-                ? formatCurrencyAmount(Number(value), currency)
+                ? formatUsdCents(Math.round(Number(value) * 100))
                 : value,
               name === "earnings_display" ? "Earnings" : "Sales",
             ]}

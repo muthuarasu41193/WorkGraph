@@ -109,7 +109,8 @@ export function followUpState(app: FollowUpAppInput, today: string = todayDateOn
     return "none";
   }
 
-  if (app.status === "rejected" || app.status === "offer") {
+  // A saved job has not been applied for yet, so there is nothing to follow up on.
+  if (app.status === "saved" || app.status === "rejected" || app.status === "offer") {
     return "none";
   }
 

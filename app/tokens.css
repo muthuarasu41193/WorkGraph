@@ -6,32 +6,35 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --surface: #f5f6f8;
-  --surface-raised: #ffffff;
-  --surface-sunken: #e8ebf0;
+  --surface: #fbf8f7;
+  --surface-raised: #fffdfc;
+  --surface-sunken: #f4efed;
   /* Typography ink: primary / secondary / tertiary (min 4.5:1 on white) */
-  --ink: #111827;
-  --ink-muted: #4b5563;
-  /* Tertiary: Tailwind gray-500 is #6b7280 on pure white; darken slightly so
-     caption text still clears 4.5:1 on --surface (#f5f6f8). */
-  --ink-subtle: #606978;
+  --ink: #0d1020;
+  --ink-muted: #3d4152;
+  /* Warm paper with navy-black ink. Tertiary still clears 4.5:1 on --surface. */
+  --ink-subtle: #5c5f6e;
   /* Soft hairline — 1px borders on white / raised surfaces */
-  --hairline: #e5e7eb;
+  --hairline: #e8e1df;
   --accent: #a11f2b;
   --accent-ink: #ffffff;
   --positive: #1b6b43;
   --caution: #8a5a10;
   --danger: #9b2c2c;
-  --accent-wash: #f8e8ea;
+  --accent-wash: #f7dfdf;
   --positive-wash: #e4f2ea;
   --caution-wash: #f8eed9;
   --danger-wash: #f8e6e3;
-  --ink-wash: #e8ebf0;
+  --ink-wash: #f4efed;
   --highlight: #c48a00;
   --highlight-ink: #14181f;
   --highlight-wash: #fff6dc;
   /* Modal scrim stays dark in both themes. Opacity is applied by the utility. */
   --scrim: #14181f;
+  /* Interview Vault band on the home page. Same deep red in both themes. */
+  --vault-surface: #7c1721;
+  --vault-ink: #ffffff;
+  --vault-ink-muted: #f3dadd;
 
   --shadow-flat: 0 0 #0000;
   --shadow-raised: 0 1px 2px rgb(20 24 31 / 0.08);
@@ -40,6 +43,15 @@
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
+  /* Component timings used by the --wg-* styles */
+  --wg-time-100: 100ms;
+  --wg-time-160: 160ms;
+  --wg-time-200: 200ms;
+  --wg-time-300: 300ms;
+  --wg-time-600: 0.6s;
+  --wg-time-1400: 1.4s;
+  --wg-time-1500: 1.5s;
+  --wg-time-2200: 2.2s;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
@@ -124,13 +136,13 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --surface: #101418;
-    --surface-raised: #1a2028;
-    --surface-sunken: #0b0e12;
-    --ink: #eef2f6;
-    --ink-muted: #c5cdd6;
-    --ink-subtle: #9aa5b2;
-    --hairline: #6b7a8a;
+    --surface: #141111;
+    --surface-raised: #1d1919;
+    --surface-sunken: #0d0b0b;
+    --ink: #f4efee;
+    --ink-muted: #d4caca;
+    --ink-subtle: #aa9f9f;
+    --hairline: #6f6363;
     --accent: #f0a8ae;
     --accent-ink: #1a1214;
     --positive: #8fcbb0;
@@ -140,7 +152,7 @@
     --positive-wash: #1a2e24;
     --caution-wash: #332815;
     --danger-wash: #3a2220;
-    --ink-wash: #24303a;
+    --ink-wash: #2c2626;
     --highlight: #e8c45a;
     --highlight-ink: #14181f;
     --highlight-wash: #2e2810;
@@ -155,13 +167,13 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --surface: #101418;
-  --surface-raised: #1a2028;
-  --surface-sunken: #0b0e12;
-  --ink: #eef2f6;
-  --ink-muted: #c5cdd6;
-  --ink-subtle: #9aa5b2;
-  --hairline: #6b7a8a;
+  --surface: #141111;
+  --surface-raised: #1d1919;
+  --surface-sunken: #0d0b0b;
+  --ink: #f4efee;
+  --ink-muted: #d4caca;
+  --ink-subtle: #aa9f9f;
+  --hairline: #6f6363;
   --accent: #f0a8ae;
   --accent-ink: #1a1214;
   --positive: #8fcbb0;
@@ -171,7 +183,7 @@
   --positive-wash: #1a2e24;
   --caution-wash: #332815;
   --danger-wash: #3a2220;
-  --ink-wash: #24303a;
+  --ink-wash: #2c2626;
   --highlight: #e8c45a;
   --highlight-ink: #14181f;
   --highlight-wash: #2e2810;

@@ -6,6 +6,8 @@ import { WorkGraphLogo } from "@/components/brand/WorkGraphLogo";
 import Footer from "@/components/layout/Footer";
 import WorkGraphProviders from "@/components/providers/WorkGraphProviders";
 import { Button } from "@/components/ui/button";
+import { SignedInShell } from "@/components/shell/SignedInShell";
+import { getSessionUser } from "@/lib/auth/session-server";
 import { routeShareMetadata } from "@/lib/seo";
 
 const TITLE = "Interview prep pack | WorkGraph";
@@ -29,7 +31,17 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PrepPackLayout({ children }: { children: React.ReactNode }) {
+export default async function PrepPackLayout({ children }: { children: React.ReactNode }) {
+  if (await getSessionUser()) {
+    return (
+      <WorkGraphProviders>
+        <SignedInShell>
+          <main className="w-full">{children}</main>
+        </SignedInShell>
+      </WorkGraphProviders>
+    );
+  }
+
   return (
     <WorkGraphProviders>
       <div className="min-h-dvh bg-background">

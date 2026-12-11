@@ -1,3 +1,4 @@
+import { formatUsdFromRupees } from "@/lib/billing/usd";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -22,14 +23,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-function formatInr(amount: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(amount);
-}
-
 export default async function AdminMetricsPage() {
   const user = await getSessionUser();
   if (resolveAdminMetricsAccess(user?.email) !== "ok") {
@@ -50,9 +43,9 @@ export default async function AdminMetricsPage() {
       </header>
 
       <section className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Revenue and passes">
-        <MetricTile label="Revenue · 7 days" value={formatInr(snapshot.revenueInr7)} />
-        <MetricTile label="Revenue · 30 days" value={formatInr(snapshot.revenueInr30)} />
-        <MetricTile label="Revenue · all paid" value={formatInr(snapshot.revenueInrAll)} />
+        <MetricTile label="Revenue · 7 days" value={formatUsdFromRupees(snapshot.revenueInr7)} />
+        <MetricTile label="Revenue · 30 days" value={formatUsdFromRupees(snapshot.revenueInr30)} />
+        <MetricTile label="Revenue · all paid" value={formatUsdFromRupees(snapshot.revenueInrAll)} />
         <MetricTile label="Active passes" value={String(snapshot.activePasses)} />
       </section>
 

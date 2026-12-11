@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { companyKey } from "@/lib/jobs-search/filters"
-import { readSavedSearches, savedSearchesSnapshot, subscribeSavedSearches } from "@/lib/saved-searches"
+import { readSavedSearches, subscribeSavedSearches } from "@/lib/saved-searches"
 import { fuzzyScore, SHELL_DESTINATIONS } from "@/lib/shell-nav"
 
 type Item = { id: string; label: string; hint?: string; href?: string; action?: "help" }
 
 const RECENT_KEY = "wg-shell-recent"
+const NO_SAVED: ReturnType<typeof readSavedSearches> = []
+const serverSaved = () => NO_SAVED
 
 function readRecent(): Item[] {
   if (typeof window === "undefined") return []
@@ -47,8 +49,7 @@ export function ShellCommandPalette({
   const [jobs, setJobs] = useState<Item[]>([])
   const [tracker, setTracker] = useState<Item[]>([])
   const [active, setActive] = useState(0)
-  const savedRaw = useSyncExternalStore(subscribeSavedSearches, savedSearchesSnapshot, () => "")
-  const saved = useMemo(() => (savedRaw ? readSavedSearches() : []), [savedRaw])
+  const saved = useSyncExternalStore(subscribeSavedSearches, readSavedSearches, serverSaved)
   const recent = useMemo(() => (open ? readRecent() : []), [open])
 
   const nav: Item[] = SHELL_DESTINATIONS.map((dest) => ({

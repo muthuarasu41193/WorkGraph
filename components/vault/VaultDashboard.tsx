@@ -1,5 +1,6 @@
 "use client";
 
+import { formatUsdFromRupees } from "@/lib/billing/usd";
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, ShoppingBag, Wallet } from "lucide-react";
@@ -10,17 +11,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
-import { convertInrToCurrency, formatCurrencyAmount, type SupportedCurrency } from "@/lib/currency";
 import VaultFreshness from "@/components/vault/VaultFreshness";
 import { formatUsdEarnings } from "@/lib/vault/earnings";
 import { VAULT_RESULT_LABELS, type VaultDashboardStats } from "@/lib/vault";
 
 type Props = {
   dashboard: VaultDashboardStats;
-  currency: SupportedCurrency;
 };
 
-export default function VaultDashboard({ dashboard, currency }: Props) {
+export default function VaultDashboard({ dashboard }: Props) {
   const [withdrawing, setWithdrawing] = useState(false);
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [experiences, setExperiences] = useState(dashboard.experiences);
@@ -145,12 +144,7 @@ export default function VaultDashboard({ dashboard, currency }: Props) {
             Estimated net: <strong>{formatUsdEarnings(dashboard.net_earnings_usd)}</strong>
           </p>
           <p className="text-xs text-muted-foreground" role="note">
-            {dashboard.fee_policy_note} Recorded purchase amounts are stored in INR (
-            {formatCurrencyAmount(
-              convertInrToCurrency(dashboard.total_earnings_inr, currency),
-              currency,
-            )}{" "}
-            in your display currency). No income projections or payout guarantees.
+            {dashboard.fee_policy_note} Payments are collected in rupees and shown here in dollars. No income projections or payout guarantees.
           </p>
         </CardContent>
       </Card>
@@ -160,7 +154,7 @@ export default function VaultDashboard({ dashboard, currency }: Props) {
           <CardTitle className="text-lg">Sales over time</CardTitle>
         </CardHeader>
         <CardContent>
-          <VaultEarningsChart salesByDay={dashboard.sales_by_day} currency={currency} />
+          <VaultEarningsChart salesByDay={dashboard.sales_by_day} />
         </CardContent>
       </Card>
 
@@ -194,8 +188,7 @@ export default function VaultDashboard({ dashboard, currency }: Props) {
                       <span>{exp.view_count} views</span>
                       <span>{exp.sales_count} sales</span>
                       <span>
-                        {formatUsdEarnings(convertInrToCurrency(exp.earnings_inr, "USD"))} verified
-                        (USD)
+                        {formatUsdFromRupees(exp.earnings_inr)} verified
                       </span>
                       {exp.result ? <Badge variant="outline">{VAULT_RESULT_LABELS[exp.result]}</Badge> : null}
                     </div>

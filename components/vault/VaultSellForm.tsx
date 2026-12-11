@@ -1,9 +1,12 @@
 "use client";
 
+import { formatRupeeCharge, sellerPriceField, sellerPriceRupees } from "@/lib/billing/usd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
+import { ResourceLinksEditor } from "@/components/vault/ResourceLinksEditor";
+import type { ResourceLink } from "@/lib/vault/resources";
 import VaultRichEditor from "@/components/vault/VaultRichEditor";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -35,11 +38,13 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   initialDraft: VaultExperience | null;
+  initialResources?: ResourceLink[];
 };
 
 const AUTOSAVE_MS = 2000;
 
-export default function VaultSellForm({ initialDraft }: Props) {
+export default function VaultSellForm({ initialDraft, initialResources = [] }: Props) {
+  const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
   const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
   const [step, setStep] = useState(initialDraft?.draft_step ?? 0);
@@ -63,7 +68,8 @@ export default function VaultSellForm({ initialDraft }: Props) {
   );
   const [questionsHtml, setQuestionsHtml] = useState(initialDraft?.questions_html ?? "");
   const [tipsHtml, setTipsHtml] = useState(initialDraft?.tips_html ?? "");
-  const [priceInr, setPriceInr] = useState(String(initialDraft?.price_inr ?? 499));
+  const savedPriceRupees = initialDraft?.price_inr;
+  const [priceUsd, setPriceUsd] = useState(() => sellerPriceField(initialDraft?.price_inr));
   const [attestationAccepted, setAttestationAccepted] = useState(false);
 
   const parseSkills = useCallback((): string[] => {
@@ -103,7 +109,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
           rounds_data: roundsData,
           questions_html: questionsHtml,
           tips_html: tipsHtml,
-          price_inr: Number(priceInr) || 499,
+          price_inr: sellerPriceRupees(priceUsd, savedPriceRupees),
           draft_step: step,
         }),
       });
@@ -133,7 +139,8 @@ export default function VaultSellForm({ initialDraft }: Props) {
     roundsData,
     questionsHtml,
     tipsHtml,
-    priceInr,
+    priceUsd,
+    savedPriceRupees,
     step,
   ]);
 
@@ -259,7 +266,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
             {step === 2 && "Describe each round of the process."}
             {step === 3 && "List the questions you were asked."}
             {step === 4 && "Share preparation tips and advice."}
-            {step === 5 && "Set your price in INR."}
+            {step === 5 && "Set your price in US dollars."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -267,7 +274,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="company">Company</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Google" />
+                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Northwind Fabrication, St Mary's Hospital" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
@@ -297,12 +304,12 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <>
               <div className="space-y-1.5">
                 <Label htmlFor="role">Role</Label>
-                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Software Engineer" />
+                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Electrician, Staff nurse, Software engineer" />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <Label htmlFor="level">Level</Label>
-                  <Input id="level" value={level} onChange={(e) => setLevel(e.target.value)} placeholder="e.g. L4, SDE-2" />
+                  <Input id="level" value={level} onChange={(e) => setLevel(e.target.value)} placeholder="e.g. Apprentice, Senior, L4" />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="result">Interview outcome (self-reported)</Label>
@@ -330,7 +337,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
                   id="skills"
                   value={skillsText}
                   onChange={(e) => setSkillsText(e.target.value)}
-                  placeholder="e.g. React, System design, SQL"
+                  placeholder="e.g. Welding, Patient care, SQL"
                 />
               </div>
             </>
@@ -349,7 +356,7 @@ export default function VaultSellForm({ initialDraft }: Props) {
                     id="interview-round"
                     value={interviewRound}
                     onChange={(e) => setInterviewRound(e.target.value)}
-                    placeholder="e.g. System design"
+                    placeholder="e.g. Practical test, Panel, System design"
                   />
                 </div>
               </div>
@@ -383,33 +390,37 @@ export default function VaultSellForm({ initialDraft }: Props) {
             <VaultRichEditor
               value={questionsHtml}
               onChange={setQuestionsHtml}
-              placeholder="List coding questions, system design prompts, behavioral questions…"
+              placeholder="List the questions, tasks or practical tests you were given…"
               minHeight="240px"
             />
           ) : null}
 
           {step === 4 ? (
-            <VaultRichEditor
-              value={tipsHtml}
-              onChange={setTipsHtml}
-              placeholder="What would you do differently? Resources that helped? Insider tips?"
-              minHeight="240px"
-            />
+            <>
+              <VaultRichEditor
+                value={tipsHtml}
+                onChange={setTipsHtml}
+                placeholder="What would you do differently? Resources that helped? Insider tips?"
+                minHeight="240px"
+              />
+              <ResourceLinksEditor links={resources} onChange={setResources} ensureDraft={ensureDraft} />
+            </>
           ) : null}
 
           {step === 5 ? (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="price">Price (INR)</Label>
+                <Label htmlFor="price">Price (USD)</Label>
                 <Input
                   id="price"
                   type="number"
-                  min={99}
-                  max={9999}
-                  value={priceInr}
-                  onChange={(e) => setPriceInr(e.target.value)}
+                  min={1}
+                  max={100}
+                  step={1}
+                  value={priceUsd}
+                  onChange={(e) => setPriceUsd(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">You keep 70% of each sale. Recommended: ₹299–₹999.</p>
+                <p className="text-xs text-muted-foreground">Whole dollars, $3 to $12 recommended. Buyers pay {formatRupeeCharge(sellerPriceRupees(priceUsd, savedPriceRupees) * 100)}. The platform fee is not final.</p>
               </div>
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">Contributor attestation</legend>

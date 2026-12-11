@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { handleCoverLetterUpdate } from "@/lib/cover-letters/handle-update";
 import { requireCoverLetterSession } from "@/lib/cover-letters/session";
 import { logRouteError } from "@/lib/security/log";
 import {
@@ -26,7 +27,7 @@ export async function GET(request: Request, context: RouteContext) {
 
     const { data, error } = await auth.supabase
       .from("cover_letters")
-      .select("id, job_title, company, job_description, generated_letter, created_at")
+      .select("*")
       .eq("id", id)
       .eq("user_id", auth.userId)
       .maybeSingle();
@@ -49,6 +50,8 @@ export async function GET(request: Request, context: RouteContext) {
       company: data.company,
       job_description: data.job_description,
       letter: data.generated_letter,
+      template_id: data.template_id ?? null,
+      header: data.header ?? null,
       created_at: data.created_at,
     });
   } catch (error) {
@@ -60,6 +63,11 @@ export async function GET(request: Request, context: RouteContext) {
       fallback: "Could not load this cover letter. Please try again.",
     });
   }
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  return handleCoverLetterUpdate(request, id);
 }
 
 export async function DELETE(request: Request, context: RouteContext) {

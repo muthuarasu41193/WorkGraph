@@ -3,7 +3,7 @@ import type { OnboardingDraft } from "../onboarding-draft";
 import { experienceLevelSchema, jobTypeSchema } from "../validation/career-preferences";
 import { toStoredPreferences, type StoredPreferences } from "./normalize";
 
-export const PREFERENCE_CURRENCIES = ["INR", "USD", "EUR", "GBP"] as const;
+export const PREFERENCE_CURRENCIES = ["USD", "EUR", "GBP", "INR"] as const;
 export type PreferenceCurrency = (typeof PREFERENCE_CURRENCIES)[number];
 
 export type PreferenceForm = {
@@ -21,7 +21,7 @@ function list(value: string): string[] {
 }
 
 function currencyOf(value: string | undefined): PreferenceCurrency {
-  return PREFERENCE_CURRENCIES.find((code) => code === value) ?? "INR";
+  return PREFERENCE_CURRENCIES.find((code) => code === value) ?? "USD";
 }
 
 /** Whole thousands. Null for anything that is not a positive number. */

@@ -1,7 +1,7 @@
 /**
  * One Groq call (plus one retry on invalid JSON), then verify. Injectable for tests.
  */
-import { getGroqClient, GROQ_MODEL } from "@/lib/groq";
+import { getGroqClient, groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 import { extractJobRequirements, jobRequirementTexts } from "@/lib/job-requirements";
 
@@ -25,7 +25,10 @@ export type TailoringCompletion = (args: {
 }) => Promise<string>;
 
 export type RunTailoringParams = {
-  resumeText: string;
+  /** Profile resume text. Not needed when `source` is given. */
+  resumeText?: string;
+  /** Ready-made numbered lines, for example from a resume document's bullets. */
+  source?: SourceDocument;
   jobTitle: string;
   company: string;
   jobDescription: string;
@@ -42,7 +45,7 @@ export type TailoringRunResult = VerifiedTailoringResult & {
 async function defaultComplete(args: { system: string; user: string }): Promise<string> {
   const groq = getGroqClient();
   const response = await groq.chat.completions.create({
-    model: GROQ_MODEL,
+    ...groqCompletionSettings(3000),
     temperature: 0.2,
     response_format: { type: "json_object" },
     messages: [
@@ -74,7 +77,7 @@ function parseAndVerify(
  */
 export async function runEvidenceTailoring(params: RunTailoringParams): Promise<TailoringRunResult> {
   const complete = params.complete ?? defaultComplete;
-  const source = buildSourceLines(params.resumeText);
+  const source = params.source ?? buildSourceLines(params.resumeText ?? "");
   const jobDescription = truncateJobText(params.jobDescription);
   const requirements = jobRequirementTexts(
     extractJobRequirements(jobDescription, {

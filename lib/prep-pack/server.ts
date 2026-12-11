@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { logRouteError } from "@/lib/security/log";
 import { createServerSupabaseClient } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { attachGuideBodies } from "@/lib/vault/guide-body";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import type { PrepPackSaveInput } from "@/lib/validation/prep-pack";
 
@@ -25,9 +27,9 @@ export class PrepPackApiError extends Error {
   }
 }
 
-/** Metadata only — never select paid body fields for prep-pack matching. */
+/** Metadata only. Round names are added server-side; nothing else paid is read. */
 const GUIDE_SELECT =
-  "id,company,role,level,interview_round,skills,difficulty,rounds,rounds_data,avg_rating,price_inr,status,published_at,updated_at,content_confirmed_at,removed_at";
+  "id,company,role,level,interview_round,skills,difficulty,rounds,avg_rating,price_inr,status,published_at,updated_at,content_confirmed_at,removed_at";
 
 const SAVED_SELECT =
   "id,user_id,role_id,role_label,skills,guides,checklist,estimate_notice,created_at,updated_at";
@@ -109,8 +111,13 @@ export async function listPublishedGuidesForPrep(): Promise<PrepPackGuideCandida
     throw new PrepPackApiError("Could not load interview guides.", 500);
   }
 
-  return (data ?? [])
-    .map((row) => mapGuideCandidate(row as Record<string, unknown>))
+  const rows = await attachGuideBodies(
+    createSupabaseAdminClient() ?? supabase,
+    (data ?? []) as Record<string, unknown>[],
+    ["rounds_data"],
+  );
+  return rows
+    .map((row) => mapGuideCandidate(row))
     .filter((row): row is PrepPackGuideCandidate => row != null);
 }
 

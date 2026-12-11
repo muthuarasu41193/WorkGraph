@@ -40,7 +40,7 @@ describe("preference form", () => {
 
   it("starts blank in rupees and saves nothing from a blank form", () => {
     const blank = preferencesToForm(null);
-    assert.equal(blank.currency, "INR");
+    assert.equal(blank.currency, "USD");
     assert.deepEqual(formToPreferences(blank), {});
   });
 
@@ -66,7 +66,7 @@ describe("onboarding draft", () => {
     const draft = parseOnboardingDraft(OLD_DRAFT);
     assert.deepEqual(draft.jobTypes, []);
     assert.equal(draft.experienceLevel, "any");
-    assert.equal(draft.salaryCurrency, "INR");
+    assert.equal(draft.salaryCurrency, "USD");
   });
 
   it("never sends work authorization or deal-breakers, and keeps only the city", () => {

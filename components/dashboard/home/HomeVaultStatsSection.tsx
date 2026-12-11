@@ -1,28 +1,18 @@
+import { formatUsdFromRupees } from "@/lib/billing/usd";
 import { Eye, Star, Wallet } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCurrencyAmount, resolvePreferredCurrency } from "@/lib/currency";
 import { getSessionUser } from "@/lib/auth/session-server";
-import { loadWalletSnapshot } from "@/lib/home-dashboard";
-import { loadUserProfile } from "@/lib/load-profile";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { getVaultHomeStats } from "@/lib/vault-server";
 
 export default async function HomeVaultStatsSection() {
   const user = await getSessionUser();
-  const [wallet, profile, vault] = await Promise.all([
-    loadWalletSnapshot(),
-    user ? loadUserProfile(user.id) : Promise.resolve(null),
-    user && supabaseConfigured()
+  const vault = await (user && supabaseConfigured()
       ? getVaultHomeStats(user.id)
-      : Promise.resolve({ views: 0, earningsInr: 0, rating: 0, ratingCount: 0 }),
-  ]);
-  const displayCurrency = resolvePreferredCurrency({
-    walletCurrency: wallet?.currency,
-    location: profile?.location,
-  });
+      : Promise.resolve({ views: 0, earningsInr: 0, rating: 0, ratingCount: 0 }));
 
   return (
     <section className="space-y-4" aria-labelledby="home-vault-heading">
@@ -58,7 +48,7 @@ export default async function HomeVaultStatsSection() {
                 Earnings
               </dt>
               <dd className="mt-2 font-sans text-role-subheading tabular-nums text-[var(--dash-accent)]">
-                {formatCurrencyAmount(vault.earningsInr, displayCurrency)}
+                {formatUsdFromRupees(vault.earningsInr)}
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-muted/30 p-4">

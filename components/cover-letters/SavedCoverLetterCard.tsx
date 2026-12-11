@@ -16,12 +16,23 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
+export type OpenedLetter = {
+  id: string;
+  jobTitle: string;
+  company: string;
+  createdAt: string;
+  letter: string;
+  templateId: unknown;
+  header: unknown;
+};
+
 export type SavedCoverLetterCardProps = {
   id: string;
   jobTitle: string;
   company: string;
   createdAt: string;
   onDelete: (id: string) => void;
+  onOpen: (letter: OpenedLetter) => void;
 };
 
 export default function SavedCoverLetterCard({
@@ -30,9 +41,8 @@ export default function SavedCoverLetterCard({
   company,
   createdAt,
   onDelete,
+  onOpen,
 }: SavedCoverLetterCardProps) {
-  const [letter, setLetter] = useState<string | null>(null);
-  const [viewOpen, setViewOpen] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [loadingLetter, setLoadingLetter] = useState(false);
   const [copying, setCopying] = useState(false);
@@ -44,20 +54,26 @@ export default function SavedCoverLetterCard({
     return Number.isNaN(parsed.getTime()) ? createdAt : parsed.toLocaleDateString();
   })();
 
-  async function loadLetter(): Promise<string | null> {
-    if (letter) return letter;
+  async function loadLetter(): Promise<OpenedLetter | null> {
     setLoadingLetter(true);
     setError(null);
     try {
       const headers = await withSupabaseAuthHeaders();
       const res = await fetch(`/api/cover-letters/${id}`, { headers });
-      const data = (await readApiJson(res)) as { letter?: string };
+      const data = (await readApiJson(res)) as { letter?: string; template_id?: unknown; header?: unknown };
       if (!res.ok || typeof data.letter !== "string" || !data.letter.trim()) {
         setError(apiErrorMessage(data) ?? "Could not load this cover letter.");
         return null;
       }
-      setLetter(data.letter);
-      return data.letter;
+      return {
+        id,
+        jobTitle,
+        company,
+        createdAt,
+        letter: data.letter,
+        templateId: data.template_id,
+        header: data.header,
+      };
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load this cover letter.");
       return null;
@@ -66,23 +82,23 @@ export default function SavedCoverLetterCard({
     }
   }
 
-  async function handleView() {
-    setViewOpen(true);
-    await loadLetter();
+  async function handleOpen() {
+    const opened = await loadLetter();
+    if (opened) onOpen(opened);
   }
 
   async function handleCopy() {
     setCopying(true);
     setError(null);
     try {
-      const text = await loadLetter();
-      if (!text) return;
-      await navigator.clipboard.writeText(text);
+      const opened = await loadLetter();
+      if (!opened) return;
+      await navigator.clipboard.writeText(opened.letter);
       toast({ title: "Copied cover letter", variant: "success" });
     } catch {
       toast({
         title: "Copy failed",
-        description: "Clipboard permission was blocked. Open the letter and copy it manually.",
+        description: "Clipboard permission was blocked. Open the letter and copy it from there.",
         variant: "error",
       });
     } finally {
@@ -122,8 +138,8 @@ export default function SavedCoverLetterCard({
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => void handleView()} disabled={loadingLetter}>
-              View Full Letter
+            <Button type="button" variant="outline" size="sm" onClick={() => void handleOpen()} disabled={loadingLetter}>
+              Open and edit
             </Button>
             <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy()} loading={copying}>
               <Copy className="h-4 w-4" />
@@ -141,27 +157,6 @@ export default function SavedCoverLetterCard({
           ) : null}
         </CardContent>
       </Card>
-
-      <Dialog open={viewOpen} onOpenChange={setViewOpen}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
-          <DialogHeader>
-            <DialogTitle>{jobTitle}</DialogTitle>
-            <DialogDescription>
-              {company} · {dateLabel}
-            </DialogDescription>
-          </DialogHeader>
-          {loadingLetter && !letter ? (
-            <p className="text-sm text-muted-foreground">Loading letter…</p>
-          ) : (
-            <p className="whitespace-pre-wrap text-sm leading-6">{letter}</p>
-          )}
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => void handleCopy()} loading={copying}>
-              Copy
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
 
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-sm">

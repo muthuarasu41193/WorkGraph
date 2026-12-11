@@ -10,7 +10,7 @@ Browser → **Next.js 16 App Router** (React 19, TypeScript, Tailwind 4, `output
 - **Supabase Auth** (cookies). Middleware (`middleware.ts`) calls `supabase.auth.getUser()` to refresh the session. SuperTokens runs only when Supabase env is missing and `AUTH_PROVIDER=supertokens`. That is not production.
 - **Supabase Postgres + RLS.** Schema lives in `supabase/migrations/`. Vercel and GitHub Actions do not apply those files.
 - **Supabase Storage.** Bucket `resumes` is **private** (owner folder only). Bucket `avatars` is public-read.
-- **Groq** `llama-3.3-70b-versatile` via `lib/groq.ts` (`GROQ_API_KEY`). Groq is the only AI processor. Resume text already goes there for parse, ATS, Talent Intelligence, and cover letters.
+- **Groq** `openai/gpt-oss-120b` via `lib/groq.ts` (`GROQ_API_KEY`). Groq is the only AI processor. Resume text already goes there for parse, ATS, Talent Intelligence, and cover letters.
 - **GitHub Actions** `supabase-jobs-ingest.yml` runs `job_aggregator` as a **CLI** every 6 hours (`0 */6 * * *`) and upserts `public.jobs`. `community-jobs-ingest.yml` runs at `30 */6 * * *`. The FastAPI HTTP server in `job_aggregator/app/api` is not the public API.
 - **Vercel Cron** (`vercel.json`): `GET /api/sync-community-jobs` daily at `0 6 * * *`, authorized with `CRON_SECRET`.
 

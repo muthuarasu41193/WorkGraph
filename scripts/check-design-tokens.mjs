@@ -4,7 +4,6 @@
  *
  * Token definition:
  * - app/tokens.css is the runtime source of truth
- * - app/colors.css and app/spacing.css define the refreshed --wg-* values
  * - lib/design-tokens.ts mirrors those values for email, charts, and OG images
  *
  * styles.css and script.js are unimported legacy and are not part of the Next build.
@@ -15,9 +14,6 @@ import path from "node:path";
 const root = process.cwd();
 const allow = new Set([
   "app/tokens.css",
-  // Imported by app/globals.css after tokens.css; they define the --wg-* values.
-  "app/colors.css",
-  "app/spacing.css",
   "lib/design-tokens.ts",
   // Isolated landing redesign palette (scoped under .wg-landing only).
   "src/components/landing/landing.css",

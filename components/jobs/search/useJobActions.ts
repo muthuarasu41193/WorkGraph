@@ -4,20 +4,12 @@
 import { useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 
+import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { toast } from "@/hooks/use-toast"
 import { dismissedSnapshot, readDismissedJobs, subscribeDismissedJobs, writeDismissedJobs } from "@/lib/dismissed-jobs"
 import type { AppliedRef } from "@/lib/jobs-search/for-viewer"
 import type { JobItem } from "@/lib/jobs-search/types"
-import { toggleSavedJobId } from "@/lib/saved-jobs-storage"
-
-function subscribeSaved(onStoreChange: () => void) {
-  window.addEventListener("wg-saved-jobs", onStoreChange)
-  window.addEventListener("storage", onStoreChange)
-  return () => {
-    window.removeEventListener("wg-saved-jobs", onStoreChange)
-    window.removeEventListener("storage", onStoreChange)
-  }
-}
+import { trackApplied } from "@/lib/resume-studio/track-applied"
 
 function ids(raw: string, pick: (item: unknown) => unknown): Set<string> {
   try {
@@ -31,13 +23,8 @@ function ids(raw: string, pick: (item: unknown) => unknown): Set<string> {
 
 export function useJobActions(userId: string | null, applications: AppliedRef[]) {
   const router = useRouter()
-  const savedRaw = useSyncExternalStore(
-    subscribeSaved,
-    () => (userId ? window.localStorage.getItem(`wg-saved-catalog-jobs:${userId}`) ?? "" : ""),
-    () => "",
-  )
+  const { savedIds: saved, toggle: toggleSaved } = useSavedJobs(userId)
   const dismissedRaw = useSyncExternalStore(subscribeDismissedJobs, dismissedSnapshot, () => "")
-  const saved = useMemo(() => ids(savedRaw, (item) => item), [savedRaw])
   const dismissed = useMemo(() => ids(dismissedRaw, (item) => (item as { id?: unknown })?.id), [dismissedRaw])
   const [justHidden, setJustHidden] = useState<Set<string>>(new Set())
   const [tracked, setTracked] = useState<string[]>([])
@@ -61,8 +48,7 @@ export function useJobActions(userId: string | null, applications: AppliedRef[])
     stateOf: (job: JobItem) => ({ saved: saved.has(job.id), applied: isApplied(job) }),
     save(job: JobItem) {
       if (!userId) return signIn(job.id)
-      toggleSavedJobId(userId, job.id)
-      window.dispatchEvent(new Event("wg-saved-jobs"))
+      void toggleSaved(job.id)
     },
     dismiss(job: JobItem) {
       setJustHidden((current) => new Set([...current, job.id]))
@@ -82,13 +68,15 @@ export function useJobActions(userId: string | null, applications: AppliedRef[])
     closeTrack: () => setTrackJob(null),
     async addToTracker(job: JobItem) {
       if (!userId) return signIn(job.id)
-      const res = await fetch("/api/applications", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company: job.company, role: job.title, job_url: job.applyUrl || null, status: "applied" }),
-      }).catch(() => null)
-      if (!res?.ok) {
+      // Reuses the row left by Save, so a saved job moves to Applied instead of appearing twice.
+      const outcome = await trackApplied(fetch, {
+        jobId: job.id,
+        company: job.company,
+        role: job.title,
+        jobUrl: job.applyUrl || null,
+        documentId: null,
+      })
+      if (outcome === "failed") {
         toast({ title: "Could not add this to your tracker", variant: "error" })
         return
       }

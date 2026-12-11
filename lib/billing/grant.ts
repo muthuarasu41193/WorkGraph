@@ -1,6 +1,6 @@
 import { recordEvent } from "@/lib/metrics/record";
 
-import { getPlan } from "./plans";
+import { getPlan, isAcceptedPassAmount } from "./plans";
 import { BillingError } from "./errors";
 
 export type PaymentStatus = "created" | "paid" | "failed";
@@ -79,7 +79,7 @@ export async function grantPass(
   }
 
   const plan = getPlan(payment.planId);
-  if (!plan || payment.amountPaise !== plan.amountPaise || payment.currency !== plan.currency) {
+  if (!plan || !isAcceptedPassAmount(plan, payment.amountPaise) || payment.currency !== plan.currency) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
   }
 

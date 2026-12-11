@@ -151,7 +151,7 @@ describe("cover letter generate route", () => {
     assert.match(route, /requireCoverLetterSession/);
     assert.match(route, /handleCoverLetterGenerate/);
     assert.match(handler, /coverLetterGenerateSchema/);
-    assert.match(handler, /resumeText: resume\.resumeText/);
+    assert.match(handler, /resumeText = resume\.resumeText/);
     assert.doesNotMatch(handler, /body\.userId|body\.resumeText/);
   });
 });

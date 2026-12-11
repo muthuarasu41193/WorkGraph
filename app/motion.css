@@ -7,8 +7,8 @@
 
 [data-theme="dark"],
 .dark {
-  --wg-skeleton-base: var(--wg-slate-800);
-  --wg-skeleton-highlight: var(--wg-slate-700);
+  --wg-skeleton-base: var(--ink-wash);
+  --wg-skeleton-highlight: color-mix(in srgb, var(--hairline) 30%, var(--ink-wash));
 }
 
 @keyframes wg-shimmer {
@@ -114,12 +114,33 @@
   }
 }
 
+/* Home page: a sample entry is stamped when its trade tab is chosen. */
+@keyframes wg-stamp-press {
+  from {
+    opacity: 0;
+    scale: 1.7;
+  }
+  70% {
+    opacity: 1;
+    scale: 0.95;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+.stamp-press {
+  animation: wg-stamp-press var(--duration-slow) var(--ease-standard) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wg-motion-button:not(:disabled):active,
   .wg-motion-card:hover {
     transform: none;
   }
 
+  .stamp-press,
   .wg-skeleton-shimmer,
   .wg-toast,
   .wg-toast[data-leaving="true"] {

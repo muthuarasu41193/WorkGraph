@@ -5,6 +5,7 @@ import { flushSync } from "react-dom"
 import { Plus, Printer, Redo2, Trash2, Undo2 } from "lucide-react"
 
 import { FileCheckPanel } from "@/components/resume-studio/FileCheckPanel"
+import { JobPanel } from "@/components/resume-studio/JobPanel"
 import { ResumePaper } from "@/components/resume-studio/ResumePaper"
 import { SectionEditor } from "@/components/resume-studio/SectionEditor"
 import { SortableList } from "@/components/resume-studio/SortableList"
@@ -26,12 +27,13 @@ const MAX_LINKS = 10
 const TEMPLATE_LABELS: Record<TemplateId, string> = { plain: "Plain", compact: "Compact" }
 
 type EditorState = { history: History; mergeKey: string; at: number }
-type Tab = "edit" | "preview" | "check"
+type Tab = "edit" | "preview" | "check" | "job"
 
 const TAB_LABELS: Record<Tab, string> = {
   edit: messages.resumeTabEdit,
   preview: messages.resumeTabPreview,
   check: messages.resumeTabCheck,
+  job: "Job",
 }
 
 const STATUS_TEXT = {
@@ -80,10 +82,10 @@ function HeaderForm({ doc, apply }: { doc: ResumeDocument; apply: Apply }) {
   )
 }
 
-export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
+export function ResumeEditor({ initial, initialTab }: { initial: StoredResumeDocument; initialTab?: "job" }) {
   const [state, setState] = useState<EditorState>(() => ({ history: startHistory(initial.content), mergeKey: "", at: 0 }))
   const [templateId, setTemplateId] = useState<TemplateId>(initial.templateId)
-  const [tab, setTab] = useState<Tab>("edit")
+  const [tab, setTab] = useState<Tab>(initialTab === "job" && initial.targetJobId ? "job" : "edit")
   const [newTitle, setNewTitle] = useState("")
   const templateRef = useRef<TemplateId>(initial.templateId)
   const getTemplateId = useCallback(() => templateRef.current, [])
@@ -125,6 +127,8 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
   }
 
   const conflict = status === "conflict"
+  // Only a copy made for a job has a Job tab.
+  const tabs: Tab[] = initial.targetJobId ? ["edit", "preview", "check", "job"] : ["edit", "preview", "check"]
   return (
     <div className="mx-auto flex max-w-[1400px] flex-col gap-3 p-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -158,7 +162,7 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
       )}
 
       <div role="tablist" aria-label="Resume view" className="flex gap-1 lg:hidden">
-        {(["edit", "preview", "check"] as const).map((id) => (
+        {tabs.map((id) => (
           <Button key={id} type="button" role="tab" size="sm" variant={tab === id ? "default" : "outline"} aria-selected={tab === id} onClick={() => setTab(id)}>
             {TAB_LABELS[id]}
           </Button>
@@ -201,6 +205,18 @@ export function ResumeEditor({ initial }: { initial: StoredResumeDocument }) {
           <div className={tab === "check" ? "block" : "hidden lg:block"}>
             <FileCheckPanel result={fileCheck} />
           </div>
+          {initial.targetJobId ? (
+            <div className={tab === "job" ? "block" : "hidden lg:block"}>
+              <JobPanel
+                documentId={initial.id}
+                jobId={initial.targetJobId}
+                jobTitle={initial.targetJobTitle ?? "This job"}
+                company={initial.targetCompany ?? ""}
+                doc={doc}
+                apply={apply}
+              />
+            </div>
+          ) : null}
         </div>
       </div>
     </div>

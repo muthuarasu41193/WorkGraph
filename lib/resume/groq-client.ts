@@ -1,7 +1,6 @@
 import Groq from "groq-sdk";
+import { groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
-
-export const RESUME_ANALYZER_MODEL = "llama-3.3-70b-versatile";
 
 export type ResumeAnalysis = {
   atsScore: number;
@@ -68,7 +67,7 @@ export async function analyzeResumeWithGroq(args: AnalyzeArgs): Promise<ResumeAn
   const hasJobDescription = Boolean(args.jobDescription?.trim());
 
   const response = await groq.chat.completions.create({
-    model: RESUME_ANALYZER_MODEL,
+    ...groqCompletionSettings(2500),
     temperature: 0.2,
     response_format: { type: "json_object" },
     messages: [

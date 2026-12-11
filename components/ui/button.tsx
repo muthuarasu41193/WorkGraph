@@ -26,11 +26,8 @@ const buttonVariants = cva(
           "border-transparent bg-brand text-accent-ink shadow-brand",
           "enabled:hover:bg-brand-700 enabled:hover:shadow-md data-[preview=hover]:bg-brand-700 data-[preview=hover]:shadow-md",
         ),
-        secondary: cn(
-          "border-border-default bg-surface text-fg-secondary shadow-none",
-          "enabled:hover:border-border-strong enabled:hover:bg-surface-hover enabled:hover:shadow-sm data-[preview=hover]:border-border-strong data-[preview=hover]:bg-surface-hover",
-          " dark:bg-transparent  ",
-        ),
+        secondary:
+          "border-accent bg-transparent text-accent shadow-none enabled:hover:bg-accent-wash data-[preview=hover]:bg-accent-wash",
         outline:
           "border-border-default bg-surface text-fg-secondary shadow-none enabled:hover:border-border-strong enabled:hover:bg-surface-hover enabled:hover:shadow-sm data-[preview=hover]:border-border-strong data-[preview=hover]:bg-surface-hover aria-expanded:bg-surface-active aria-expanded:text-fg-secondary  dark:bg-transparent  ",
         ghost:
@@ -41,11 +38,11 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+          "h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         premium: "h-auto gap-2 px-4 py-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-role-caption in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-role-button in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        sm: "h-8 gap-1.5 rounded-[min(var(--radius-md),12px)] px-2.5 text-role-button in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
         icon: "size-8 wg-touch-target",
         "icon-xs":
           "wg-touch-target size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

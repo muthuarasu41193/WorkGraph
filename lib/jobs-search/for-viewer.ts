@@ -21,7 +21,10 @@ export async function loadApplications(userId: string | null): Promise<AppliedRe
   if (!userId) return [];
   try {
     const rows = await listApplicationsForUser();
-    return rows.map((row) => ({ company: row.company, role: row.role, job_url: row.job_url }));
+    // A saved job sits in the tracker too, but it has not been applied for.
+    return rows
+      .filter((row) => row.status !== "saved")
+      .map((row) => ({ company: row.company, role: row.role, job_url: row.job_url }));
   } catch (error) {
     console.warn("[jobs-search] could not read the application tracker:", error instanceof Error ? error.name : "unknown");
     return [];

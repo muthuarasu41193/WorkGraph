@@ -182,6 +182,27 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Interview Vault refund requests you submitted (status and reason only; no payment secrets)",
   },
   {
+    table: "vault_guide_resources",
+    ownerColumn: "seller_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Links to videos and files you added to your Interview Vault guides",
+  },
+  {
+    table: "vault_guide_bookmarks",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Interview Vault guides you bookmarked",
+  },
+  {
+    table: "vault_guide_helpful",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Interview Vault guides you marked as helpful",
+  },
+  {
     table: "vault_reviews",
     ownerColumn: "user_id",
     export: true,
