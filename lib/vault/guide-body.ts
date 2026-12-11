@@ -1,0 +1,33 @@
+/**
+ * The paid part of a guide. The database does not let visitors or signed-in
+ * users read these columns, because published rows are public. The server reads
+ * them with the service role, and only for rows the viewer's own client already
+ * returned, then decides what to show.
+ */
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+export const VAULT_BODY_COLUMNS = ["questions_html", "tips_html", "rounds_data"] as const;
+
+/** Every other column of vault_experiences. Use this instead of "*". */
+export const VAULT_ROW_SELECT =
+  "id,seller_id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,status,draft_step,view_count,sales_count,avg_rating,created_at,updated_at,published_at,content_confirmed_at,attestation_accepted_at,attestation_version,removed_at";
+
+type Row = Record<string, unknown>;
+
+export async function attachGuideBodies(
+  db: SupabaseClient,
+  rows: Row[],
+  columns: readonly (typeof VAULT_BODY_COLUMNS)[number][] = VAULT_BODY_COLUMNS,
+): Promise<Row[]> {
+  if (rows.length === 0) return rows;
+  const { data, error } = await db
+    .from("vault_experiences")
+    .select(["id", ...columns].join(","))
+    .in(
+      "id",
+      rows.map((row) => String(row.id)),
+    );
+  if (error) throw new Error(error.message);
+  const bodies = new Map((data as unknown as Row[]).map((body) => [String(body.id), body]));
+  return rows.map((row) => ({ ...row, ...bodies.get(String(row.id)) }));
+}
