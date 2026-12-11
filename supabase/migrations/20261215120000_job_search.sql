@@ -16,7 +16,8 @@ alter table public.jobs
   add column if not exists direct_employer boolean not null default false,
   add column if not exists company_key text not null default '',
   add column if not exists company_domain text,
-  add column if not exists search_tsv tsvector;
+  add column if not exists search_tsv tsvector,
+  add column if not exists search_head tsvector;
 
 -- Companies ------------------------------------------------------------------
 
@@ -463,6 +464,17 @@ language sql immutable as $$
     '\mIT\M', ' infotech ', 'g')
 $$;
 
+/**
+ * Title, company and location on their own. search_jobs reads this for every matching row, and reading
+ * search_tsv that often took many seconds; search_tsv is for the index to match against.
+ */
+create or replace function public.jobs_search_head(title text, company text, location text) returns tsvector
+language sql immutable as $$
+  select setweight(to_tsvector('english', public.jobs_search_text(title)), 'A') ||
+         setweight(to_tsvector('english', public.jobs_search_text(company)), 'B') ||
+         setweight(to_tsvector('english', public.jobs_search_text(location)), 'B')
+$$;
+
 create or replace function public.jobs_fill_details() returns trigger
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
@@ -502,10 +514,8 @@ begin
   new.company_domain := coalesce(
     (select c.domain from public.companies c where c.company_key = new.company_key),
     public.jobs_apply_domain(new.apply_url));
-  new.search_tsv :=
-    setweight(to_tsvector('english', public.jobs_search_text(new.title)), 'A') ||
-    setweight(to_tsvector('english', public.jobs_search_text(new.company)), 'B') ||
-    setweight(to_tsvector('english', public.jobs_search_text(new.location)), 'B') ||
+  new.search_head := public.jobs_search_head(new.title, new.company, new.location);
+  new.search_tsv := new.search_head ||
     -- No word positions and only the opening of the posting: the database has little room to spare.
     strip(to_tsvector('english', public.jobs_search_text(left(body, 4000))));
   return new;
@@ -580,16 +590,13 @@ $$;
  * so a number beside an option says what choosing it would show.
  */
 create or replace function public.search_jobs(f jsonb default '{}'::jsonb) returns jsonb
-language plpgsql stable set search_path = public, pg_temp as $$
+language plpgsql stable set search_path = public, pg_temp set plan_cache_mode = force_custom_plan as $$
 declare
   v_q_text text := public.jobs_terms(left(f ->> 'q', 200));
   v_q tsquery := to_tsquery('english', coalesce(v_q_text, ''));
   v_titles tsquery := to_tsquery('english', coalesce(
     (select string_agg('(' || public.jobs_terms(t, 'A') || ')', ' | ')
        from unnest(public.jobs_list(f, 'titles')) as t where public.jobs_terms(t) is not null), ''));
-  v_skills tsquery := to_tsquery('english', coalesce(
-    (select string_agg('(' || public.jobs_terms(s) || ')', ' | ')
-       from unnest(public.jobs_list(f, 'skills')) as s where public.jobs_terms(s) is not null), ''));
   v_places jsonb := (
     select coalesce(jsonb_agg(public.jobs_place(p)) filter (where public.jobs_place(p) is not null), '[]')
       from unnest(coalesce(public.jobs_list(f, 'places'), '{}')
@@ -614,13 +621,23 @@ declare
   v_offset int := least(greatest(coalesce((f ->> 'offset')::int, 0), 0), 20000);
   result jsonb;
 begin
-  with base as materialized (
+  with skill_hits as materialized (
+    -- One index lookup for each skill: how many of them each posting mentions.
+    select h.id, count(*) as score
+      from unnest(public.jobs_list(f, 'skills')) as wanted(skill)
+     cross join lateral (
+       select s.id from public.jobs s
+        where s.search_tsv @@ to_tsquery('english', coalesce(public.jobs_terms(wanted.skill), ''))) h
+     where v_sort = 'skills'
+     group by h.id
+  ),
+  base as materialized (
     select j.id, j.posted_at, j.work_mode, j.job_type, j.experience_level, j.countries, j.company_key, j.company,
            j.company_domain, j.salary_max, j.salary_currency, public.jobs_pay_rank(j.salary_max, j.salary_currency, j.salary_period) as pay_rank,
            -- A description that only mentions the word comes after a job that is named for it.
-           (v_q_text is not null and ts_filter(j.search_tsv, '{a,b}') @@ v_q) as in_head,
+           coalesce(v_q_text is not null and j.search_head @@ v_q, false) as in_head,
            j.direct_employer, j.mentions_visa,
-           case when v_sort = 'skills' and numnode(v_skills) > 0 then ts_rank(j.search_tsv, v_skills) end as score,
+           sh.score,
            (v_modes is null or coalesce(j.work_mode = any(v_modes), false)) as ok_mode,
            (v_types is null or coalesce(j.job_type = any(v_types), false)) as ok_type,
            (v_levels is null or coalesce(j.experience_level = any(v_levels), false)) as ok_level,
@@ -633,10 +650,11 @@ begin
            (not v_direct or j.direct_employer) as ok_direct,
            (not v_visa or j.mentions_visa) as ok_visa
       from public.jobs j
+      left join skill_hits sh on sh.id = j.id
      where j.is_community = false
        and (v_sources is null or j.source = any(v_sources))
        and (v_q_text is null or j.search_tsv @@ v_q)
-       and (numnode(v_titles) = 0 or (j.search_tsv @@ v_titles and ts_filter(j.search_tsv, '{a}') @@ v_titles))
+       and (numnode(v_titles) = 0 or j.search_head @@ v_titles)
        and (jsonb_array_length(v_places) = 0 or exists (
          select 1 from jsonb_array_elements(v_places) as wanted(parts)
           where not exists (

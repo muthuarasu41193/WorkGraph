@@ -16,4 +16,13 @@ begin
     exit when moved = 0;
     commit;
   end loop;
+  -- Rows filled before search_head existed. This column does not run the extraction again.
+  loop
+    exit when pg_database_size(current_database()) > 440 * 1024 * 1024;
+    update public.jobs set search_head = public.jobs_search_head(title, company, location)
+     where id in (select id from public.jobs where search_head is null limit 2000);
+    get diagnostics moved = row_count;
+    exit when moved = 0;
+    commit;
+  end loop;
 end $$;
