@@ -221,10 +221,17 @@ function ProfileShellInner({
         <div className="space-y-6">
           <PageHero
             title="Cover Letters"
-            subtitle="AI-powered cover letter generation"
+            subtitle="Write a letter from your resume, edit it, and download it as PDF, Word or text."
           />
           <CoverLetterSection
             hasResume={Boolean(profile.resume_raw_text && profile.resume_raw_text.length >= 120)}
+            contact={{
+              name: profile.full_name ?? "",
+              email: profile.email ?? "",
+              phone: profile.phone ?? "",
+              location: profile.location ?? "",
+              link: profile.linkedin_url ?? "",
+            }}
           />
         </div>
       ),

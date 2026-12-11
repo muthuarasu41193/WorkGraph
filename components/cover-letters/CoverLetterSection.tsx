@@ -1,12 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { FileText, Sparkles } from "lucide-react";
-import { iconClass } from "@/lib/icon-styles";
+import { Sparkles } from "lucide-react";
 import { apiErrorMessage, readApiJson, withSupabaseAuthHeaders } from "@/lib/api-fetch";
+import {
+  defaultHeader,
+  parseHeader,
+  parseTemplateId,
+  type Contact,
+  type LetterDocument,
+} from "@/lib/cover-letters/document";
 import { coverLetterLimitNotice, parseCoverLetterLimitPayload } from "@/lib/subscription/limit-notice";
 import { PASS_UPGRADE_LABEL, upgradeHrefFromPayload } from "@/lib/subscription/upgrade";
+import { MAX_RESUME_UPLOAD_BYTES, MAX_RESUME_UPLOAD_LABEL } from "@/lib/upload-limits";
 import { LIMITS } from "@/lib/validation/primitives";
 import { toast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
@@ -16,9 +23,11 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Text } from "@/components/ui/text";
-import SavedCoverLetterCard from "./SavedCoverLetterCard";
+import { LetterEditor } from "./LetterEditor";
+import SavedCoverLetterCard, { type OpenedLetter } from "./SavedCoverLetterCard";
 
 const JOB_DESCRIPTION_MAX = 2000;
+const DISCARD_WARNING = "Your letter has unsaved changes. Replace it?";
 
 type SavedLetterSummary = {
   id: string;
@@ -29,15 +38,30 @@ type SavedLetterSummary = {
 
 type Props = {
   hasResume: boolean;
+  /** Sender details from the profile, used when the saved resume writes the letter. */
+  contact: Partial<Contact>;
 };
 
-export function CoverLetterSection({ hasResume }: Props) {
+type Current = {
+  /** Changes whenever another letter takes the editor, so a late reply cannot land on it. */
+  key: number;
+  doc: LetterDocument;
+  jobTitle: string;
+  company: string;
+  jobDescription: string;
+  savedId: string | null;
+  /** The document as last saved, or null if never saved. */
+  savedSnapshot: string | null;
+};
+
+export function CoverLetterSection({ hasResume, contact }: Props) {
   const [jobTitle, setJobTitle] = useState("");
   const [company, setCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
-  const [letter, setLetter] = useState<string | null>(null);
+  const [useUpload, setUseUpload] = useState(!hasResume);
+  const [resumeFile, setResumeFile] = useState<File | null>(null);
+  const [current, setCurrent] = useState<Current | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [savedId, setSavedId] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [saving, setSaving] = useState(false);
   const [listLoading, setListLoading] = useState(true);
@@ -46,6 +70,20 @@ export function CoverLetterSection({ hasResume }: Props) {
   const [limitNotice, setLimitNotice] = useState<{ limit: number; resetsAt: string } | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [savedLetters, setSavedLetters] = useState<SavedLetterSummary[]>([]);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const nextKey = useRef(0);
+  // Read by replies that arrive after the render they started in.
+  const dirtyRef = useRef(false);
+
+  const dirty = current !== null && JSON.stringify(current.doc) !== current.savedSnapshot;
+
+  useEffect(() => {
+    dirtyRef.current = dirty;
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const loadSaved = useCallback(async () => {
     setListError(null);
@@ -70,31 +108,49 @@ export function CoverLetterSection({ hasResume }: Props) {
   }, [loadSaved]);
 
   const canGenerate =
-    hasResume &&
+    (useUpload ? resumeFile !== null : hasResume) &&
     jobTitle.trim().length > 0 &&
     company.trim().length > 0 &&
     jobDescription.trim().length > 0 &&
     !generating;
 
+  function chooseFile(file: File | null) {
+    if (file && file.size > MAX_RESUME_UPLOAD_BYTES) {
+      setError(`File is too large. Maximum size is ${MAX_RESUME_UPLOAD_LABEL}.`);
+      setResumeFile(null);
+      return;
+    }
+    setError(null);
+    setResumeFile(file);
+  }
+
+  async function requestLetter(): Promise<Response> {
+    const fields = {
+      jobTitle: jobTitle.trim(),
+      company: company.trim(),
+      jobDescription: jobDescription.trim(),
+    };
+    if (useUpload && resumeFile) {
+      const body = new FormData();
+      Object.entries(fields).forEach(([key, value]) => body.append(key, value));
+      body.append("resume", resumeFile);
+      // No Content-Type: the browser adds the multipart boundary itself.
+      return fetch("/api/cover-letters/generate", { method: "POST", headers: await withSupabaseAuthHeaders(), body });
+    }
+    const headers = await withSupabaseAuthHeaders({ "Content-Type": "application/json" });
+    return fetch("/api/cover-letters/generate", { method: "POST", headers, body: JSON.stringify(fields) });
+  }
+
   async function generate() {
+    if (dirty && !window.confirm(DISCARD_WARNING)) return;
     setGenerating(true);
     setError(null);
     setUpgradeHref(null);
     setLimitNotice(null);
-    setSavedId(null);
     setWarnings([]);
     try {
-      const headers = await withSupabaseAuthHeaders({ "Content-Type": "application/json" });
-      const res = await fetch("/api/cover-letters/generate", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          jobTitle: jobTitle.trim(),
-          company: company.trim(),
-          jobDescription: jobDescription.trim(),
-        }),
-      });
-      const data = (await readApiJson(res)) as { letter?: string; warnings?: unknown };
+      const res = await requestLetter();
+      const data = (await readApiJson(res)) as { letter?: string; warnings?: unknown; contact?: Partial<Contact> };
       if (res.status === 402) {
         const notice = parseCoverLetterLimitPayload(data);
         if (notice) {
@@ -107,12 +163,28 @@ export function CoverLetterSection({ hasResume }: Props) {
         setError(apiErrorMessage(data) ?? "Could not generate a cover letter.");
         return;
       }
-      setLetter(data.letter);
+      const letter = data.letter;
+      const header = defaultHeader(data.contact ?? contact, company, new Date());
+      const key = ++nextKey.current;
+      setCurrent((previous) => ({
+        key,
+        doc: {
+          templateId: previous?.doc.templateId ?? "plain",
+          header: { ...header, ink: previous?.doc.header.ink ?? header.ink },
+          body: letter,
+        },
+        jobTitle: jobTitle.trim(),
+        company: company.trim(),
+        jobDescription: jobDescription.trim(),
+        savedId: null,
+        savedSnapshot: null,
+      }));
       setWarnings(
         Array.isArray(data.warnings)
           ? data.warnings.filter((item): item is string => typeof item === "string" && item.trim().length > 0)
           : [],
       );
+      showEditor();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not generate a cover letter.");
     } finally {
@@ -120,29 +192,65 @@ export function CoverLetterSection({ hasResume }: Props) {
     }
   }
 
+  function showEditor() {
+    requestAnimationFrame(() => editorRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
+  function openSaved(opened: OpenedLetter) {
+    if (dirtyRef.current && !window.confirm(DISCARD_WARNING)) return;
+    const doc: LetterDocument = {
+      templateId: parseTemplateId(opened.templateId),
+      header: parseHeader(opened.header, defaultHeader(contact, opened.company, new Date(opened.createdAt))),
+      body: opened.letter,
+    };
+    setCurrent({
+      key: ++nextKey.current,
+      doc,
+      jobTitle: opened.jobTitle,
+      company: opened.company,
+      jobDescription: "",
+      savedId: opened.id,
+      savedSnapshot: JSON.stringify(doc),
+    });
+    setWarnings([]);
+    setError(null);
+    showEditor();
+  }
+
   async function saveLetter() {
-    if (!letter?.trim()) return;
+    if (!current?.doc.body.trim()) return;
     setSaving(true);
     setError(null);
+    const { doc, savedId, key } = current;
     try {
       const headers = await withSupabaseAuthHeaders({ "Content-Type": "application/json" });
-      const res = await fetch("/api/cover-letters/save", {
-        method: "POST",
-        headers,
-        body: JSON.stringify({
-          jobTitle: jobTitle.trim(),
-          company: company.trim(),
-          jobDescription: jobDescription.trim() || undefined,
-          letter,
-        }),
-      });
-      const data = (await readApiJson(res)) as { id?: string };
-      if (!res.ok || typeof data.id !== "string") {
+      const fields = { letter: doc.body, templateId: doc.templateId, header: doc.header };
+      const res = savedId
+        ? await fetch(`/api/cover-letters/${savedId}`, { method: "PATCH", headers, body: JSON.stringify(fields) })
+        : await fetch("/api/cover-letters/save", {
+            method: "POST",
+            headers,
+            body: JSON.stringify({
+              ...fields,
+              jobTitle: current.jobTitle,
+              company: current.company,
+              jobDescription: current.jobDescription || undefined,
+            }),
+          });
+      const data = (await readApiJson(res)) as { id?: string; detailsSaved?: boolean };
+      const id = savedId ?? data.id;
+      if (!res.ok || typeof id !== "string") {
         setError(apiErrorMessage(data) ?? "Could not save your cover letter.");
         return;
       }
-      setSavedId(data.id);
-      toast({ title: "Cover letter saved", variant: "success" });
+      setCurrent((latest) =>
+        latest?.key === key ? { ...latest, savedId: id, savedSnapshot: JSON.stringify(doc) } : latest,
+      );
+      toast(
+        data.detailsSaved === false
+          ? { title: "Saved the text only", description: "The template and your details were not kept." }
+          : { title: "Cover letter saved", variant: "success" },
+      );
       void loadSaved();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save your cover letter.");
@@ -151,42 +259,8 @@ export function CoverLetterSection({ hasResume }: Props) {
     }
   }
 
-  async function copyLetter() {
-    if (!letter) return;
-    try {
-      await navigator.clipboard.writeText(letter);
-      toast({ title: "Copied cover letter", variant: "success" });
-    } catch {
-      toast({
-        title: "Copy failed",
-        description: "Clipboard permission was blocked. Select the letter and copy it manually.",
-        variant: "error",
-      });
-    }
-  }
-
   return (
-    <section className="space-y-8" aria-labelledby="cover-letters-heading">
-      <header>
-        <div className="flex items-center gap-2">
-          <FileText className={iconClass("standalone", "text-primary")} />
-          <h1 id="cover-letters-heading" className="text-2xl font-bold tracking-tight">
-            Cover Letters
-          </h1>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Draft a letter from your stored resume for a specific role. Review it before sending — this is a starting point, not a hiring guarantee.
-        </p>
-      </header>
-
-      {!hasResume ? (
-        <Alert variant="destructive">
-          <AlertDescription>
-            Upload your resume first via Profile. Cover letters use your stored resume and will not invent experience.
-          </AlertDescription>
-        </Alert>
-      ) : null}
-
+    <section className="space-y-8" aria-label="Cover letter builder">
       <Card className="wg-dash-section-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
@@ -198,6 +272,44 @@ export function CoverLetterSection({ hasResume }: Props) {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium">Resume to write from</legend>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="cl-resume-source"
+                checked={!useUpload}
+                disabled={!hasResume || generating}
+                onChange={() => setUseUpload(false)}
+              />
+              Your saved resume
+              {hasResume ? null : <span className="text-muted-foreground">(none yet)</span>}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="radio"
+                name="cl-resume-source"
+                checked={useUpload}
+                disabled={generating}
+                onChange={() => setUseUpload(true)}
+              />
+              Upload a different one
+            </label>
+            {useUpload ? (
+              <div className="space-y-1">
+                <Input
+                  aria-label="Resume file"
+                  type="file"
+                  accept=".pdf,.docx"
+                  disabled={generating}
+                  onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
+                />
+                <p className="text-xs text-muted-foreground">
+                  PDF or Word, up to {MAX_RESUME_UPLOAD_LABEL}. Used for this letter only; your profile is not changed.
+                </p>
+              </div>
+            ) : null}
+          </fieldset>
           <Text role="body-small" className="text-muted-foreground">
             Written only from your resume. Review before sending.
           </Text>
@@ -250,7 +362,13 @@ export function CoverLetterSection({ hasResume }: Props) {
             <Alert>
               <AlertDescription>
                 {coverLetterLimitNotice(limitNotice.limit, limitNotice.resetsAt)}{" "}
-                <Link href={upgradeHref} className="underline underline-offset-2">
+                <Link
+                  href={upgradeHref}
+                  className="underline underline-offset-2"
+                  onClick={(event) => {
+                    if (dirty && !window.confirm("Your letter has unsaved changes. Leave this page?")) event.preventDefault();
+                  }}
+                >
                   {PASS_UPGRADE_LABEL}
                 </Link>
               </AlertDescription>
@@ -264,49 +382,49 @@ export function CoverLetterSection({ hasResume }: Props) {
         </CardContent>
       </Card>
 
-      {letter ? (
-        <Card className="wg-dash-section-card">
-          <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
-            <div>
-              <CardTitle className="text-lg">Generated letter</CardTitle>
-              <CardDescription>
-                Draft for {jobTitle.trim() || "this role"}
-                {company.trim() ? ` at ${company.trim()}` : ""}. Edit in your own editor before sending.
-              </CardDescription>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => void copyLetter()}>
-                Copy
-              </Button>
+      {current ? (
+        <div ref={editorRef} className="scroll-mt-20">
+          <Card className="wg-dash-section-card">
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+              <div>
+                <CardTitle className="text-lg">Your letter</CardTitle>
+                <CardDescription>
+                  {current.jobTitle} at {current.company}. Click in the letter to edit it.
+                </CardDescription>
+              </div>
               <Button
                 type="button"
                 size="sm"
                 onClick={() => void saveLetter()}
-                disabled={Boolean(savedId)}
+                disabled={!dirty || !current.doc.body.trim()}
                 loading={saving}
               >
-                {savedId ? "Saved" : "Save"}
+                {dirty ? (current.savedId ? "Save changes" : "Save") : "Saved"}
               </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <Text role="body-small" className="text-muted-foreground">
-              Written only from your resume. Review before sending.
-            </Text>
-            {warnings.map((warning) => (
-              <Alert key={warning} variant="destructive">
-                <AlertDescription>{warning}</AlertDescription>
-              </Alert>
-            ))}
-            <p className="whitespace-pre-wrap text-sm leading-6">{letter}</p>
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {warnings.map((warning) => (
+                <Alert key={warning} variant="destructive">
+                  <AlertDescription>{warning}</AlertDescription>
+                </Alert>
+              ))}
+              {/* Typing is paused while a new draft is on its way, so nothing typed gets replaced. */}
+              <fieldset disabled={generating} className="min-w-0">
+                <LetterEditor
+                  doc={current.doc}
+                  company={current.company}
+                  onChange={(doc) => setCurrent((latest) => (latest ? { ...latest, doc } : latest))}
+                />
+              </fieldset>
+            </CardContent>
+          </Card>
+        </div>
       ) : null}
 
       <Card className="wg-dash-section-card">
         <CardHeader>
           <CardTitle className="text-base">Your Saved Cover Letters</CardTitle>
-          <CardDescription>Letters you chose to keep. Delete anytime.</CardDescription>
+          <CardDescription>Letters you chose to keep. Open one to edit or download it.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
           {listLoading ? (
@@ -326,9 +444,13 @@ export function CoverLetterSection({ hasResume }: Props) {
                     jobTitle={item.job_title}
                     company={item.company}
                     createdAt={item.created_at}
-                    onDelete={(deletedId) =>
-                      setSavedLetters((current) => current.filter((row) => row.id !== deletedId))
-                    }
+                    onOpen={openSaved}
+                    onDelete={(deletedId) => {
+                      setSavedLetters((rows) => rows.filter((row) => row.id !== deletedId));
+                      setCurrent((latest) =>
+                        latest?.savedId === deletedId ? { ...latest, savedId: null, savedSnapshot: null } : latest,
+                      );
+                    }}
                   />
                 </li>
               ))}
