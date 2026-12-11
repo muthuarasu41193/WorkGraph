@@ -1,9 +1,11 @@
 import { usdToRupees } from "@/lib/billing/usd";
 import { cookies } from "next/headers";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
 import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
+import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import {
   buildFullContent,
   buildPreviewContent,
@@ -182,6 +184,16 @@ function toBrowseItem(item: VaultExperienceListItem): VaultBrowseItem {
   };
 }
 
+/** Paid text for rows the viewer's client already returned. See lib/vault/guide-body.ts. */
+function withBodies(viewer: SupabaseClient, rows: Record<string, unknown>[]) {
+  return attachGuideBodies(createSupabaseAdminClient() ?? viewer, rows);
+}
+
+async function toExperience(viewer: SupabaseClient, row: unknown): Promise<VaultExperience> {
+  const [full] = await withBodies(viewer, [row as Record<string, unknown>]);
+  return mapVaultExperienceRow(full);
+}
+
 export async function listPublishedExperiences(filters: VaultListFilters = {}): Promise<VaultExperienceListItem[]> {
   const { supabase } = await optionalUser();
 
@@ -214,7 +226,7 @@ export async function listPublishedExperiences(filters: VaultListFilters = {}): 
     throw new VaultApiError("Could not load experiences.", 500);
   }
 
-  const rows = (data ?? []) as Record<string, unknown>[];
+  const rows = await withBodies(supabase, (data ?? []) as Record<string, unknown>[]);
   const experiences = rows.map((row) => mapVaultExperienceRow(row));
   const contributorIds = [...new Set(experiences.map((e) => e.seller_id))];
   const experienceIds = experiences.map((e) => e.id);
@@ -244,11 +256,11 @@ export async function listPublishedExperiences(filters: VaultListFilters = {}): 
 export async function getExperienceById(id: string): Promise<VaultExperience | null> {
   const { user, supabase } = await optionalUser();
 
-  const { data, error } = await supabase.from("vault_experiences").select("*").eq("id", id).maybeSingle();
+  const { data, error } = await supabase.from("vault_experiences").select(VAULT_ROW_SELECT).eq("id", id).maybeSingle();
   if (error) throw new VaultApiError(error.message, 500);
   if (!data) return null;
 
-  const experience = mapVaultExperienceRow(data as Record<string, unknown>);
+  const experience = await toExperience(supabase, data);
   if (experience.status !== "published" && experience.seller_id !== user?.id) {
     return null;
   }
@@ -453,11 +465,11 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
       status: "draft",
       draft_step: input.draft_step ?? 0,
     })
-    .select("*")
+    .select(VAULT_ROW_SELECT)
     .single();
 
   if (error) throw new VaultApiError(error.message, 500);
-  return mapVaultExperienceRow(data as Record<string, unknown>);
+  return toExperience(supabase, data);
 }
 
 export async function updateExperienceForSeller(
@@ -517,9 +529,9 @@ export async function updateExperienceForSeller(
     }
   }
 
-  const { data, error } = await supabase.from("vault_experiences").update(patch).eq("id", id).select("*").single();
+  const { data, error } = await supabase.from("vault_experiences").update(patch).eq("id", id).select(VAULT_ROW_SELECT).single();
   if (error) throw new VaultApiError(error.message, 500);
-  return mapVaultExperienceRow(data as Record<string, unknown>);
+  return toExperience(supabase, data);
 }
 
 /** Owner-only: mark guide content as currently accurate (freshness). */
@@ -549,11 +561,11 @@ export async function confirmExperienceContent(id: string): Promise<VaultExperie
     .update({ content_confirmed_at: nowIso })
     .eq("id", id)
     .eq("seller_id", user.id)
-    .select("*")
+    .select(VAULT_ROW_SELECT)
     .single();
 
   if (error) throw new VaultApiError(error.message, 500);
-  return mapVaultExperienceRow(data as Record<string, unknown>);
+  return toExperience(supabase, data);
 }
 
 export async function submitVaultGuideReport(input: {
@@ -670,7 +682,7 @@ export async function getSellerDraft(userId: string): Promise<VaultExperience | 
   const supabase = await requireSupabase();
   const { data, error } = await supabase
     .from("vault_experiences")
-    .select("*")
+    .select(VAULT_ROW_SELECT)
     .eq("seller_id", userId)
     .eq("status", "draft")
     .order("updated_at", { ascending: false })
@@ -678,7 +690,7 @@ export async function getSellerDraft(userId: string): Promise<VaultExperience | 
     .maybeSingle();
 
   if (error) throw new VaultApiError(error.message, 500);
-  return data ? mapVaultExperienceRow(data as Record<string, unknown>) : null;
+  return data ? toExperience(supabase, data) : null;
 }
 
 export async function purchaseExperience(experienceId: string): Promise<VaultPurchaseResult> {
@@ -1161,7 +1173,7 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
     earningsByExperience.set(p.experience_id, (earningsByExperience.get(p.experience_id) ?? 0) + p.amount_inr);
   }
 
-  const sellerRows = (experiences ?? []) as Record<string, unknown>[];
+  const sellerRows = await withBodies(supabase, (experiences ?? []) as Record<string, unknown>[]);
   const sellerExperiences = sellerRows.map((row) => mapVaultExperienceRow(row));
   const verificationRecords = await loadContributorVerifications(
     [userId],

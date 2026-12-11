@@ -366,4 +366,4 @@ export function parseVaultPaymentStatus(value: unknown): VaultPaymentStatus {
 }
 
 export const VAULT_LIST_SELECT =
-  "id,seller_id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,view_count,sales_count,avg_rating,published_at,updated_at,content_confirmed_at,removed_at,questions_html,tips_html,rounds_data";
+  "id,seller_id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,view_count,sales_count,avg_rating,published_at,updated_at,content_confirmed_at,removed_at";
