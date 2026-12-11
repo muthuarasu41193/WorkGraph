@@ -1,6 +1,6 @@
 -- Job search: structured details on every posting, and one search function behind every filter.
 -- Safe to run more than once. Paste the whole file into the Supabase SQL editor; it finishes quickly.
--- Then run 20261214120100_job_search_backfill.sql on its own to fill in the existing rows.
+-- Then run 20261215120100_job_search_backfill.sql on its own to fill in the existing rows.
 
 alter table public.jobs
   add column if not exists work_mode text,
@@ -506,7 +506,8 @@ begin
     setweight(to_tsvector('english', public.jobs_search_text(new.title)), 'A') ||
     setweight(to_tsvector('english', public.jobs_search_text(new.company)), 'B') ||
     setweight(to_tsvector('english', public.jobs_search_text(new.location)), 'B') ||
-    setweight(to_tsvector('english', public.jobs_search_text(body)), 'C');
+    -- No word positions and only the opening of the posting: the database has little room to spare.
+    strip(to_tsvector('english', public.jobs_search_text(left(body, 4000))));
   return new;
 end $$;
 
@@ -583,8 +584,6 @@ language plpgsql stable set search_path = public, pg_temp as $$
 declare
   v_q_text text := public.jobs_terms(left(f ->> 'q', 200));
   v_q tsquery := to_tsquery('english', coalesce(v_q_text, ''));
-  -- The same words, but only in the title, company or location.
-  v_q_head tsquery := to_tsquery('english', coalesce(public.jobs_terms(left(f ->> 'q', 200), 'AB'), ''));
   v_titles tsquery := to_tsquery('english', coalesce(
     (select string_agg('(' || public.jobs_terms(t, 'A') || ')', ' | ')
        from unnest(public.jobs_list(f, 'titles')) as t where public.jobs_terms(t) is not null), ''));
@@ -619,7 +618,7 @@ begin
     select j.id, j.posted_at, j.work_mode, j.job_type, j.experience_level, j.countries, j.company_key, j.company,
            j.company_domain, j.salary_max, j.salary_currency, public.jobs_pay_rank(j.salary_max, j.salary_currency, j.salary_period) as pay_rank,
            -- A description that only mentions the word comes after a job that is named for it.
-           (v_q_text is not null and j.search_tsv @@ v_q_head) as in_head,
+           (v_q_text is not null and ts_filter(j.search_tsv, '{a,b}') @@ v_q) as in_head,
            j.direct_employer, j.mentions_visa,
            case when v_sort = 'skills' and numnode(v_skills) > 0 then ts_rank(j.search_tsv, v_skills) end as score,
            (v_modes is null or coalesce(j.work_mode = any(v_modes), false)) as ok_mode,
@@ -637,7 +636,7 @@ begin
      where j.is_community = false
        and (v_sources is null or j.source = any(v_sources))
        and (v_q_text is null or j.search_tsv @@ v_q)
-       and (numnode(v_titles) = 0 or j.search_tsv @@ v_titles)
+       and (numnode(v_titles) = 0 or (j.search_tsv @@ v_titles and ts_filter(j.search_tsv, '{a}') @@ v_titles))
        and (jsonb_array_length(v_places) = 0 or exists (
          select 1 from jsonb_array_elements(v_places) as wanted(parts)
           where not exists (

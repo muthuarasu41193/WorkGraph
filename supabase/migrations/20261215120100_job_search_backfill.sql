@@ -1,4 +1,4 @@
--- Job search, step 2: fill in the rows that existed before 20261214120000_job_search.sql.
+-- Job search, step 2: fill in the rows that existed before 20261215120000_job_search.sql.
 -- Run this file on its own. It saves every 1,000 rows, so the site keeps reading jobs meanwhile,
 -- and if the editor times out nothing finished is lost: run it again until this returns 0:
 --   select count(*) from public.jobs where search_tsv is null;
@@ -8,6 +8,8 @@ declare
   moved int;
 begin
   loop
+    -- Stop well short of the 500 MB at which a free Supabase project turns read-only.
+    exit when pg_database_size(current_database()) > 420 * 1024 * 1024;
     update public.jobs set title = title
      where id in (select id from public.jobs where search_tsv is null limit 1000);
     get diagnostics moved = row_count;

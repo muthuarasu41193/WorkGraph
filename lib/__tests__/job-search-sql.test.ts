@@ -226,3 +226,13 @@ describe("search_jobs keyword order", () => {
     assert.deepEqual(res.rows[0].out.jobs.map((job) => job.title), ["Product Designer", "Backend Engineer"]);
   });
 });
+
+describe("search_jobs saved roles", () => {
+  it("matches a role against titles only, not text the posting mentions", async () => {
+    const own = await createJobsDb();
+    await own.insert({ title: "Product Designer" });
+    await own.insert({ title: "Backend Engineer", description: "Work with a product designer." });
+    const res = await own.db.query<{ out: Result }>("select public.search_jobs($1::jsonb) as out", [JSON.stringify({ titles: ["product designer"] })]);
+    assert.deepEqual(res.rows[0].out.jobs.map((job) => job.title), ["Product Designer"]);
+  });
+});
