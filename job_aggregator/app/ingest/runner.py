@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from app.ingest.adzuna import fetch_adzuna_jobs
 from app.ingest.ashby import fetch_ashby_jobs
 from app.ingest.base import env_int
+from app.ingest.company_logos import save_companies_via_rest, save_companies_via_session
 from app.ingest.greenhouse import fetch_greenhouse_jobs
 from app.ingest.lever import fetch_lever_jobs
 from app.ingest.sync_rss import fetch_public_feed_jobs
@@ -234,7 +235,7 @@ def persist_normalized_jobs(session: Session, normalized_jobs: list[dict[str, An
 
 def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     """Fetch ATS feeds and upsert rows via Supabase PostgREST (service role key)."""
-    from app.ingest.supabase_rest import persist_normalized_jobs_via_rest
+    from app.ingest.supabase_rest import _supabase_rest_base_and_key, persist_normalized_jobs_via_rest
 
     started = time.monotonic()
     all_rows, boards = collect_normalized_jobs(companies_path)
@@ -249,6 +250,7 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
         "ingestion_backend": "supabase_rest",
     }
     agg = persist_normalized_jobs_via_rest(all_rows)
+    totals["companies_saved"] = save_companies_via_rest(all_rows, *_supabase_rest_base_and_key())
     totals["inserted"] = agg["inserted"]
     totals["updated"] = agg["updated"]
     totals["unchanged"] = agg["unchanged"]
@@ -287,6 +289,7 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
     }
 
     agg = persist_normalized_jobs(session, all_rows)
+    totals["companies_saved"] = save_companies_via_session(session, all_rows)
     totals["inserted"] = agg["inserted"]
     totals["updated"] = agg["updated"]
     totals["unchanged"] = agg["unchanged"]

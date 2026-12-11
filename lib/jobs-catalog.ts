@@ -3,6 +3,7 @@
  * profile dashboard server loader, and browser-side catalog fetch on the Jobs tab.
  */
 
+import { searchText } from "./jobs-search/filters";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type {
   CommunityJobClassification,
@@ -174,22 +175,8 @@ export type JobsCatalogFilters = {
   jobTypes?: string[];
 };
 
-/** Hyphenated keywords only — PostgREST `.or()` treats commas/spaces as delimiters. */
-const JOB_TYPE_DB_KEYWORDS: Record<string, string[]> = {
-  "Full-time": ["full-time", "fulltime"],
-  "Part-time": ["part-time", "parttime"],
-  Contract: ["contract", "contractor"],
-  Freelance: ["freelance", "freelancer"],
-  Internship: ["internship", "intern"],
-  Temporary: ["temporary", "temp-to-hire"],
-};
-
 /** Job boards that are exclusively or predominantly remote listings. */
 export const REMOTE_FEED_SOURCES = ["remoteok", "remotejobs", "jobicy", "arbeitnow"] as const;
-
-function remoteSourceNotInFilter(): string {
-  return `(${REMOTE_FEED_SOURCES.map((source) => `"${source}"`).join(",")})`;
-}
 
 export type LiveJobsPageResult = {
   rows: JobRow[] | null;
@@ -204,23 +191,17 @@ function sanitizeIlike(value: string): string {
   return value.replace(/[%_,]/g, " ").trim();
 }
 
-/** PostgREST `.or()` values with `%` must be quoted when passed in the filter string. */
-function ilikePattern(value: string): string {
-  const sanitized = sanitizeIlike(value);
-  const pattern = `%${sanitized}%`;
-  return `"${pattern.replace(/"/g, "")}"`;
-}
-
-function orIlike(columns: string[], rawValue: string): string {
-  const pattern = ilikePattern(rawValue);
-  return columns.map((col) => `${col}.ilike.${pattern}`).join(",");
-}
-
 function postedAtCutoff(dateWindow: JobsCatalogFilters["dateWindow"]): string | null {
   if (!dateWindow || dateWindow === "any") return null;
   const days = Number(dateWindow);
   if (!Number.isFinite(days) || days <= 0) return null;
   return new Date(Date.now() - days * 86400000).toISOString();
+}
+
+/** Words become prefix terms, the same way the search_jobs function reads them. */
+function searchTerms(value: string | undefined): string {
+  const words = searchText(value ?? "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 12);
+  return words.map((word) => (word.length > 2 ? `'${word}':*` : `'${word}'`)).join(" & ");
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -236,51 +217,18 @@ function applyJobsCatalogFilters(builder: any, filters?: JobsCatalogFilters) {
     builder = builder.ilike("company", `%${sanitizeIlike(company)}%`);
   }
 
+  // Each of these reads a stored, indexed field. Scanning descriptions timed out on the live catalogue.
   const locationQuery = filters.locationQuery?.trim();
   if (locationQuery) {
-    builder = builder.or(orIlike(["location", "description"], locationQuery));
+    builder = builder.ilike("location", `%${sanitizeIlike(locationQuery)}%`);
   }
 
   if (filters.locationMode && filters.locationMode !== "any") {
-    if (filters.locationMode === "remote") {
-      const remoteSourceParts = REMOTE_FEED_SOURCES.map((source) => `source.eq.${source}`);
-      builder = builder.or(
-        [
-          'location.ilike."%remote%"',
-          'description.ilike."%remote%"',
-          'description.ilike."%wfh%"',
-          'description.ilike."%distributed%"',
-          'description.ilike."%work from home%"',
-          ...remoteSourceParts,
-        ].join(",")
-      );
-    } else if (filters.locationMode === "hybrid") {
-      builder = builder.or('location.ilike."%hybrid%",description.ilike."%hybrid%"');
-      builder = builder.not("source", "in", remoteSourceNotInFilter());
-    } else if (filters.locationMode === "onsite") {
-      builder = builder
-        .not("location", "ilike", "%remote%")
-        .not("description", "ilike", "%remote%")
-        .not("description", "ilike", "%wfh%")
-        .not("description", "ilike", "%hybrid%")
-        .not("source", "in", remoteSourceNotInFilter())
-        .neq("location", "")
-        .neq("location", "Location TBD");
-    }
+    builder = builder.eq("work_mode", filters.locationMode);
   }
 
   if (filters.jobTypes && filters.jobTypes.length > 0) {
-    const orParts: string[] = [];
-    for (const jobType of filters.jobTypes) {
-      const keywords = JOB_TYPE_DB_KEYWORDS[jobType] ?? [jobType.toLowerCase()];
-      for (const keyword of keywords) {
-        const pattern = ilikePattern(keyword);
-        orParts.push(`title.ilike.${pattern}`, `description.ilike.${pattern}`);
-      }
-    }
-    if (orParts.length > 0) {
-      builder = builder.or(orParts.join(","));
-    }
+    builder = builder.in("job_type", filters.jobTypes.map((type) => type.toLowerCase().replace("-", "_")));
   }
 
   const cutoff = postedAtCutoff(filters.dateWindow);
@@ -288,14 +236,9 @@ function applyJobsCatalogFilters(builder: any, filters?: JobsCatalogFilters) {
     builder = builder.gte("posted_at", cutoff);
   }
 
-  const q = filters.q?.trim();
-  if (q) {
-    const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-    for (const term of terms) {
-      builder = builder.or(
-        orIlike(["title", "company", "description", "location"], term)
-      );
-    }
+  const terms = searchTerms(filters.q);
+  if (terms) {
+    builder = builder.textSearch("search_tsv", terms, { config: "english" });
   }
 
   return builder;

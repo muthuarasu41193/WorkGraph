@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { CompanyLogo } from "@/components/jobs/CompanyLogo"
+import { companyKey } from "@/lib/jobs-search/filters"
 import { FreshnessIndicator } from "@/components/product/FreshnessIndicator"
 import { MatchScore, MissingSkillsLine } from "@/components/product/MatchScore"
 import { SalaryDisplay } from "@/components/product/SalaryDisplay"
@@ -46,10 +48,12 @@ export function JobDecision({
   job,
   userId,
   tailorHref = null,
+  logo = null,
 }: {
   job: RecommendedJobCard
   userId: string | null
   tailorHref?: string | null
+  logo?: { logo_url: string | null; domain: string | null } | null
 }) {
   const router = useRouter()
   const collapsed = useSyncExternalStore(subscribeCollapse, () => window.localStorage.getItem("wg-shell-collapsed") === "1", () => false)
@@ -150,8 +154,11 @@ export function JobDecision({
         </div>
       ) : null}
       <header className="space-y-2">
+        <div className="flex items-center gap-3">
+          <CompanyLogo company={job.company} logoUrl={logo?.logo_url} domain={logo?.domain} size="lg" />
+          <Text role="body">{job.company}</Text>
+        </div>
         <Text as="h2" role="heading">{job.title}</Text>
-        <Text role="body">{job.company} · Company not verified</Text>
         <SalaryDisplay salary={view.salary} />
         <Text role="body-small" className="text-ink-muted">{job.location} · {view.remoteType}</Text>
         <FreshnessIndicator {...view.freshness} />
@@ -213,7 +220,7 @@ export function JobDecision({
       <section className="mt-8 space-y-2">
         <Text as="h3" role="subheading">Company</Text>
         <Text role="body-small">Company size, industry, and interview guides are not stored for this employer.</Text>
-        <Link href={`/jobs?company=${encodeURIComponent(job.company)}`} className="inline-flex min-h-11 items-center text-role-body-small text-accent">
+        <Link href={`/jobs?company=${encodeURIComponent(companyKey(job.company))}`} className="inline-flex min-h-11 items-center text-role-body-small text-accent">
           Other open roles at {job.company}
         </Link>
       </section>

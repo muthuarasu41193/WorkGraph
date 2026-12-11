@@ -4,7 +4,8 @@ import { useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { readSavedSearches, subscribeSavedSearches } from "@/lib/saved-searches"
+import { companyKey } from "@/lib/jobs-search/filters"
+import { readSavedSearches, savedSearchesSnapshot, subscribeSavedSearches } from "@/lib/saved-searches"
 import { fuzzyScore, SHELL_DESTINATIONS } from "@/lib/shell-nav"
 
 type Item = { id: string; label: string; hint?: string; href?: string; action?: "help" }
@@ -46,7 +47,8 @@ export function ShellCommandPalette({
   const [jobs, setJobs] = useState<Item[]>([])
   const [tracker, setTracker] = useState<Item[]>([])
   const [active, setActive] = useState(0)
-  const saved = useSyncExternalStore(subscribeSavedSearches, readSavedSearches, () => [])
+  const savedRaw = useSyncExternalStore(subscribeSavedSearches, savedSearchesSnapshot, () => "")
+  const saved = useMemo(() => (savedRaw ? readSavedSearches() : []), [savedRaw])
   const recent = useMemo(() => (open ? readRecent() : []), [open])
 
   const nav: Item[] = SHELL_DESTINATIONS.map((dest) => ({
@@ -101,7 +103,7 @@ export function ShellCommandPalette({
             id: `co-${job.company}`,
             label: job.company,
             hint: "Company",
-            href: `/jobs?company=${encodeURIComponent(job.company)}`,
+            href: `/jobs?company=${encodeURIComponent(companyKey(job.company))}`,
           })
         }
       }

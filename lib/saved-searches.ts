@@ -20,6 +20,11 @@ export function readSavedSearches(): SavedSearch[] {
   }
 }
 
+/** A value that only changes when the searches do, which useSyncExternalStore requires. */
+export function savedSearchesSnapshot(): string {
+  return localStorage.getItem(KEY) ?? ""
+}
+
 export function writeSavedSearches(items: SavedSearch[]): void {
   localStorage.setItem(KEY, JSON.stringify(items.slice(0, 20)))
   window.dispatchEvent(new Event("wg-saved-searches"))

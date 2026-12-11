@@ -1,0 +1,17 @@
+-- Job search, step 2: fill in the rows that existed before 20261214120000_job_search.sql.
+-- Run this file on its own. It saves every 1,000 rows, so the site keeps reading jobs meanwhile,
+-- and if the editor times out nothing finished is lost: run it again until this returns 0:
+--   select count(*) from public.jobs where search_tsv is null;
+-- After changing an extraction rule, empty the marker first: update public.jobs set search_tsv = null;
+do $$
+declare
+  moved int;
+begin
+  loop
+    update public.jobs set title = title
+     where id in (select id from public.jobs where search_tsv is null limit 1000);
+    get diagnostics moved = row_count;
+    exit when moved = 0;
+    commit;
+  end loop;
+end $$;
