@@ -1,4 +1,5 @@
 /* WorkGraph dashboard — premium career intelligence shell */
+/* The app shell scrolls the window, so .wg-dash-root must not fix its height or clip. */
 
 .wg-dash-root {
   --dash-radius: var(--wg-radius-lg);
@@ -14,10 +15,7 @@
   --dash-border: var(--wg-border-default);
   --dash-text: var(--wg-text-primary);
   --dash-text-secondary: var(--wg-text-tertiary);
-  height: 100dvh;
-  min-height: 100dvh;
   max-width: 100%;
-  overflow: hidden;
   background: var(--dash-page-bg);
   scroll-behavior: smooth;
   transition: background-color var(--wg-duration) var(--wg-ease);
