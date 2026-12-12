@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.ingest.async_reddit import fetch_reddit_jobs_async
 from app.ingest.async_rss import fetch_rss_jobs_async
+from app.ingest.limits import limit_rows
 from app.ingest.runner import persist_normalized_jobs
 from app.ingest.sync_rss import _normalize_community_row
 
@@ -40,7 +41,7 @@ async def fetch_community_jobs_async() -> list[dict[str, Any]]:
         per_source[name] = kept
 
     LOG.info("Community async fetch total=%s breakdown=%s", len(all_rows), per_source)
-    return all_rows
+    return limit_rows(all_rows)
 
 
 def run_community_ingestion(session: Session) -> dict[str, Any]:
