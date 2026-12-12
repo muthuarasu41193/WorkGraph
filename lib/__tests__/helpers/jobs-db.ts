@@ -11,6 +11,7 @@ const MIGRATIONS = [
   "20260512193000_community_jobs_metadata.sql",
   "20261215120000_job_search.sql",
   "20261215120100_job_search_backfill.sql",
+  "20261216120000_jobs_limit.sql",
 ];
 
 /** Only what the jobs migrations reference from Supabase itself. */

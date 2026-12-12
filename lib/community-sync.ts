@@ -30,6 +30,8 @@ export type CommunitySyncRow = {
   embedding_model_version: null;
 };
 
+/** The most rows one sync writes; the database keeps fewer (see 20261216120000_jobs_limit.sql). */
+const MAX_COMMUNITY_ROWS = 2500;
 const LIVE_LISTING_SOURCES = new Set<CommunitySource>(["remoteok", "arbeitnow", "jobicy", "remotejobs"]);
 
 type RedditListing = {
@@ -758,12 +760,19 @@ export async function syncCommunityJobsViaSupabase(): Promise<{
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
+  // Only the newest posts are kept (public.trim_jobs below); writing the rest would just fill the disk.
+  fetchedRows.sort((a, b) => String(b.posted_at ?? "").localeCompare(String(a.posted_at ?? "")));
+  fetchedRows.length = Math.min(fetchedRows.length, MAX_COMMUNITY_ROWS);
+
   for (const batch of chunkRows(fetchedRows, 100)) {
     const { error } = await supabase.from("jobs").upsert(batch, { onConflict: "external_id", ignoreDuplicates: false });
     if (error) {
       throw new Error(`Community jobs upsert failed: ${error.message}`);
     }
   }
+
+  const trimmed = await supabase.rpc("trim_jobs");
+  if (trimmed.error) console.warn("[community-sync] trim_jobs failed:", trimmed.error.message);
 
   return {
     enabledSources: enabled,

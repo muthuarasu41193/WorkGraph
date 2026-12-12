@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
 from app.ingest.adzuna import fetch_adzuna_jobs
@@ -29,6 +29,7 @@ from app.ingest.greenhouse import fetch_greenhouse_jobs
 from app.ingest.lever import fetch_lever_jobs
 from app.ingest.sync_rss import fetch_public_feed_jobs
 from app.ingest.usajobs import fetch_usajobs_jobs
+from app.ingest.limits import limit_rows, trim_jobs_via_rest
 from app.models import Job
 
 LOG = logging.getLogger(__name__)
@@ -142,7 +143,7 @@ def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]],
     boards["community_jobs"] = len(community_rows)
     all_rows.extend(community_rows)
 
-    return all_rows, boards
+    return limit_rows(all_rows), boards
 
 
 def _chunks(values: list[str], size: int = 500):
@@ -251,6 +252,7 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     }
     agg = persist_normalized_jobs_via_rest(all_rows)
     totals["companies_saved"] = save_companies_via_rest(all_rows, *_supabase_rest_base_and_key())
+    totals["pruned"] = trim_jobs_via_rest(*_supabase_rest_base_and_key()) or 0
     totals["inserted"] = agg["inserted"]
     totals["updated"] = agg["updated"]
     totals["unchanged"] = agg["unchanged"]
@@ -290,6 +292,12 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
 
     agg = persist_normalized_jobs(session, all_rows)
     totals["companies_saved"] = save_companies_via_session(session, all_rows)
+    session.flush()
+    try:
+        with session.begin_nested():
+            totals["pruned"] = int(session.execute(text("select public.trim_jobs()")).scalar() or 0)
+    except Exception as exc:  # the migration may not be applied yet; the rows are already saved
+        LOG.warning("trim_jobs unavailable: %s", exc)
     totals["inserted"] = agg["inserted"]
     totals["updated"] = agg["updated"]
     totals["unchanged"] = agg["unchanged"]
