@@ -93,7 +93,7 @@ export function ShellCommandPalette({
       setTracker([])
       return
     }
-    const jobRes = await fetch(`/api/jobs?q=${encodeURIComponent(needle)}&page_size=6&rank_profile=0`)
+    const jobRes = await fetch(`/api/jobs?q=${encodeURIComponent(needle)}&page_size=6&rank_profile=0&signals=0`)
     if (jobRes.ok) {
       const data = (await jobRes.json()) as { jobs?: { id: string; title: string; company: string }[] }
       const rows = data.jobs ?? []

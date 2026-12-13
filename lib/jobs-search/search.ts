@@ -96,13 +96,22 @@ export async function searchJobRows(supabase: SupabaseClient, filters: JobFilter
 export async function searchJobs(
   supabase: SupabaseClient,
   filters: JobFilters,
-  options: { skills?: string[]; headline?: string | null; summary?: string | null; excludeUrls?: string[] },
+  options: {
+    skills?: string[];
+    headline?: string | null;
+    summary?: string | null;
+    excludeUrls?: string[];
+    pageSize?: number;
+    /** Descriptions are most of a page's weight, so by default only the first card (the one shown open) carries one. */
+    descriptions?: "first" | "all";
+  },
 ): Promise<SearchResult> {
   const skills = (options.skills ?? []).map((skill) => skill.trim()).filter(Boolean).slice(0, 30);
   const profile: ProfileMatchInput = { skills, headline: options.headline, summary: options.summary };
-  const offset = (filters.page - 1) * PAGE_SIZE;
+  const pageSize = options.pageSize ?? PAGE_SIZE;
+  const offset = (filters.page - 1) * pageSize;
   const rerank = filters.sort === "match" && skills.length > 0 && offset < MATCH_WINDOW;
-  const payload = toRpcPayload(filters, { pageSize: PAGE_SIZE, skills, excludeUrls: options.excludeUrls });
+  const payload = toRpcPayload(filters, { pageSize, skills, excludeUrls: options.excludeUrls });
   if (rerank) Object.assign(payload, { limit: MATCH_WINDOW, offset: 0 });
 
   const { data, error } = await supabase.rpc("search_jobs", { f: payload });
@@ -116,14 +125,17 @@ export async function searchJobs(
     const byId = new Map(rows.map((row) => [row.id, row]));
     rows = rankJobRows(rows.map(asRow), profile, { minScore: Number.NEGATIVE_INFINITY })
       .map((ranked) => byId.get(ranked.external_id) as RpcJob)
-      .slice(offset, offset + PAGE_SIZE);
+      .slice(offset, offset + pageSize);
   }
   return {
     ok: true,
-    jobs: rows.map((row) => toItem(row, profile)),
+    jobs: rows.map((row, index) => {
+      const item = toItem(row, profile);
+      return options.descriptions === "all" || index === 0 ? item : { ...item, description: null };
+    }),
     total: result.total,
     facets: result.facets,
     page: filters.page,
-    pageSize: PAGE_SIZE,
+    pageSize,
   };
 }

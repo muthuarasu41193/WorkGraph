@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { after } from "next/server"
 import { cookies } from "next/headers"
 import { JobDecision } from "@/components/jobs/JobDecision"
 import { getSessionUser } from "@/lib/auth/session-server"
@@ -54,9 +55,10 @@ export default async function JobDetailPage({ params }: { params: Promise<Params
   const user = await getSessionUser()
   if (user) {
     const { recordEvent } = await import("@/lib/metrics/record")
-    await recordEvent("match_viewed", user.id)
+    // Counting the view must not hold the page back.
+    after(() => recordEvent("match_viewed", user.id))
   }
-  const profile = user ? await loadUserProfile(user.id) : null
+  const [profile, logo] = await Promise.all([user ? loadUserProfile(user.id) : null, loadLogo(row.company || "")])
   const skills = profile?.skills ?? []
   const job = attachMissingSkills(
     mapJobRowToCard(row, skills, { skills, headline: profile?.headline, summary: profile?.summary }),
@@ -66,7 +68,7 @@ export default async function JobDetailPage({ params }: { params: Promise<Params
   const tailorHref = await tailorHrefForUser(user?.id ?? null, profile)
   return (
     <main>
-      <JobDecision job={job} logo={await loadLogo(job.company)} userId={user?.id ?? null} tailorHref={tailorHref} />
+      <JobDecision job={job} logo={logo} userId={user?.id ?? null} tailorHref={tailorHref} />
     </main>
   )
 }

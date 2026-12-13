@@ -45,7 +45,7 @@ export function toCard(job: JobItem, now = Date.now()): RecommendedJobCard {
     title: job.title,
     company: job.company,
     location: job.location,
-    description: job.description,
+    description: job.description ?? "",
     source: job.source as RecommendedJobCard["source"],
     matchLabel: job.matchPercent === null ? "" : `${job.matchPercent}% match`,
     postedAgo: ageLabel(job.postedAt, now).toLowerCase(),
