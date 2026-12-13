@@ -17,18 +17,58 @@ function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** Drop "Tags:", "Types:", "About {Company}", and the same shape of field-label noise. */
-export function sanitizeJobDescription(raw: string, company?: string | null): string {
-  let text = normalize(raw);
-  if (!text) return "";
+const ENTITIES: Record<string, string> = {
+  amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", bull: "•", middot: "·",
+  lsquo: "‘", rsquo: "’", ldquo: "“", rdquo: "”", euro: "€", pound: "£", auml: "ä", ouml: "ö", uuml: "ü",
+  Auml: "Ä", Ouml: "Ö", Uuml: "Ü", szlig: "ß", eacute: "é",
+};
+/** Feeds encode markup once, and the text inside it once more. */
+const DECODE_PASSES = 2;
+/** A feed's "Tags: …" line is short; anything longer is the posting itself. */
+const TAG_LINE_MAX = 300;
+const BREAK = "\u0001";
 
-  const fieldPrefix = new RegExp(
-    String.raw`^(?:${FIELD_LABEL})\s*:\s*(?:(?!\s+(?:${FIELD_LABEL})\s*:|\s+about\s+).)*`,
-    "i",
-  );
-  while (fieldPrefix.test(text)) {
-    text = normalize(text.replace(fieldPrefix, ""));
+function decodeEntities(value: string): string {
+  return value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, name: string) => {
+    if (name[0] !== "#") return ENTITIES[name] ?? match;
+    const code = name[1] === "x" || name[1] === "X" ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : match;
+  });
+}
+
+/** Feed markup as plain text, with a mark wherever a tag stood. The result is only ever shown as text. */
+function stripMarkup(raw: string): string {
+  let text = raw;
+  for (let pass = 0; pass < DECODE_PASSES; pass += 1) {
+    text = decodeEntities(text)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, BREAK)
+      .replace(/<\/?[a-z][^<>]*>/gi, BREAK)
+      .replace(/<\/?[a-z][^<>]*$/i, BREAK);
   }
+  return text;
+}
+
+const STARTS_WITH_FIELD = new RegExp(String.raw`^(?:${FIELD_LABEL})\s*:`, "i");
+const NEXT_FIELD = new RegExp(String.raw`\s(?:${FIELD_LABEL})\s*:`, "i");
+
+/** Drop leading "Tags: …" style fields, but only where the next field or "About …" shows where they end. */
+function dropFieldLabels(value: string): string {
+  let text = value;
+  while (STARTS_WITH_FIELD.test(text)) {
+    const ends = [text.search(NEXT_FIELD), text.search(/\sAbout\s/)].filter((at) => at > 0);
+    if (!ends.length) break;
+    text = text.slice(Math.min(...ends)).trim();
+  }
+  return text;
+}
+
+/** Plain text of a listing, without feed markup, field-label noise or a leading "About {Company}". */
+export function sanitizeJobDescription(raw: string, company?: string | null): string {
+  let marked = stripMarkup(raw).trim();
+  const firstTag = marked.indexOf(BREAK);
+  if (firstTag > 0 && firstTag <= TAG_LINE_MAX && STARTS_WITH_FIELD.test(marked)) marked = marked.slice(firstTag);
+  let text = dropFieldLabels(normalize(marked.replaceAll(BREAK, " ")));
+  if (!text) return "";
 
   const companyName = company?.trim();
   if (companyName) {
