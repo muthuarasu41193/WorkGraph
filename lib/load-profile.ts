@@ -6,6 +6,7 @@ import { workgraphApiEnabled } from "./workgraph-api";
 import { workgraphBffFetch } from "./workgraph-bff";
 import { createServerSupabaseClient } from "./supabase";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 function asStringArray(value: unknown): string[] {
   return Array.isArray(value)
@@ -51,7 +52,7 @@ function mapRow(data: Record<string, unknown>): Profile {
 }
 
 /** Load profile — Supabase `profiles` when configured, else self-hosted `wg_profiles`. */
-export async function loadUserProfile(userId: string): Promise<Profile | null> {
+async function readUserProfile(userId: string): Promise<Profile | null> {
   if (supabaseConfigured()) {
     const supabase = createServerSupabaseClient(await cookies());
     const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
@@ -70,6 +71,9 @@ export async function loadUserProfile(userId: string): Promise<Profile | null> {
 
   return null;
 }
+
+/** Read once per page render: the layout and the page both need it. */
+export const loadUserProfile = cache(readUserProfile);
 
 export async function requireAuthenticatedUser() {
   return getSessionUser();

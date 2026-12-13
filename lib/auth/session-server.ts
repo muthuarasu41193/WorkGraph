@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { getSupabaseSessionUser } from "../route-auth";
 import { supabaseConfigured } from "../supabase-enabled";
 import { getAuthProvider, supertokensEnabled } from "./config";
@@ -15,8 +16,7 @@ function userIdFromJwtPayload(payload: Record<string, unknown> | undefined): str
   return typeof sub === "string" && sub.length > 0 ? sub : null;
 }
 
-/** Resolve signed-in user for Server Components and Route Handlers. */
-export async function getSessionUser(request?: Request): Promise<SessionUser | null> {
+async function readSessionUser(request?: Request): Promise<SessionUser | null> {
   if (supabaseConfigured()) {
     const { data } = await getSupabaseSessionUser(request);
     if (!data.user) return null;
@@ -72,6 +72,12 @@ export async function getSessionUser(request?: Request): Promise<SessionUser | n
 
   return null;
 }
+
+/**
+ * Resolve signed-in user for Server Components and Route Handlers. Asked once per page render,
+ * however many layouts and loaders want it.
+ */
+export const getSessionUser = cache(readSessionUser);
 
 export async function requireSessionUser(request?: Request): Promise<SessionUser> {
   const user = await getSessionUser(request);

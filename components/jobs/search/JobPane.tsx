@@ -15,6 +15,7 @@ import { ageLabel, payLabel, toCard } from "@/lib/jobs-search/format"
 import type { JobItem } from "@/lib/jobs-search/types"
 
 import type { RowState } from "./JobList"
+import { useJobDescription } from "./useJobDescription"
 
 function SkillList({ title, skills, className }: { title: string; skills: string[]; className: string }) {
   if (!skills.length) return null
@@ -57,8 +58,9 @@ export function JobPane({
   onSave: () => void
   onDismiss: () => void
 }) {
-  const view = jobCardView(toCard(job))
-  const description = sanitizeJobDescription(job.description, job.company)
+  const { text, failed } = useJobDescription(job)
+  const view = jobCardView({ ...toCard(job), description: text ?? "" })
+  const description = sanitizeJobDescription(text ?? "", job.company)
   const facts = [
     job.workMode ? WORK_MODES[job.workMode] : null,
     job.jobType ? JOB_TYPES[job.jobType] : null,
@@ -108,7 +110,7 @@ export function JobPane({
         </div>
       </header>
 
-      {view.trust ? (
+      {view.trust && text !== null ? (
         <div className="mt-4">
           <TrustIndicator {...view.trust} />
         </div>
@@ -129,7 +131,13 @@ export function JobPane({
 
       <section className="mt-6">
         <Text as="h3" role="subheading">About the job</Text>
-        <Text role="body" className="mt-2 whitespace-pre-wrap">{description || "No description is stored for this listing."}</Text>
+        <Text role="body" className="mt-2 whitespace-pre-wrap" aria-busy={text === null && !failed}>
+          {failed
+            ? "The description could not be loaded. Open the full page to read it."
+            : text === null
+              ? "Loading the description…"
+              : description || "No description is stored for this listing."}
+        </Text>
         <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="mt-3 inline-flex min-h-11 items-center text-role-body-small text-accent">
           Open the full page
         </Link>

@@ -20,7 +20,8 @@ export type JobItem = {
   applyUrl: string;
   postedAt: string | null;
   source: string;
-  description: string;
+  /** Null when the list left it out; the job pane then asks for it. */
+  description: string | null;
   companyDomain: string | null;
   logoUrl: string | null;
   /** Null when the viewer has no skills on file. */

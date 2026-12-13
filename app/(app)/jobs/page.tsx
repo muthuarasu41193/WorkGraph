@@ -23,17 +23,19 @@ export default async function JobsPage({
   }
   const filters = parseFilters(params)
   const user = await getSessionUser()
-  const viewer = await loadViewer(user?.id ?? null)
+  const [viewer, stored, applications] = await Promise.all([
+    loadViewer(user?.id ?? null),
+    user ? loadJobPreferences(user.id) : null,
+    loadApplications(user?.id ?? null),
+  ])
   const hasSkills = Boolean(viewer.profile?.skills.length)
 
   // A bare visit starts from saved preferences, written into the URL as filters the person can remove.
-  const stored = user ? await loadJobPreferences(user.id) : null
   const preferred = stored && hasActivePreferences(stored) ? filtersFromPreferences(stored) : null
   if (preferred && hasFilters(preferred) && !hasFilters(filters) && !params.has("prefs") && !params.has("sort")) {
     redirect(`/jobs?${toQuery({ ...preferred, sort: hasSkills ? "match" : "newest" })}&from=prefs`)
   }
 
-  const applications = await loadApplications(user?.id ?? null)
   const [result, tailorHref] = await Promise.all([
     searchForViewer(filters, viewer, applications),
     tailorHrefForUser(user?.id ?? null, viewer.profile),

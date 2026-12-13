@@ -4,6 +4,7 @@ import { getSessionUser } from "../../../lib/auth/session-server";
 import { MISSING_GAPS_SHOWN } from "../../../lib/job-feed";
 import { attachMissingSkillsToJobs } from "../../../lib/job-requirements";
 import { LIVE_JOBS_CLIENT_FILTER_CAP, LIVE_JOBS_MAX_API_PAGE_SIZE, loadLiveJobCardsPage } from "../../../lib/jobs-catalog";
+import { isPreviewQuery, loadPreviewCards } from "../../../lib/jobs-search/preview";
 import { loadUserProfile } from "../../../lib/load-profile";
 import { checkRateLimit } from "../../../lib/hidden-opportunities/rate-limit";
 import { loadPreferenceFeedPage, shouldApplyPreferences } from "../../../lib/preferences/feed";
@@ -71,6 +72,16 @@ async function preferencePage(request: Request, searchParams: URLSearchParams) {
   );
 }
 
+/** The home, onboarding and command-palette boxes ask for a handful of matches while someone types. */
+async function previewResponse(searchParams: URLSearchParams) {
+  const supabase = createServerSupabaseClient(await cookies());
+  const preview = await loadPreviewCards(supabase, searchParams);
+  if (!preview) {
+    return NextResponse.json({ ok: false, jobs: [], total: 0, error: "Could not load jobs from Supabase" }, { status: 503 });
+  }
+  return NextResponse.json({ ok: true, ...preview, source: "live" });
+}
+
 /**
  * Paginated live jobs for the profile Jobs tab (supports search + filter query params).
  * GET /api/jobs?page=1&page_size=100&q=engineer&src=greenhouse,lever
@@ -78,6 +89,7 @@ async function preferencePage(request: Request, searchParams: URLSearchParams) {
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   if (searchParams.get("prefs") === "1") return preferencePage(request, searchParams);
+  if (isPreviewQuery(searchParams)) return previewResponse(searchParams);
   const parsed = parseJobSearchQuery(searchParams);
   const pageSizeCap = parsed.rankByProfile ? LIVE_JOBS_MAX_API_PAGE_SIZE : LIVE_JOBS_CLIENT_FILTER_CAP;
   const pageSize = Math.min(pageSizeCap, parsed.pageSize);

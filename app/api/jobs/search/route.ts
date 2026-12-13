@@ -29,8 +29,10 @@ export async function GET(request: Request) {
     )
   }
   const filters = parseFilters(new URL(request.url).searchParams)
-  const viewer = await loadViewer(userId)
-  const applications = filters.hideApplied ? await loadApplications(userId) : []
+  const [viewer, applications] = await Promise.all([
+    loadViewer(userId),
+    filters.hideApplied ? loadApplications(userId) : [],
+  ])
   const result = await searchForViewer(filters, viewer, applications)
   if (!result.ok) {
     return NextResponse.json({ ok: false, error: MESSAGES[result.reason] }, { status: 503, headers })
