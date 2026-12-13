@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
+import { companyKey } from "@/lib/jobs-search/filters"
 import { readSavedSearches, subscribeSavedSearches } from "@/lib/saved-searches"
 import { fuzzyScore, SHELL_DESTINATIONS } from "@/lib/shell-nav"
 
@@ -103,7 +104,7 @@ export function ShellCommandPalette({
             id: `co-${job.company}`,
             label: job.company,
             hint: "Company",
-            href: `/jobs?company=${encodeURIComponent(job.company)}`,
+            href: `/jobs?company=${encodeURIComponent(companyKey(job.company))}`,
           })
         }
       }

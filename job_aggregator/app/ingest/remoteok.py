@@ -73,6 +73,7 @@ def fetch_remoteok_jobs() -> list[dict[str, Any]]:
         )
         if row is None:
             continue
+        row["company_logo_url"] = str(item.get("company_logo") or item.get("logo") or "")
         normalized.append(row)
         seen_urls.add(apply_url)
 

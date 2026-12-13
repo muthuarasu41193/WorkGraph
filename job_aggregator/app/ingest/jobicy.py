@@ -119,6 +119,7 @@ def fetch_jobicy_jobs() -> list[dict[str, Any]]:
         )
         if row is None:
             continue
+        row["company_logo_url"] = str(job.get("companyLogo") or "")
         normalized.append(row)
         seen_urls.add(apply_url)
 

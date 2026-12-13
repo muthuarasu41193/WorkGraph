@@ -174,6 +174,9 @@ def _fetch_pages(
             )
             if row is None:
                 continue
+            profile = job.get("company") if isinstance(job.get("company"), dict) else {}
+            row["company_logo_url"] = str(profile.get("logo_url") or "")
+            row["company_website"] = str(profile.get("website") or "")
             normalized.append(row)
             seen_urls.add(apply_url)
 

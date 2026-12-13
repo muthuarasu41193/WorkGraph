@@ -4,24 +4,22 @@
  */
 
 import type { JobRow } from "@/lib/job-dashboard";
-import type { JobsCatalogFilters } from "@/lib/jobs-catalog";
 import { scoreJobRow, type ProfileMatchInput } from "@/lib/job-match";
-import { parseJobSearchQuery } from "@/lib/validation/job-search";
+import { parseFilters, type JobFilters } from "@/lib/jobs-search/filters";
 
 import type { AlertMatchJob, JobAlert } from "./types";
 
 export const ALERT_MATCH_LIMIT = 10;
 
-export type AlertCatalogFetch = (filters: JobsCatalogFilters | undefined, since: Date) => Promise<JobRow[]>;
+export type AlertCatalogFetch = (filters: JobFilters, since: Date) => Promise<JobRow[]>;
 
 /** Jobs flagged by Prompt 6 scam/payment heuristics must never enter a digest. */
 export function isPaymentRequestedJob(row: JobRow & { payment_requested?: boolean | null }): boolean {
   return row.payment_requested === true;
 }
 
-function filtersFromAlertQuery(query: string): JobsCatalogFilters | undefined {
-  const params = new URLSearchParams(query.startsWith("?") ? query.slice(1) : query);
-  return parseJobSearchQuery(params).filters;
+function filtersFromAlertQuery(query: string): JobFilters {
+  return parseFilters(new URLSearchParams(query.startsWith("?") ? query.slice(1) : query));
 }
 
 function postedSince(row: JobRow, since: Date): boolean {

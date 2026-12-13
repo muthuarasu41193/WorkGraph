@@ -321,10 +321,12 @@ def _cmd_ingest_community() -> int:
         import asyncio
 
         from app.ingest.community_runner import fetch_community_jobs_async
-        from app.ingest.supabase_rest import persist_normalized_jobs_via_rest
+        from app.ingest.limits import trim_jobs_via_rest
+        from app.ingest.supabase_rest import _supabase_rest_base_and_key, persist_normalized_jobs_via_rest
 
         rows = asyncio.run(fetch_community_jobs_async())
         stats = persist_normalized_jobs_via_rest(rows)
+        trim_jobs_via_rest(*_supabase_rest_base_and_key())
         print(json.dumps({"community_ingestion": stats, "normalized_rows": len(rows)}, indent=2))
         print(
             "\n*** Wrote to Supabase via REST (SUPABASE_SERVICE_ROLE_KEY). "

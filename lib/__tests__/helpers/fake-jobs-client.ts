@@ -85,6 +85,20 @@ export function fakeJobsClient(rows: JobRow[]) {
         filters.push((row) => any.some((p) => p(row)));
         return builder;
       },
+      ilike(column: string, pattern: string) {
+        const needle = pattern.replace(/%/g, "").toLowerCase();
+        filters.push((row) => readColumn(row, column).toLowerCase().includes(needle));
+        return builder;
+      },
+      /** Stands in for full-text search: every prefix term must appear somewhere in the posting. */
+      textSearch(_column: string, query: string) {
+        const words = query.split(" & ").map((term) => term.replace(/^'|':\*$/g, ""));
+        filters.push((row) => {
+          const text = `${row.title} ${row.company} ${row.location} ${row.description}`.toLowerCase();
+          return words.every((word) => text.includes(word));
+        });
+        return builder;
+      },
       order() {
         query.ordered = true;
         return builder;

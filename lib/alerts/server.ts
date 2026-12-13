@@ -11,7 +11,7 @@ import {
   type AlertFrequency,
   type AlertUpdateInput,
 } from "@/lib/validation/alerts";
-import { parseJobSearchQuery } from "@/lib/validation/job-search";
+import { parseFilters, toQuery } from "@/lib/jobs-search/filters";
 import { ValidationError } from "@/lib/validation/errors";
 
 import type { JobAlert } from "./types";
@@ -49,15 +49,7 @@ function mapAlertRow(row: Record<string, unknown>): JobAlert {
 /** Normalize and re-parse so stored queries match what /jobs would show. */
 export function normalizeAlertQuery(raw: string): string {
   const params = new URLSearchParams(raw.startsWith("?") ? raw.slice(1) : raw);
-  const parsed = parseJobSearchQuery(params);
-  const out = new URLSearchParams();
-  if (parsed.q) out.set("q", parsed.q);
-  if (parsed.sources.length) out.set("src", parsed.sources.join(","));
-  if (parsed.dateWindow) out.set("date", parsed.dateWindow);
-  if (parsed.locationMode) out.set("locMode", parsed.locationMode);
-  if (parsed.locationQuery) out.set("loc", parsed.locationQuery);
-  if (parsed.company) out.set("company", parsed.company);
-  if (parsed.jobTypes.length) out.set("type", parsed.jobTypes.join(","));
+  const out = new URLSearchParams(toQuery({ ...parseFilters(params), page: 1 }));
   // Preserve non-catalog client filters that users save from /jobs.
   for (const key of [
     "match",
@@ -71,10 +63,8 @@ export function normalizeAlertQuery(raw: string): string {
     "companySize",
     "industry",
     "benefits",
-    "visa",
     "easy",
     "reqSkills",
-    "sort",
   ]) {
     const value = params.get(key);
     if (value) out.set(key, value);

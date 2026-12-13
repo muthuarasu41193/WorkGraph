@@ -84,11 +84,11 @@ describe("alert API stays session scoped", () => {
     assert.ok(eqCount >= 5, `expected owner filters on every mutation, found ${eqCount}`);
   });
 
-  it("normalizeAlertQuery uses the same parseJobSearchQuery as /jobs", () => {
+  it("normalizeAlertQuery uses the same filter reader as /jobs", () => {
     const query = normalizeAlertQuery("q=react&src=greenhouse&locMode=remote&bogus=1&match=75");
     assert.match(query, /q=react/);
     assert.match(query, /src=greenhouse/);
-    assert.match(query, /locMode=remote/);
+    assert.match(query, /mode=remote/);
     assert.match(query, /match=75/);
     assert.doesNotMatch(query, /bogus=/);
   });

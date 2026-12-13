@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth/session-server"
 import { fetchLiveJobByPublicId, mapJobRowToCard } from "@/lib/jobs-catalog"
 import { MISSING_SKILLS_DETAIL_LIMIT, attachMissingSkills } from "@/lib/job-requirements"
 import { tailorHrefForUser } from "@/lib/job-tailor-link"
+import { companyKey } from "@/lib/jobs-search/filters"
 import { loadUserProfile } from "@/lib/load-profile"
 import { createServerSupabaseClient } from "@/lib/supabase"
 import { Text } from "@/components/ui/text"
@@ -30,6 +31,13 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     title: `${title} at ${company}`,
     description: (sanitizeJobDescription(row.description || "", company) || `${title} at ${company}`).slice(0, 180),
   }
+}
+
+/** Absent logos are normal, so a failed lookup shows initials. */
+async function loadLogo(company: string) {
+  const supabase = createServerSupabaseClient(await cookies())
+  const { data } = await supabase.from("companies").select("logo_url, domain").eq("company_key", companyKey(company)).maybeSingle()
+  return data as { logo_url: string | null; domain: string | null } | null
 }
 
 export default async function JobDetailPage({ params }: { params: Promise<Params> }) {
@@ -58,7 +66,7 @@ export default async function JobDetailPage({ params }: { params: Promise<Params
   const tailorHref = await tailorHrefForUser(user?.id ?? null, profile)
   return (
     <main>
-      <JobDecision job={job} userId={user?.id ?? null} tailorHref={tailorHref} />
+      <JobDecision job={job} logo={await loadLogo(job.company)} userId={user?.id ?? null} tailorHref={tailorHref} />
     </main>
   )
 }
