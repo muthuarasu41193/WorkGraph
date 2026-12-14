@@ -288,6 +288,8 @@ describe("job-listing-filters", () => {
       baseJob({
         id: "closed",
         description: "Compensation: $90,000 per year",
+        // Age only says "closed" for job-board copies; employer listings are removed when they close.
+        source: "arbeitnow",
         postedAtIso: new Date(Date.now() - 45 * 86_400_000).toISOString(),
       }),
     );

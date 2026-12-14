@@ -3,7 +3,7 @@
 import { Bookmark, X } from "lucide-react"
 
 import { CompanyLogo } from "@/components/jobs/CompanyLogo"
-import { isJobStale } from "@/lib/job-staleness"
+import { isMaybeClosed } from "@/lib/job-staleness"
 import { WORK_MODES } from "@/lib/jobs-search/filters"
 import { ageLabel, payLabel } from "@/lib/jobs-search/format"
 import type { JobItem } from "@/lib/jobs-search/types"
@@ -29,7 +29,7 @@ function Row({
   onDismiss: () => void
 }) {
   const pay = payLabel(job.salary)
-  const stale = isJobStale(job.postedAt)
+  const stale = isMaybeClosed(job.postedAt, job.source)
   const notes = [state.saved ? "Saved" : null, state.applied ? "Applied" : null].filter(Boolean).join(" · ")
   return (
     <li className={cn("relative border-b border-hairline", selected ? "lg:bg-accent-wash" : "hover:bg-surface-sunken")}>

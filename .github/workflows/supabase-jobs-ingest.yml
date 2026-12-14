@@ -59,6 +59,8 @@ jobs:
 
       - name: Run ATS ingest (no embeddings)
         env:
+          # Every verified company board with an India job. See docs/inventory/2026-12-proposal.md.
+          COMPANIES_JSON: boards.wave1.json
           DATABASE_URL: ${{ secrets.JOBS_DATABASE_URL }}
           DATABASE_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           DATABASE_POOLER_HOST: ${{ secrets.SUPABASE_POOLER_HOST }}

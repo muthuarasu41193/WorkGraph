@@ -1,4 +1,4 @@
-import { isJobStale, STALE_AFTER_DAYS } from "@/lib/job-staleness"
+import { isMaybeClosed, STALE_AFTER_DAYS } from "@/lib/job-staleness"
 
 export const RISK_CODES = [
   "payment_requested",
@@ -173,7 +173,7 @@ export function riskFlags(job: JobRiskInput): RiskFlag[] {
 
   if (asksForPayment(text)) flags.push({ code: "payment_requested", ...COPY.payment_requested })
   if (isOffplatformOnly(job)) flags.push({ code: "offplatform_only", ...COPY.offplatform_only })
-  if (isJobStale(typeof job.postedAtIso === "string" ? job.postedAtIso : null, job.now)) {
+  if (isMaybeClosed(typeof job.postedAtIso === "string" ? job.postedAtIso : null, job.source, job.now)) {
     flags.push({ code: "stale", ...COPY.stale })
   }
   if (/\btalent pool\b/i.test(text) || /\bfuture openings?\b/i.test(text) || /\balways hiring\b/i.test(text)) {

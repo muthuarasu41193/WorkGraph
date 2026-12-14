@@ -16,3 +16,11 @@ export function isJobStale(iso: string | null | undefined, now = Date.now()): bo
   const days = postedAgeDays(iso, now)
   return days != null && days > STALE_AFTER_DAYS
 }
+
+/** Read from the employer's own board, so the import removes it when it closes (public.close_jobs). */
+const REMOVED_WHEN_CLOSED = new Set(["greenhouse", "lever", "ashby"])
+
+/** Whether to tell people a posting may be closed. Age says nothing about one the employer still lists. */
+export function isMaybeClosed(iso: string | null | undefined, source: string | null | undefined, now = Date.now()): boolean {
+  return !REMOVED_WHEN_CLOSED.has(source ?? "") && isJobStale(iso, now)
+}

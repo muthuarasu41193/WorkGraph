@@ -75,7 +75,7 @@ def fetch_greenhouse_jobs(board_token: str) -> list[dict[str, Any]]:
         raw_content = job.get("content")
         description = clean_description(str(raw_content or ""))
 
-        posted_at = _parse_dt(job.get("updated_at")) or _parse_dt(job.get("first_published"))
+        posted_at = _parse_dt(job.get("first_published")) or _parse_dt(job.get("updated_at"))
 
         canon = canonical_job_text(title, company_name, location, description)
         normalized.append(
