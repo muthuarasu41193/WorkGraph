@@ -9,7 +9,6 @@
 import { unstable_noStore as noStore } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapJobRowToCard } from "./jobs-catalog";
-import { searchText } from "./jobs-search/filters";
 import { PROFILE_MATCH_MIN_PERCENT, rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
 import {
   fetchLiveHiringSignalJobCards,
@@ -240,36 +239,55 @@ async function fetchListingStats(
   return { ok: true, total: totalRes.count ?? 0, bySource: {} };
 }
 
-/** Enough to pick the best matches from, without reading the whole catalogue on every visit. */
-const CANDIDATE_LIMIT = 400;
-/** Shown when the profile has no skills, or no posting mentions one. */
+/** search_jobs returns at most 100 rows a call. */
+const CANDIDATE_PAGE = 100;
+const CANDIDATE_PAGES = 2;
+/** Shown when the profile has no skills, or the ranking call fails. */
 const NEWEST_LIMIT = 150;
 const SKILL_LIMIT = 30;
 const RECOMMENDED_LIMIT = 60;
 
-/** A web-search query for postings that mention any of the profile's skills. */
-export function skillSearchQuery(skills: string[]): string {
-  return skills
-    .map((skill) => searchText(skill).replace(/["()]/g, " ").replace(/\s+/g, " ").trim())
-    .filter(Boolean)
-    .slice(0, SKILL_LIMIT)
-    .map((skill) => `"${skill}"`)
-    .join(" or ");
+type RankedJob = Omit<JobRow, "id" | "external_id" | "kind" | "classification" | "is_community"> & { id: string };
+
+/**
+ * The postings that mention the most of these skills, ranked by the database over the whole
+ * catalogue, so a visit never reads every row to find them.
+ */
+async function fetchSkillMatches(supabase: SupabaseClient, skills: string[]): Promise<JobRow[]> {
+  const pages = await Promise.all(
+    Array.from({ length: CANDIDATE_PAGES }, (_, page) =>
+      supabase.rpc("search_jobs", {
+        f: { sort: "skills", skills, limit: CANDIDATE_PAGE, offset: page * CANDIDATE_PAGE },
+      }),
+    ),
+  );
+  return pages.flatMap(({ data, error }) => {
+    if (error) console.warn("[job-dashboard] search_jobs failed:", error.code);
+    const jobs = (data as { jobs?: RankedJob[] } | null)?.jobs ?? [];
+    return jobs.map((job) => ({
+      ...job,
+      id: 0,
+      external_id: job.id,
+      kind: "listing",
+      classification: null,
+      is_community: false,
+    }));
+  });
 }
 
 async function fetchJobRows(supabase: SupabaseClient, skills: string[]): Promise<JobRow[] | null> {
-  const listings = () => supabase.from("jobs").select(JOB_SELECT_COLUMNS).eq("is_community", false);
-  const query = skillSearchQuery(skills);
-  if (query) {
-    const { data, error } = await listings()
-      .textSearch("search_tsv", query, { type: "websearch", config: "english" })
-      .order("posted_at", { ascending: false })
-      .limit(CANDIDATE_LIMIT);
-    if (error) console.warn("[job-dashboard] skill search error:", error.message, error.code);
-    else if (data?.length) return data as JobRow[];
+  const wanted = skills.map((skill) => skill.trim()).filter(Boolean).slice(0, SKILL_LIMIT);
+  if (wanted.length) {
+    const matches = await fetchSkillMatches(supabase, wanted);
+    if (matches.length) return matches;
   }
 
-  const { data, error } = await listings().order("posted_at", { ascending: false }).limit(NEWEST_LIMIT);
+  const { data, error } = await supabase
+    .from("jobs")
+    .select(JOB_SELECT_COLUMNS)
+    .eq("is_community", false)
+    .order("posted_at", { ascending: false })
+    .limit(NEWEST_LIMIT);
   if (error) {
     console.warn("[job-dashboard] jobs select error:", error.message, error.code);
     return null;
