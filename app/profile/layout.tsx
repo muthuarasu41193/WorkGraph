@@ -33,21 +33,19 @@ export default async function ProfileLayout({ children }: { children: React.Reac
     feedDemoHint: "empty_table",
   };
 
-  const tailorHrefPromise = tailorHrefForUser(sessionUser.id, profile);
-
-  if (supabaseConfigured()) {
-    const supabase = createServerSupabaseClient(await cookies());
-    jobDashboard = await loadProfileJobDashboard(supabase, sessionUser.id, {
-      skills: profile.skills,
-      headline: profile.headline,
-      summary: profile.summary,
-    });
-  }
-
-  const [semanticJobMatches, tailorHref] = await Promise.all([
+  const supabase = supabaseConfigured() ? createServerSupabaseClient(await cookies()) : null;
+  const [loaded, semanticJobMatches, tailorHref] = await Promise.all([
+    supabase
+      ? loadProfileJobDashboard(supabase, sessionUser.id, {
+          skills: profile.skills,
+          headline: profile.headline,
+          summary: profile.summary,
+        })
+      : null,
     loadSemanticJobMatches(profile, 12),
-    tailorHrefPromise,
+    tailorHrefForUser(sessionUser.id, profile),
   ]);
+  if (loaded) jobDashboard = loaded;
 
   const homeDashboard = (
     <VaultHome profile={profile} recommendedJobs={jobDashboard.recommended} />

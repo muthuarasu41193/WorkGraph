@@ -8,7 +8,8 @@
 
 import { unstable_noStore as noStore } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { fetchLiveJobsCatalog, mapJobRowToCard } from "./jobs-catalog";
+import { mapJobRowToCard } from "./jobs-catalog";
+import { searchText } from "./jobs-search/filters";
 import { PROFILE_MATCH_MIN_PERCENT, rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
 import {
   fetchLiveHiringSignalJobCards,
@@ -239,9 +240,41 @@ async function fetchListingStats(
   return { ok: true, total: totalRes.count ?? 0, bySource: {} };
 }
 
-async function fetchJobRows(supabase: SupabaseClient): Promise<JobRow[] | null> {
-  const { rows } = await fetchLiveJobsCatalog(supabase, { maxRows: 5000 });
-  return rows;
+/** Enough to pick the best matches from, without reading the whole catalogue on every visit. */
+const CANDIDATE_LIMIT = 400;
+/** Shown when the profile has no skills, or no posting mentions one. */
+const NEWEST_LIMIT = 150;
+const SKILL_LIMIT = 30;
+const RECOMMENDED_LIMIT = 60;
+
+/** A web-search query for postings that mention any of the profile's skills. */
+export function skillSearchQuery(skills: string[]): string {
+  return skills
+    .map((skill) => searchText(skill).replace(/["()]/g, " ").replace(/\s+/g, " ").trim())
+    .filter(Boolean)
+    .slice(0, SKILL_LIMIT)
+    .map((skill) => `"${skill}"`)
+    .join(" or ");
+}
+
+async function fetchJobRows(supabase: SupabaseClient, skills: string[]): Promise<JobRow[] | null> {
+  const listings = () => supabase.from("jobs").select(JOB_SELECT_COLUMNS).eq("is_community", false);
+  const query = skillSearchQuery(skills);
+  if (query) {
+    const { data, error } = await listings()
+      .textSearch("search_tsv", query, { type: "websearch", config: "english" })
+      .order("posted_at", { ascending: false })
+      .limit(CANDIDATE_LIMIT);
+    if (error) console.warn("[job-dashboard] skill search error:", error.message, error.code);
+    else if (data?.length) return data as JobRow[];
+  }
+
+  const { data, error } = await listings().order("posted_at", { ascending: false }).limit(NEWEST_LIMIT);
+  if (error) {
+    console.warn("[job-dashboard] jobs select error:", error.message, error.code);
+    return null;
+  }
+  return (data ?? []) as JobRow[];
 }
 
 async function fetchCommunityRows(supabase: SupabaseClient): Promise<JobRow[] | null> {
@@ -291,7 +324,7 @@ function countBySourceFromJobRows(rows: JobRow[]): Partial<Record<JobFeedSource,
 function recommendedFromJobRows(
   rows: JobRow[],
   profile: ProfileMatchInput,
-  limit = 150,
+  limit = RECOMMENDED_LIMIT,
 ): RecommendedJobCard[] {
   const ranked = rankJobRows(rows, profile, { limit });
   if (ranked.length > 0) {
@@ -335,8 +368,7 @@ async function loadProfileJobDashboardCore(
     summary: profile.summary ?? null,
   };
   noStore();
-  const pipeline = await fetchPipelineCounts(supabase, userId);
-  const stats = await fetchListingStats(supabase);
+  const [pipeline, stats] = await Promise.all([fetchPipelineCounts(supabase, userId), fetchListingStats(supabase)]);
 
   if (!stats.ok) {
     const communityRows = await fetchCommunityRows(supabase);
@@ -357,7 +389,7 @@ async function loadProfileJobDashboardCore(
   }
 
   if (stats.total > 0) {
-    const [communityRows, atsRows] = await Promise.all([fetchCommunityRows(supabase), fetchJobRows(supabase)]);
+    const [communityRows, atsRows] = await Promise.all([fetchCommunityRows(supabase), fetchJobRows(supabase, matchProfile.skills)]);
     const communityPosts =
       communityRows && communityRows.length > 0
         ? communityRows.map((row) => rowToCard(row, { skills: [], headline: null, summary: null }))
@@ -425,7 +457,7 @@ async function loadProfileJobDashboardCore(
     };
   }
 
-  const ranked = rankJobRows(communityForRank, matchProfile, { limit: 250 });
+  const ranked = rankJobRows(communityForRank, matchProfile, { limit: RECOMMENDED_LIMIT });
   const recommended =
     ranked.length > 0 ? ranked.map((r) => rowToCard(r, matchProfile)) : [];
   const listingsBySource = countBySourceFromJobRows(communityForRank);
