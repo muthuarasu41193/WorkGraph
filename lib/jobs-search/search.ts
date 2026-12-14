@@ -16,7 +16,7 @@ export const PAGE_SIZE = 25;
 const MATCH_WINDOW = 100;
 const MISSING_SHOWN = 6;
 
-type RpcJob = {
+export type RpcJob = {
   id: string;
   title: string;
   company: string;
@@ -47,7 +47,7 @@ type RpcResult = { total: number; jobs: RpcJob[]; facets: JobFacets };
 
 const asRow = (job: RpcJob) => ({ ...job, external_id: job.id, kind: "listing", classification: null, is_community: false }) as unknown as JobRow;
 
-function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
+export function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
   const hasSkills = profile.skills.length > 0;
   const scored = hasSkills ? scoreJobRow(asRow(job), profile) : null;
   const matched = scored?.matchedSkills ?? [];

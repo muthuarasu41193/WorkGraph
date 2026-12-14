@@ -3,11 +3,13 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CompanyLogo } from "@/components/jobs/CompanyLogo"
+import { JobAiTools } from "@/components/jobs/JobAiTools"
 import { JobDescription } from "@/components/jobs/JobDescription"
+import { JobHeader } from "@/components/jobs/JobHeader"
+import { MatchBreakdown } from "@/components/jobs/MatchBreakdown"
+import type { ViewerFit } from "@/lib/jobs-search/fit"
+import type { JobItem } from "@/lib/jobs-search/types"
 import { companyKey } from "@/lib/jobs-search/filters"
-import { FreshnessIndicator } from "@/components/product/FreshnessIndicator"
-import { MatchScore, MissingSkillsLine } from "@/components/product/MatchScore"
 import { SalaryDisplay } from "@/components/product/SalaryDisplay"
 import { SourceAttribution } from "@/components/product/SourceAttribution"
 import { TrustIndicator } from "@/components/product/TrustIndicator"
@@ -17,7 +19,6 @@ import { toast } from "@/hooks/use-toast"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
 import { jobCardView } from "@/lib/job-feed"
 import { AIProvenance } from "@/components/product/AIProvenance"
-import { JobTailoringPanel } from "@/components/jobs/JobTailoringPanel"
 import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary"
 import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { trackApplied } from "@/lib/resume-studio/track-applied"
@@ -39,14 +40,16 @@ function readIds(): string[] {
 
 export function JobDecision({
   job,
+  item,
+  viewer = null,
   userId,
   tailorHref = null,
-  logo = null,
 }: {
   job: RecommendedJobCard
+  item: JobItem
+  viewer?: ViewerFit | null
   userId: string | null
   tailorHref?: string | null
-  logo?: { logo_url: string | null; domain: string | null } | null
 }) {
   const router = useRouter()
   const collapsed = useSyncExternalStore(subscribeCollapse, () => window.localStorage.getItem("wg-shell-collapsed") === "1", () => false)
@@ -67,7 +70,6 @@ export function JobDecision({
   const previous = index > 0 ? ids[index - 1] : null
   const next = index >= 0 && index < ids.length - 1 ? ids[index + 1] : null
   const [askTrack, setAskTrack] = useState(false)
-  const [copying, setCopying] = useState(false)
 
   function go(id: string | null) {
     if (!id) return
@@ -121,32 +123,6 @@ export function JobDecision({
     toast({ title: "Added to your tracker", variant: "success" })
   }
 
-  async function tailorResume() {
-    if (!userId) {
-      router.push(`/login?next=/jobs/${encodeURIComponent(job.id)}`)
-      return
-    }
-    setCopying(true)
-    try {
-      const res = await fetch("/api/resume-documents/copy", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jobId: job.id }),
-      })
-      const data = (await res.json()) as { document?: { id?: string }; error?: string }
-      if (!res.ok || !data.document?.id) {
-        toast({ title: data.error ?? "Could not prepare a tailored resume. Try again.", variant: "error" })
-        return
-      }
-      router.push(`/documents/resume/${encodeURIComponent(data.document.id)}?tab=job`)
-    } catch {
-      toast({ title: "Could not prepare a tailored resume. Try again.", variant: "error" })
-    } finally {
-      setCopying(false)
-    }
-  }
-
   async function share() {
     const url = `${window.location.origin}/jobs/${encodeURIComponent(job.id)}`
     try {
@@ -169,17 +145,8 @@ export function JobDecision({
           </Link>
         </div>
       ) : null}
-      <header className="space-y-2">
-        <div className="flex items-center gap-3">
-          <CompanyLogo company={job.company} logoUrl={logo?.logo_url} domain={logo?.domain} size="lg" />
-          <Text role="body">{job.company}</Text>
-        </div>
-        <Text as="h2" role="heading">{job.title}</Text>
-        <SalaryDisplay salary={view.salary} />
-        <Text role="body-small" className="text-ink-muted">{job.location} · {view.remoteType}</Text>
-        <FreshnessIndicator {...view.freshness} />
-        <MatchScore {...view.match} tailorHref={tailorHref} />
-        <div className="pt-2">
+      <JobHeader job={item}>
+        <div className="mt-4">
           {view.stale || !job.applyUrl ? (
             <Button type="button" className="min-h-11" disabled>
               {view.stale ? "Apply unavailable — posting may be closed" : "No apply link is stored"}
@@ -188,25 +155,14 @@ export function JobDecision({
             <Button type="button" className="min-h-11" onClick={apply}>{view.applyLabel}</Button>
           )}
         </div>
-      </header>
+      </JobHeader>
 
-      <section className="mt-8 space-y-2">
-        <Text as="h3" role="subheading">Match</Text>
-        {job.matchedSkills.length > 0 ? (
-          <ul className="space-y-1">
-            {job.matchedSkills.map((skill) => (
-              <li key={skill} className="text-role-body-small text-positive">Met: {skill}</li>
-            ))}
-          </ul>
-        ) : (
-          <Text role="body-small">Not scored against a profile, or none of the profile skills appear in this listing.</Text>
-        )}
-        <MissingSkillsLine skills={job.missingSkills ?? []} tailorHref={tailorHref} />
-        <AIProvenance summary="The match line is an estimate when a profile was compared. It is not a hiring decision." />
-        <Link href="/interview-vault" className="inline-flex min-h-11 items-center text-role-body-small text-accent">
+      <div className="mt-8">
+        <MatchBreakdown job={item} viewer={viewer} tailorHref={tailorHref} />
+        <Link href="/interview-vault" className="mt-2 inline-flex min-h-11 items-center text-role-body-small text-accent">
           Prepare with the interview vault
         </Link>
-      </section>
+      </div>
 
       <section className="mt-8 space-y-2">
         <Text as="h3" role="subheading">Role text we stored</Text>
@@ -231,10 +187,9 @@ export function JobDecision({
         )}
       </section>
 
-      <Button type="button" className="mt-8 min-h-11" disabled={copying} onClick={() => void tailorResume()}>
-        {copying ? "Preparing your copy…" : "Tailor resume"}
-      </Button>
-      <JobTailoringPanel jobId={job.id} userId={userId} />
+      <div className="mt-8">
+        <JobAiTools key={job.id} jobId={job.id} userId={userId} />
+      </div>
 
       <section className="mt-8 space-y-2">
         <Text as="h3" role="subheading">Company</Text>

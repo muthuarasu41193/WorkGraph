@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { feedFocusAnnouncement, nextListIndex } from "@/lib/a11y"
 import { relaxQuery } from "@/lib/job-feed"
 import { activeChips, EMPTY_FILTERS, SORTS, type JobFilters, type Sort, MAX_PAGE } from "@/lib/jobs-search/filters"
+import type { ViewerFit } from "@/lib/jobs-search/fit"
 import type { AppliedRef } from "@/lib/jobs-search/for-viewer"
 import type { JobItem } from "@/lib/jobs-search/types"
 import { cn } from "@/lib/utils"
@@ -52,6 +53,7 @@ type Props = {
   hasSkills: boolean
   tailorHref: string | null
   preferencesApplied: boolean
+  viewer?: ViewerFit | null
 }
 
 function Skeleton() {
@@ -75,7 +77,7 @@ function isTyping(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT|BUTTON)$/.test(target.tagName))
 }
 
-export function JobsSearch({ initial, userId, applications, hasSkills, tailorHref, preferencesApplied }: Props) {
+export function JobsSearch({ initial, userId, applications, hasSkills, tailorHref, preferencesApplied, viewer = null }: Props) {
   const router = useRouter()
   const { filters, result, error, loading, selectedId, setFilters, select, retry } = useJobSearch(initial)
   const actions = useJobActions(userId, applications)
@@ -272,6 +274,8 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
               job={selected}
               state={actions.stateOf(selected)}
               tailorHref={tailorHref}
+              userId={userId}
+              viewer={viewer}
               onApply={() => actions.apply(selected)}
               onSave={() => actions.save(selected)}
               onDismiss={() => actions.dismiss(selected)}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { Sparkles } from "lucide-react";
 import { apiErrorMessage, readApiJson, withSupabaseAuthHeaders } from "@/lib/api-fetch";
 import {
@@ -106,6 +107,27 @@ export function CoverLetterSection({ hasResume, contact }: Props) {
   useEffect(() => {
     void loadSaved();
   }, [loadSaved]);
+
+  // "Write a cover letter" on a job arrives with ?job=; the form starts from that posting.
+  const fromJob = useSearchParams().get("job");
+  useEffect(() => {
+    if (!fromJob) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const res = await fetch(`/api/jobs/description?id=${encodeURIComponent(fromJob)}`, { signal: controller.signal });
+        const data = (await res.json()) as { ok?: boolean; title?: string; company?: string; description?: string };
+        if (!res.ok || !data.ok) throw new Error("not loaded");
+        // Whatever the person has already typed stays.
+        setJobTitle((current) => current || (data.title ?? "").slice(0, LIMITS.jobTitle));
+        setCompany((current) => current || (data.company ?? "").slice(0, LIMITS.company));
+        setJobDescription((current) => current || (data.description ?? "").slice(0, JOB_DESCRIPTION_MAX));
+      } catch {
+        if (!controller.signal.aborted) setError("That job could not be loaded. Paste its details below.");
+      }
+    })();
+    return () => controller.abort();
+  }, [fromJob]);
 
   const canGenerate =
     (useUpload ? resumeFile !== null : hasResume) &&
