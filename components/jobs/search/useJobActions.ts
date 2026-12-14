@@ -11,21 +11,13 @@ import type { AppliedRef } from "@/lib/jobs-search/for-viewer"
 import type { JobItem } from "@/lib/jobs-search/types"
 import { trackApplied } from "@/lib/resume-studio/track-applied"
 
-function ids(raw: string, pick: (item: unknown) => unknown): Set<string> {
-  try {
-    const parsed = JSON.parse(raw || "[]") as unknown
-    if (!Array.isArray(parsed)) return new Set()
-    return new Set(parsed.map(pick).filter((id): id is string => typeof id === "string"))
-  } catch {
-    return new Set()
-  }
-}
-
 export function useJobActions(userId: string | null, applications: AppliedRef[]) {
   const router = useRouter()
   const { savedIds: saved, toggle: toggleSaved } = useSavedJobs(userId)
   const dismissedRaw = useSyncExternalStore(subscribeDismissedJobs, dismissedSnapshot, () => "")
-  const dismissed = useMemo(() => ids(dismissedRaw, (item) => (item as { id?: unknown })?.id), [dismissedRaw])
+  // The raw string is the snapshot React compares; the list is read again whenever it changes.
+  const hidden = useMemo(() => (dismissedRaw ? readDismissedJobs() : []), [dismissedRaw])
+  const dismissed = useMemo(() => new Set(hidden.map((item) => item.id)), [hidden])
   const [justHidden, setJustHidden] = useState<Set<string>>(new Set())
   const [tracked, setTracked] = useState<string[]>([])
   const [trackJob, setTrackJob] = useState<JobItem | null>(null)
@@ -43,6 +35,7 @@ export function useJobActions(userId: string | null, applications: AppliedRef[])
 
   return {
     dismissed,
+    hidden,
     justHidden,
     trackJob,
     stateOf: (job: JobItem) => ({ saved: saved.has(job.id), applied: isApplied(job) }),
@@ -52,13 +45,14 @@ export function useJobActions(userId: string | null, applications: AppliedRef[])
     },
     dismiss(job: JobItem) {
       setJustHidden((current) => new Set([...current, job.id]))
-      writeDismissedJobs([...readDismissedJobs().filter((item) => item.id !== job.id), { id: job.id }])
+      writeDismissedJobs([...readDismissedJobs().filter((item) => item.id !== job.id), { id: job.id, title: job.title, company: job.company }])
     },
     undo(job: JobItem) {
       setJustHidden((current) => new Set([...current].filter((id) => id !== job.id)))
       writeDismissedJobs(readDismissedJobs().filter((item) => item.id !== job.id))
     },
     showDismissed(jobIds: string[]) {
+      setJustHidden((current) => new Set([...current].filter((id) => !jobIds.includes(id))))
       writeDismissedJobs(readDismissedJobs().filter((item) => !jobIds.includes(item.id)))
     },
     apply(job: JobItem) {

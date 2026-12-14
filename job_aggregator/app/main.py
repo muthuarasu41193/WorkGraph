@@ -103,6 +103,11 @@ def _cmd_ingest(*, no_embed: bool = False) -> int:
             print(str(exc), file=sys.stderr)
             return 1
         print(json.dumps({"ingestion": stats}, indent=2))
+        from app.ingest.company_profiles import enrich_companies_via_rest
+        from app.ingest.supabase_rest import _supabase_rest_base_and_key
+
+        profiled = enrich_companies_via_rest(*_supabase_rest_base_and_key())
+        print(json.dumps({"company_profiles_checked": profiled}, indent=2))
         if no_embed:
             print(json.dumps({"embedding_jobs_encoded": "skipped_no_embed"}, indent=2))
         else:
@@ -153,6 +158,12 @@ def _cmd_ingest(*, no_embed: bool = False) -> int:
             embedder = JobEmbedder()
             embedded = embed_pending_jobs(session, embedder, batch_size=EMBED_BATCH_SIZE)
             print(json.dumps({"embedding_jobs_encoded": embedded}, indent=2))
+
+    # After the jobs are committed, so nothing they wrote waits on Wikidata.
+    from app.ingest.company_profiles import enrich_companies_via_session
+
+    with session_scope() as session:
+        print(json.dumps({"company_profiles_checked": enrich_companies_via_session(session)}, indent=2))
 
     return 0
 

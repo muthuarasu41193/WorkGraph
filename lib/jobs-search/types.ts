@@ -26,6 +26,8 @@ export type JobItem = {
   description: string | null;
   companyDomain: string | null;
   logoUrl: string | null;
+  /** What Wikidata says the company does; absent when unmatched. */
+  companyIndustries?: string[];
   /** Null when the viewer has no skills on file. */
   matchPercent: number | null;
   matchedSkills: string[];
@@ -38,6 +40,10 @@ export type JobFacets = {
   work_mode: Record<string, number>;
   job_type: Record<string, number>;
   experience: Record<string, number>;
+  /** Absent until the years migration has run. */
+  years?: Record<string, number>;
+  /** Absent until the company profiles migration has run. */
+  industry?: Record<string, number>;
   country: Record<string, number>;
   currency: Record<string, number>;
   posted: Record<"1" | "7" | "30", number>;
@@ -50,3 +56,21 @@ export type JobFacets = {
 export type SearchResult =
   | { ok: true; jobs: JobItem[]; total: number; facets: JobFacets; page: number; pageSize: number }
   | { ok: false; reason: "not_ready" | "failed" };
+
+export type CompanyProfile = {
+  wikidataId: string;
+  /** The website domain the company was matched on. */
+  website: string | null;
+  founded: number | null;
+  headquarters: string | null;
+  employees: number | null;
+  employeesYear: number | null;
+  industries: string[];
+};
+
+export type CompanyInfo = {
+  profile: CompanyProfile | null;
+  roles: { id: string; title: string; location: string; postedAt: string | null }[];
+  /** Open roles besides the one being read. */
+  openRoles: number;
+};
