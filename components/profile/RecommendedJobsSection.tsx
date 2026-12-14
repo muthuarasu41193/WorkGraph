@@ -31,6 +31,7 @@ import {
   applyJobListingFilters,
   hasAnyUserJobFilters,
   needsJobClientFilterPool,
+  browsesLiveCatalog,
   type JobListingFilterState,
 } from "../../lib/job-listing-filters";
 import { LIVE_JOBS_CLIENT_FILTER_CAP } from "../../lib/jobs-catalog";
@@ -628,7 +629,7 @@ export default function RecommendedJobsSection({
   const { savedIds: savedJobs, toggle: toggleSaved } = useSavedJobs(userId);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [isInitialLoading] = useState(false);
-  const [isPageLoading, setIsPageLoading] = useState(false);
+  const [isFetchingPage, setIsPageLoading] = useState(false);
   const [pageJobs, setPageJobs] = useState<RecommendedJobCard[]>(() => initialJobs.slice(0, PAGE_SIZE));
   const [filterPoolJobs, setFilterPoolJobs] = useState<RecommendedJobCard[]>([]);
   const [apiTotal, setApiTotal] = useState(
@@ -754,7 +755,13 @@ export default function RecommendedJobsSection({
     [catalogFilters, clientFilterState, showProfileMatchesOnly]
   );
 
-  const useServerJobs = isLiveFeed;
+  const useServerJobs = browsesLiveCatalog({
+    isLiveFeed,
+    profileMatchesOnly: showProfileMatchesOnly,
+    hasSkills: profileMatchActive,
+  });
+  // A fetch left behind when the view switches to matches must not leave the list "loading".
+  const isPageLoading = useServerJobs && isFetchingPage;
   const needsClientFilterPool =
     useServerJobs &&
     needsJobClientFilterPool(clientFilterState, { profileMatchesOnly: showProfileMatchesOnly });

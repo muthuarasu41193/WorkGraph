@@ -346,6 +346,14 @@ export function hasClientOnlyJobFilters(state: JobListingFilterState): boolean {
   );
 }
 
+/**
+ * False while the Jobs tab shows profile matches: those were already ranked over the whole
+ * catalogue and sent with the page, so a second download would only find fewer of them.
+ */
+export function browsesLiveCatalog(view: { isLiveFeed: boolean; profileMatchesOnly: boolean; hasSkills: boolean }): boolean {
+  return view.isLiveFeed && !(view.profileMatchesOnly && view.hasSkills);
+}
+
 /** True when the Jobs tab must load a bulk catalog pool and filter in the browser. */
 export function needsJobClientFilterPool(
   state: JobListingFilterState,
