@@ -5,6 +5,7 @@ import Link from "next/link"
 import { JobAiTools } from "@/components/jobs/JobAiTools"
 import { JobDescription } from "@/components/jobs/JobDescription"
 import { JobHeader } from "@/components/jobs/JobHeader"
+import { JobTabs } from "@/components/jobs/JobTabs"
 import { MatchBreakdown } from "@/components/jobs/MatchBreakdown"
 import { TrustIndicator } from "@/components/product/TrustIndicator"
 import { Button } from "@/components/ui/button"
@@ -80,8 +81,8 @@ export function JobPane({
       ) : null}
 
       <div className="mt-6">
+        <JobTabs key={job.id} job={job}>
         <MatchBreakdown job={job} viewer={viewer} tailorHref={tailorHref} />
-      </div>
 
       <section className="mt-6">
         <Text as="h3" role="subheading">About the job</Text>
@@ -99,6 +100,8 @@ export function JobPane({
 
       <div className="mt-6">
         <JobAiTools key={job.id} jobId={job.id} userId={userId} />
+      </div>
+        </JobTabs>
       </div>
     </article>
   )

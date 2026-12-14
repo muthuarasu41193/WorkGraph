@@ -37,6 +37,7 @@ const NO_FACETS: Found["facets"] = {
   job_type: {},
   experience: {},
   years: {},
+  industry: {},
   country: {},
   currency: {},
   posted: { "1": 0, "7": 0, "30": 0 },

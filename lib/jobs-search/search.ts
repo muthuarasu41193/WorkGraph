@@ -41,6 +41,7 @@ export type RpcJob = {
   description: string;
   company_domain: string | null;
   logo_url: string | null;
+  company_industries?: string[] | null;
 };
 
 type RpcResult = { total: number; jobs: RpcJob[]; facets: JobFacets };
@@ -80,6 +81,7 @@ export function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
     description: job.description,
     companyDomain: job.company_domain,
     logoUrl: job.logo_url,
+    companyIndustries: job.company_industries ?? [],
     matchPercent: scored ? scored.matchPercent : null,
     matchedSkills: matched,
     missingSkills: missing,

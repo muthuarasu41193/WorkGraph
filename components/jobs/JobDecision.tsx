@@ -6,10 +6,10 @@ import { useRouter } from "next/navigation"
 import { JobAiTools } from "@/components/jobs/JobAiTools"
 import { JobDescription } from "@/components/jobs/JobDescription"
 import { JobHeader } from "@/components/jobs/JobHeader"
+import { JobTabs } from "@/components/jobs/JobTabs"
 import { MatchBreakdown } from "@/components/jobs/MatchBreakdown"
 import type { ViewerFit } from "@/lib/jobs-search/fit"
 import type { JobItem } from "@/lib/jobs-search/types"
-import { companyKey } from "@/lib/jobs-search/filters"
 import { SalaryDisplay } from "@/components/product/SalaryDisplay"
 import { SourceAttribution } from "@/components/product/SourceAttribution"
 import { TrustIndicator } from "@/components/product/TrustIndicator"
@@ -158,11 +158,11 @@ export function JobDecision({
       </JobHeader>
 
       <div className="mt-8">
+        <JobTabs key={job.id} job={item}>
         <MatchBreakdown job={item} viewer={viewer} tailorHref={tailorHref} />
         <Link href="/interview-vault" className="mt-2 inline-flex min-h-11 items-center text-role-body-small text-accent">
           Prepare with the interview vault
         </Link>
-      </div>
 
       <section className="mt-8 space-y-2">
         <Text as="h3" role="subheading">Role text we stored</Text>
@@ -192,14 +192,6 @@ export function JobDecision({
       </div>
 
       <section className="mt-8 space-y-2">
-        <Text as="h3" role="subheading">Company</Text>
-        <Text role="body-small">Company size, industry, and interview guides are not stored for this employer.</Text>
-        <Link href={`/jobs?company=${encodeURIComponent(companyKey(job.company))}`} className="inline-flex min-h-11 items-center text-role-body-small text-accent">
-          Other open roles at {job.company}
-        </Link>
-      </section>
-
-      <section className="mt-8 space-y-2">
         <Text as="h3" role="subheading">Pay</Text>
         <SalaryDisplay salary={view.salary} />
         <Text role="body-small">
@@ -215,6 +207,9 @@ export function JobDecision({
         <TrustIndicator tone="clear" reason={`Last posted date we have: ${job.postedAgo}. A separate verification time is not stored.`} />
         {view.trust ? <TrustIndicator {...view.trust} /> : null}
       </section>
+
+        </JobTabs>
+      </div>
 
       <nav className="mt-8 flex gap-2" aria-label="Results">
         <Button type="button" variant="outline" className="min-h-11" disabled={!previous} onClick={() => go(previous)}>Previous</Button>

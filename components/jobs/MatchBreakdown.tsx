@@ -27,8 +27,8 @@ function SkillList({ title, skills, className }: { title: string; skills: string
 }
 
 /** The posting beside the viewer's profile: only comparisons that can be computed from both. */
-export function MatchBreakdown({ job, viewer, industries, tailorHref }: { job: JobItem; viewer: ViewerFit | null; industries?: string[]; tailorHref: string | null }) {
-  const rows = jobFit(job, viewer, industries)
+export function MatchBreakdown({ job, viewer, tailorHref }: { job: JobItem; viewer: ViewerFit | null; tailorHref: string | null }) {
+  const rows = jobFit(job, viewer, job.companyIndustries)
   const hasSkills = job.matchedSkills.length > 0 || job.missingSkills.length > 0
   if (!rows.length && !hasSkills) return null
   return (

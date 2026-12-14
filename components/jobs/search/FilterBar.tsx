@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils"
 import {
   CompanySection,
   CountrySection,
+  IndustrySection,
   LevelSection,
   ModeSection,
   MoreSection,
@@ -51,6 +52,10 @@ export function FilterBar({
     { id: "years", label: "Years asked", count: filters.maxYears ? 1 : 0, body: (group: string) => <YearsSection {...props} group={group} /> },
     { id: "pay", label: "Pay", count: Number(filters.payStated) + Number(Boolean(filters.currency)), body: () => <PaySection {...props} /> },
     { id: "company", label: "Company", count: filters.companies.length, body: () => <CompanySection {...props} names={companyNames} /> },
+    // Offered once some company has an industry on file.
+    ...(filters.industries.length || Object.keys(facets.industry ?? {}).length
+      ? [{ id: "industry", label: "Industry", count: filters.industries.length, body: () => <IndustrySection {...props} /> }]
+      : []),
     {
       id: "more",
       label: "More",

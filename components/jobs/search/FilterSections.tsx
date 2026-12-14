@@ -129,6 +129,22 @@ export function YearsSection({ filters, facets, onChange, group }: SectionProps 
   )
 }
 
+export function IndustrySection({ filters, facets, onChange }: SectionProps) {
+  const counts = facets.industry ?? {}
+  const names = [...new Set([...filters.industries, ...Object.keys(counts)])]
+  names.sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b))
+  return (
+    <div>
+      <div className="max-h-64 overflow-auto">
+        {names.map((name) => (
+          <Option key={name} label={name} count={counts[name] ?? 0} checked={filters.industries.includes(name)} onChange={() => onChange({ industries: toggle(filters.industries, name) })} />
+        ))}
+      </div>
+      <p className="mt-1 text-role-caption text-ink-muted">From Wikidata. Companies it does not list are left out when you pick one.</p>
+    </div>
+  )
+}
+
 export function CountrySection({ filters, facets, onChange }: SectionProps) {
   const codes: string[] = [...new Set([...filters.countries, ...Object.keys(facets.country)])]
   codes.sort((a, b) => (facets.country[b] ?? 0) - (facets.country[a] ?? 0))
