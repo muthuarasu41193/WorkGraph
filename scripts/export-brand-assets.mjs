@@ -63,7 +63,7 @@ Used in the dashboard, auth, and product UI.
 | workgraph-graph-mark-1024.png | App icon / social |
 | workgraph-graph-mark-2048.png | High-res graph icon |
 
-Brand colors: #C41E3A (red), #0A0A0A (black), #FFFFFF (white)
+Brand colors: #0F5C2E (green), #0A0A0A (black), #FFFFFF (white)
 `;
 
 await writeFile(path.join(brandDir, "README.md"), readme);

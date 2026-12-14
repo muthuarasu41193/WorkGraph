@@ -1,40 +1,40 @@
 /* WorkGraph token definition. Color literals live in this file only.
-   Signal Stamp palette: docs/ART_DIRECTION.md
+   Emerald palette: docs/ART_DIRECTION.md
    lib/design-tokens.ts mirrors the values for email, charts, and OG images. */
 
 :root,
 [data-theme="light"] {
   color-scheme: light;
 
-  --surface: #fbf8f7;
-  --surface-raised: #fffdfc;
-  --surface-sunken: #f4efed;
+  --surface: #f7f9f7;
+  --surface-raised: #fdfffd;
+  --surface-sunken: #eef2ef;
   /* Typography ink: primary / secondary / tertiary (min 4.5:1 on white) */
   --ink: #0d1020;
   --ink-muted: #3d4152;
   /* Warm paper with navy-black ink. Tertiary still clears 4.5:1 on --surface. */
   --ink-subtle: #5c5f6e;
   /* Soft hairline — 1px borders on white / raised surfaces */
-  --hairline: #e8e1df;
-  --accent: #a11f2b;
+  --hairline: #e0e6e1;
+  --accent: #0f5c2e;
   --accent-ink: #ffffff;
   --positive: #1b6b43;
   --caution: #8a5a10;
   --danger: #9b2c2c;
-  --accent-wash: #f7dfdf;
+  --accent-wash: #dff0e5;
   --positive-wash: #e4f2ea;
   --caution-wash: #f8eed9;
   --danger-wash: #f8e6e3;
-  --ink-wash: #f4efed;
+  --ink-wash: #eef2ef;
   --highlight: #c48a00;
   --highlight-ink: #14181f;
   --highlight-wash: #fff6dc;
   /* Modal scrim stays dark in both themes. Opacity is applied by the utility. */
   --scrim: #14181f;
-  /* Interview Vault band on the home page. Same deep red in both themes. */
-  --vault-surface: #7c1721;
+  /* Interview Vault band on the home page. Same deep emerald in both themes. */
+  --vault-surface: #0c4a26;
   --vault-ink: #ffffff;
-  --vault-ink-muted: #f3dadd;
+  --vault-ink-muted: #d5eadd;
 
   --shadow-flat: 0 0 #0000;
   --shadow-raised: 0 1px 2px rgb(20 24 31 / 0.08);
@@ -136,23 +136,23 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --surface: #141111;
-    --surface-raised: #1d1919;
-    --surface-sunken: #0d0b0b;
-    --ink: #f4efee;
-    --ink-muted: #d4caca;
-    --ink-subtle: #aa9f9f;
-    --hairline: #6f6363;
-    --accent: #f0a8ae;
-    --accent-ink: #1a1214;
+    --surface: #0f1411;
+    --surface-raised: #171e1a;
+    --surface-sunken: #0a0e0c;
+    --ink: #eef4f0;
+    --ink-muted: #c9d5cd;
+    --ink-subtle: #9daea3;
+    --hairline: #5e7065;
+    --accent: #8ad3a4;
+    --accent-ink: #0b1a11;
     --positive: #8fcbb0;
     --caution: #e2c48a;
     --danger: #f0b2aa;
-    --accent-wash: #3a2226;
+    --accent-wash: #1b3426;
     --positive-wash: #1a2e24;
     --caution-wash: #332815;
     --danger-wash: #3a2220;
-    --ink-wash: #2c2626;
+    --ink-wash: #252e29;
     --highlight: #e8c45a;
     --highlight-ink: #14181f;
     --highlight-wash: #2e2810;
@@ -167,23 +167,23 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --surface: #141111;
-  --surface-raised: #1d1919;
-  --surface-sunken: #0d0b0b;
-  --ink: #f4efee;
-  --ink-muted: #d4caca;
-  --ink-subtle: #aa9f9f;
-  --hairline: #6f6363;
-  --accent: #f0a8ae;
-  --accent-ink: #1a1214;
+  --surface: #0f1411;
+  --surface-raised: #171e1a;
+  --surface-sunken: #0a0e0c;
+  --ink: #eef4f0;
+  --ink-muted: #c9d5cd;
+  --ink-subtle: #9daea3;
+  --hairline: #5e7065;
+  --accent: #8ad3a4;
+  --accent-ink: #0b1a11;
   --positive: #8fcbb0;
   --caution: #e2c48a;
   --danger: #f0b2aa;
-  --accent-wash: #3a2226;
+  --accent-wash: #1b3426;
   --positive-wash: #1a2e24;
   --caution-wash: #332815;
   --danger-wash: #3a2220;
-  --ink-wash: #2c2626;
+  --ink-wash: #252e29;
   --highlight: #e8c45a;
   --highlight-ink: #14181f;
   --highlight-wash: #2e2810;
