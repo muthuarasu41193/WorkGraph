@@ -32,6 +32,8 @@ type RpcJob = {
   salary_currency: string | null;
   salary_period: "year" | "hour" | null;
   mentions_visa: boolean;
+  /** Absent until the years migration has run. */
+  years_required?: number | null;
   direct_employer: boolean;
   apply_url: string;
   posted_at: string | null;
@@ -65,7 +67,7 @@ function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
     workMode: job.work_mode,
     jobType: job.job_type,
     level: job.experience_level,
-    years: experienceYears(job.description),
+    years: job.years_required ?? experienceYears(job.description),
     salary:
       job.salary_max != null && job.salary_min != null && job.salary_currency
         ? { min: Number(job.salary_min), max: Number(job.salary_max), currency: job.salary_currency, period: job.salary_period ?? "year" }

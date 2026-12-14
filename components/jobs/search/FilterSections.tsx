@@ -12,6 +12,8 @@ import {
   LEVELS,
   POSTED_WINDOWS,
   WORK_MODES,
+  YEARS_OPTIONS,
+  yearsLabel,
   type JobFilters,
 } from "@/lib/jobs-search/filters"
 import type { JobFacets } from "@/lib/jobs-search/types"
@@ -103,6 +105,26 @@ export function LevelSection({ filters, facets, onChange }: SectionProps) {
     <div>
       <CheckList labels={LEVELS} counts={facets.experience} selected={filters.levels} onToggle={(key) => onChange({ levels: toggle(filters.levels, key) })} />
       <p className="mt-1 text-role-caption text-ink-muted">Read from the title and stated years. Jobs that give neither are left out when you pick a level.</p>
+    </div>
+  )
+}
+
+export function YearsSection({ filters, facets, onChange, group }: SectionProps & { group: string }) {
+  return (
+    <div>
+      <Option type="radio" name={group} label="Any number" checked={filters.maxYears === null} onChange={() => onChange({ maxYears: null })} />
+      {YEARS_OPTIONS.map((years) => (
+        <Option
+          key={years}
+          type="radio"
+          name={group}
+          label={yearsLabel(years)}
+          count={facets.years?.[String(years)]}
+          checked={filters.maxYears === years}
+          onChange={() => onChange({ maxYears: years })}
+        />
+      ))}
+      <p className="mt-1 text-role-caption text-ink-muted">Only jobs that state a number are listed when you pick one.</p>
     </div>
   )
 }

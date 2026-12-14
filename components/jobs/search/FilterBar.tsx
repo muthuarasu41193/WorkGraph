@@ -19,6 +19,7 @@ import {
   PaySection,
   PostedSection,
   TypeSection,
+  YearsSection,
   type SectionProps,
 } from "./FilterSections"
 
@@ -47,6 +48,7 @@ export function FilterBar({
     { id: "country", label: "Country", count: filters.countries.length, body: () => <CountrySection {...props} /> },
     { id: "type", label: "Job type", count: filters.types.length, body: () => <TypeSection {...props} /> },
     { id: "level", label: "Experience", count: filters.levels.length, body: () => <LevelSection {...props} /> },
+    { id: "years", label: "Years asked", count: filters.maxYears ? 1 : 0, body: (group: string) => <YearsSection {...props} group={group} /> },
     { id: "pay", label: "Pay", count: Number(filters.payStated) + Number(Boolean(filters.currency)), body: () => <PaySection {...props} /> },
     { id: "company", label: "Company", count: filters.companies.length, body: () => <CompanySection {...props} names={companyNames} /> },
     {

@@ -29,7 +29,7 @@ export function parseJobSections(raw: string): JobSection[] {
   return sections.filter((section) => section.blocks.length > 0);
 }
 
-/** Keep the pattern in step with public.jobs_experience_level. */
+/** Keep the pattern in step with public.jobs_years and public.jobs_experience_level. */
 const YEARS = /\b(\d{1,2})\s*(?:\+|plus|(?:-|–|to)\s*\d{1,2})?\s*(?:years?|yrs?)['’]?\s+(?:of\s+)?(?:[\p{L}-]+\s+){0,3}experience/iu;
 const YEARS_MAX = 20;
 

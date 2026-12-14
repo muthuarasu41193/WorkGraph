@@ -38,6 +38,8 @@ export type JobFacets = {
   work_mode: Record<string, number>;
   job_type: Record<string, number>;
   experience: Record<string, number>;
+  /** Absent until the years migration has run. */
+  years?: Record<string, number>;
   country: Record<string, number>;
   currency: Record<string, number>;
   posted: Record<"1" | "7" | "30", number>;

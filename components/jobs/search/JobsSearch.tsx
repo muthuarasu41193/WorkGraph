@@ -15,6 +15,7 @@ import type { JobItem } from "@/lib/jobs-search/types"
 import { cn } from "@/lib/utils"
 
 import { FilterBar } from "./FilterBar"
+import { HiddenJobs } from "./HiddenJobs"
 import { JobList } from "./JobList"
 import { JobPane } from "./JobPane"
 import { SaveSearch } from "./SaveSearch"
@@ -34,6 +35,7 @@ const NO_FACETS: Found["facets"] = {
   work_mode: {},
   job_type: {},
   experience: {},
+  years: {},
   country: {},
   currency: {},
   posted: { "1": 0, "7": 0, "30": 0 },
@@ -183,6 +185,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
               ))}
             </select>
           </label>
+          <HiddenJobs jobs={actions.hidden} onRestore={actions.showDismissed} />
           <SaveSearch filters={filters} signedIn={Boolean(userId)} />
           <Popover>
             <PopoverTrigger className="hidden min-h-11 items-center px-2 text-role-body-small text-ink-muted lg:inline-flex">Shortcuts</PopoverTrigger>
