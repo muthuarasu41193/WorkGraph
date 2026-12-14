@@ -12,6 +12,8 @@ import {
   LEVELS,
   POSTED_WINDOWS,
   WORK_MODES,
+  YEARS_OPTIONS,
+  yearsLabel,
   type JobFilters,
 } from "@/lib/jobs-search/filters"
 import type { JobFacets } from "@/lib/jobs-search/types"
@@ -103,6 +105,42 @@ export function LevelSection({ filters, facets, onChange }: SectionProps) {
     <div>
       <CheckList labels={LEVELS} counts={facets.experience} selected={filters.levels} onToggle={(key) => onChange({ levels: toggle(filters.levels, key) })} />
       <p className="mt-1 text-role-caption text-ink-muted">Read from the title and stated years. Jobs that give neither are left out when you pick a level.</p>
+    </div>
+  )
+}
+
+export function YearsSection({ filters, facets, onChange, group }: SectionProps & { group: string }) {
+  return (
+    <div>
+      <Option type="radio" name={group} label="Any number" checked={filters.maxYears === null} onChange={() => onChange({ maxYears: null })} />
+      {YEARS_OPTIONS.map((years) => (
+        <Option
+          key={years}
+          type="radio"
+          name={group}
+          label={yearsLabel(years)}
+          count={facets.years?.[String(years)]}
+          checked={filters.maxYears === years}
+          onChange={() => onChange({ maxYears: years })}
+        />
+      ))}
+      <p className="mt-1 text-role-caption text-ink-muted">Only jobs that state a number are listed when you pick one.</p>
+    </div>
+  )
+}
+
+export function IndustrySection({ filters, facets, onChange }: SectionProps) {
+  const counts = facets.industry ?? {}
+  const names = [...new Set([...filters.industries, ...Object.keys(counts)])]
+  names.sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b))
+  return (
+    <div>
+      <div className="max-h-64 overflow-auto">
+        {names.map((name) => (
+          <Option key={name} label={name} count={counts[name] ?? 0} checked={filters.industries.includes(name)} onChange={() => onChange({ industries: toggle(filters.industries, name) })} />
+        ))}
+      </div>
+      <p className="mt-1 text-role-caption text-ink-muted">From Wikidata. Companies it does not list are left out when you pick one.</p>
     </div>
   )
 }

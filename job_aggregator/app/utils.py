@@ -38,10 +38,51 @@ def strip_html_to_text(html: str) -> str:
 MAX_DESCRIPTION_CHARS = 12_000
 
 
+_LIST_ITEM = re.compile(r"<li\b[^>]*>", re.I)
+_BLOCK_TAG = re.compile(r"</?(?:p|div|br|h[1-6]|ul|ol|li|tr|table|section|article|header|footer|blockquote)\b[^>]*>", re.I)
+# These sit inside a sentence, so they leave no space behind.
+_INLINE_TAG = re.compile(r"</?(?:a|b|i|u|em|strong|span|font|sup|sub|small|mark|code)\b[^>]*>", re.I)
+
+
 def clean_description(raw: str) -> str:
-    """Plain, capped text from an ATS HTML field (Greenhouse entity-escapes its HTML)."""
-    text = strip_html_to_text(html.unescape(raw or ""))
-    return html.unescape(text)[:MAX_DESCRIPTION_CHARS]
+    """
+    Capped plain text from an ATS HTML field (Greenhouse entity-escapes its HTML), with each paragraph,
+    heading and list item on its own line. List items start with a bullet.
+    """
+    text = html.unescape(raw or "")
+    text = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", text, flags=re.I)
+    # Line breaks in the source are only layout; the tags say where a line ends.
+    text = re.sub(r"\s+", " ", text)
+    text = _BLOCK_TAG.sub("\n", _LIST_ITEM.sub("\n• ", text))
+    text = html.unescape(re.sub(r"<[^>]+>", " ", _INLINE_TAG.sub("", text)))
+
+    lines: list[str] = []
+    bullet = False
+    for line in text.split("\n"):
+        line = " ".join(line.split())
+        if line == "•":  # the item's text is in a paragraph of its own
+            bullet = True
+        elif line:
+            lines.append(f"• {line}" if bullet and not line.startswith("•") else line)
+            bullet = False
+    return "\n".join(lines)[:MAX_DESCRIPTION_CHARS]
+
+
+# The currencies public.jobs_pay reads back out of a posting.
+_PAY_CURRENCIES = frozenset({"USD", "INR", "EUR", "GBP"})
+
+
+def pay_line(minimum: Any, maximum: Any, currency: Any, *, hourly: bool = False) -> str:
+    """The employer's published pay as a line of the posting, or "" when it cannot be stated exactly."""
+    code = str(currency or "").upper()
+    try:
+        low = int(float(minimum or maximum or 0))
+        high = int(float(maximum or minimum or 0))
+    except (TypeError, ValueError):
+        return ""
+    if code not in _PAY_CURRENCIES or low <= 0 or high < low:
+        return ""
+    return f"Pay: {code} {low} - {high}{' per hour' if hourly else ''}"
 
 
 def canonical_job_text(title: str, company: str, location: str, description: str) -> str:

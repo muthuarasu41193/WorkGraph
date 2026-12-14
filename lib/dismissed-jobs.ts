@@ -1,6 +1,7 @@
 const KEY = "wg-dismissed-jobs"
 
-export type DismissedJob = { id: string; reason?: string }
+/** Title and company are kept so the hidden list can be read; older entries have only the id. */
+export type DismissedJob = { id: string; reason?: string; title?: string; company?: string }
 
 export function readDismissedJobs(): DismissedJob[] {
   if (typeof window === "undefined") return []
@@ -14,7 +15,7 @@ export function readDismissedJobs(): DismissedJob[] {
 }
 
 export function writeDismissedJobs(items: DismissedJob[]): void {
-  localStorage.setItem(KEY, JSON.stringify(items.slice(0, 500)))
+  localStorage.setItem(KEY, JSON.stringify(items.slice(-500)))
   window.dispatchEvent(new Event("wg-dismissed-jobs"))
 }
 

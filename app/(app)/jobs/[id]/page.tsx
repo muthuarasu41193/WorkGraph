@@ -6,8 +6,10 @@ import { getSessionUser } from "@/lib/auth/session-server"
 import { fetchLiveJobByPublicId, mapJobRowToCard } from "@/lib/jobs-catalog"
 import { MISSING_SKILLS_DETAIL_LIMIT, attachMissingSkills } from "@/lib/job-requirements"
 import { tailorHrefForUser } from "@/lib/job-tailor-link"
-import { companyKey } from "@/lib/jobs-search/filters"
+import { viewerFit } from "@/lib/jobs-search/fit"
+import { loadJobItem } from "@/lib/jobs-search/job-item"
 import { loadUserProfile } from "@/lib/load-profile"
+import { loadJobPreferences } from "@/lib/preferences/store"
 import { createServerSupabaseClient } from "@/lib/supabase"
 import { Text } from "@/components/ui/text"
 import { sanitizeJobDescription } from "@/lib/job-summary"
@@ -34,32 +36,33 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   }
 }
 
-/** Absent logos are normal, so a failed lookup shows initials. */
-async function loadLogo(company: string) {
-  const supabase = createServerSupabaseClient(await cookies())
-  const { data } = await supabase.from("companies").select("logo_url, domain").eq("company_key", companyKey(company)).maybeSingle()
-  return data as { logo_url: string | null; domain: string | null } | null
+function Missing() {
+  return (
+    <main className="measure p-4">
+      <Text as="h2" role="heading">This role is not in the live index.</Text>
+      <Link href="/jobs" className="mt-3 inline-flex min-h-11 items-center text-accent">Back to jobs</Link>
+    </main>
+  )
 }
 
 export default async function JobDetailPage({ params }: { params: Promise<Params> }) {
   const { id } = await params
   const row = await loadJob(id)
-  if (!row) {
-    return (
-      <main className="measure p-4">
-        <Text as="h2" role="heading">This role is not in the live index.</Text>
-        <Link href="/jobs" className="mt-3 inline-flex min-h-11 items-center text-accent">Back to jobs</Link>
-      </main>
-    )
-  }
+  if (!row) return <Missing />
   const user = await getSessionUser()
   if (user) {
     const { recordEvent } = await import("@/lib/metrics/record")
     // Counting the view must not hold the page back.
     after(() => recordEvent("match_viewed", user.id))
   }
-  const [profile, logo] = await Promise.all([user ? loadUserProfile(user.id) : null, loadLogo(row.company || "")])
+  const [profile, preferences] = await Promise.all([
+    user ? loadUserProfile(user.id) : null,
+    user ? loadJobPreferences(user.id) : null,
+  ])
   const skills = profile?.skills ?? []
+  const supabase = createServerSupabaseClient(await cookies())
+  const item = await loadJobItem(supabase, decodeURIComponent(id), { skills, headline: profile?.headline, summary: profile?.summary })
+  if (!item) return <Missing />
   const job = attachMissingSkills(
     mapJobRowToCard(row, skills, { skills, headline: profile?.headline, summary: profile?.summary }),
     skills,
@@ -68,7 +71,7 @@ export default async function JobDetailPage({ params }: { params: Promise<Params
   const tailorHref = await tailorHrefForUser(user?.id ?? null, profile)
   return (
     <main>
-      <JobDecision job={job} logo={logo} userId={user?.id ?? null} tailorHref={tailorHref} />
+      <JobDecision job={job} item={item} viewer={viewerFit(profile, preferences)} userId={user?.id ?? null} tailorHref={tailorHref} />
     </main>
   )
 }

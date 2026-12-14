@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { JobRow } from "../job-dashboard";
 import { rankJobRows, scoreJobRow, type ProfileMatchInput } from "../job-match";
+import { experienceYears } from "../job-sections";
 import { extractJobSkills } from "../job-requirements";
 import { toRpcPayload, type JobFilters, type JobType, type Level, type WorkMode } from "./filters";
 import type { JobFacets, JobItem, SearchResult } from "./types";
@@ -15,7 +16,7 @@ export const PAGE_SIZE = 25;
 const MATCH_WINDOW = 100;
 const MISSING_SHOWN = 6;
 
-type RpcJob = {
+export type RpcJob = {
   id: string;
   title: string;
   company: string;
@@ -31,6 +32,8 @@ type RpcJob = {
   salary_currency: string | null;
   salary_period: "year" | "hour" | null;
   mentions_visa: boolean;
+  /** Absent until the years migration has run. */
+  years_required?: number | null;
   direct_employer: boolean;
   apply_url: string;
   posted_at: string | null;
@@ -38,13 +41,14 @@ type RpcJob = {
   description: string;
   company_domain: string | null;
   logo_url: string | null;
+  company_industries?: string[] | null;
 };
 
 type RpcResult = { total: number; jobs: RpcJob[]; facets: JobFacets };
 
 const asRow = (job: RpcJob) => ({ ...job, external_id: job.id, kind: "listing", classification: null, is_community: false }) as unknown as JobRow;
 
-function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
+export function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
   const hasSkills = profile.skills.length > 0;
   const scored = hasSkills ? scoreJobRow(asRow(job), profile) : null;
   const matched = scored?.matchedSkills ?? [];
@@ -64,6 +68,7 @@ function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
     workMode: job.work_mode,
     jobType: job.job_type,
     level: job.experience_level,
+    years: job.years_required ?? experienceYears(job.description),
     salary:
       job.salary_max != null && job.salary_min != null && job.salary_currency
         ? { min: Number(job.salary_min), max: Number(job.salary_max), currency: job.salary_currency, period: job.salary_period ?? "year" }
@@ -76,6 +81,7 @@ function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
     description: job.description,
     companyDomain: job.company_domain,
     logoUrl: job.logo_url,
+    companyIndustries: job.company_industries ?? [],
     matchPercent: scored ? scored.matchPercent : null,
     matchedSkills: matched,
     missingSkills: missing,

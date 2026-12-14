@@ -14,6 +14,8 @@ export const JOB_TYPES = {
 } as const;
 export const LEVELS = { entry: "Entry", mid: "Mid", senior: "Senior", lead: "Lead", executive: "Director and above" } as const;
 export const POSTED_WINDOWS = { "1": "Past 24 hours", "7": "Past week", "30": "Past month" } as const;
+/** "Asks for at most this many years". */
+export const YEARS_OPTIONS = [1, 3, 5, 8, 10] as const;
 export const CURRENCIES = ["INR", "USD", "EUR", "GBP"] as const;
 export const SORTS = { newest: "Newest", match: "Best match", salary: "Highest pay" } as const;
 
@@ -47,8 +49,12 @@ export type JobFilters = {
   modes: WorkMode[];
   types: JobType[];
   levels: Level[];
+  /** Only postings that state they ask for this many years or fewer. */
+  maxYears: (typeof YEARS_OPTIONS)[number] | null;
   /** Company match keys: lower-case, punctuation removed. */
   companies: string[];
+  /** Company industries as Wikidata names them. */
+  industries: string[];
   /** Only from older saved links. */
   sources: string[];
   /** Role names from saved preferences. A title matches any one of them. */
@@ -73,7 +79,9 @@ export const EMPTY_FILTERS: JobFilters = {
   modes: [],
   types: [],
   levels: [],
+  maxYears: null,
   companies: [],
+  industries: [],
   sources: [],
   titles: [],
   posted: null,
@@ -135,7 +143,9 @@ export function parseFilters(params: URLSearchParams): JobFilters {
     modes: known(mode.length ? mode : list(params, "locMode"), Object.keys(WORK_MODES) as WorkMode[]),
     types: known(list(params, "type").map(typeKey), Object.keys(JOB_TYPES) as JobType[]),
     levels: known(list(params, "level"), Object.keys(LEVELS) as Level[]),
+    maxYears: YEARS_OPTIONS.find((years) => String(years) === params.get("years")) ?? null,
     companies: [...new Set(list(params, "company").map(companyKey).filter(Boolean))],
+    industries: phrases(params, "sector"),
     sources: list(params, "src").map((key) => key.toLowerCase()),
     titles: list(params, "role"),
     posted: posted === "1" || posted === "7" || posted === "30" ? (Number(posted) as 1 | 7 | 30) : null,
@@ -162,7 +172,9 @@ export function toQuery(filters: JobFilters): string {
   set("mode", filters.modes.join(","));
   set("type", filters.types.join(","));
   set("level", filters.levels.join(","));
+  set("years", filters.maxYears);
   set("company", filters.companies.join(","));
+  for (const industry of filters.industries) params.append("sector", industry);
   set("src", filters.sources.join(","));
   set("role", filters.titles.join(","));
   set("posted", filters.posted);
@@ -194,7 +206,9 @@ export function toRpcPayload(
   add("modes", filters.modes);
   add("types", filters.types);
   add("levels", filters.levels);
+  add("max_years", filters.maxYears);
   add("companies", filters.companies);
+  add("industries", filters.industries);
   add("sources", filters.sources);
   add("titles", filters.titles);
   add("posted", filters.posted);
@@ -213,9 +227,11 @@ export function toRpcPayload(
   return out;
 }
 
+export const yearsLabel = (years: number) => `Asks for up to ${years} ${years === 1 ? "year" : "years"}`;
+
 export type Chip = { id: string; label: string; without: JobFilters };
 
-type ListKey = "places" | "countries" | "modes" | "types" | "levels" | "companies" | "sources" | "titles";
+type ListKey = "places" | "countries" | "modes" | "types" | "levels" | "companies" | "industries" | "sources" | "titles";
 
 export function activeChips(filters: JobFilters, companyNames: Record<string, string> = {}): Chip[] {
   const chips: Chip[] = [];
@@ -232,7 +248,9 @@ export function activeChips(filters: JobFilters, companyNames: Record<string, st
   each("modes", (value) => WORK_MODES[value as WorkMode]);
   each("types", (value) => JOB_TYPES[value as JobType]);
   each("levels", (value) => LEVELS[value as Level]);
+  if (filters.maxYears) add("years", yearsLabel(filters.maxYears), { maxYears: null });
   each("companies", (value) => companyNames[value] ?? value);
+  each("industries", (value) => value);
   each("sources", (value) => value);
   if (filters.posted) add("posted", POSTED_WINDOWS[String(filters.posted) as keyof typeof POSTED_WINDOWS], { posted: null });
   if (filters.currency) {

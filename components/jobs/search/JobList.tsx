@@ -3,9 +3,11 @@
 import { Bookmark, X } from "lucide-react"
 
 import { CompanyLogo } from "@/components/jobs/CompanyLogo"
+import { JobFacts } from "@/components/jobs/JobFacts"
+import { JobTags } from "@/components/jobs/JobTags"
+import { MatchRing } from "@/components/jobs/MatchRing"
 import { isMaybeClosed } from "@/lib/job-staleness"
-import { WORK_MODES } from "@/lib/jobs-search/filters"
-import { ageLabel, payLabel } from "@/lib/jobs-search/format"
+import { ageLabel } from "@/lib/jobs-search/format"
 import type { JobItem } from "@/lib/jobs-search/types"
 import { cn } from "@/lib/utils"
 
@@ -28,7 +30,6 @@ function Row({
   onSave: () => void
   onDismiss: () => void
 }) {
-  const pay = payLabel(job.salary)
   const stale = isMaybeClosed(job.postedAt, job.source)
   const notes = [state.saved ? "Saved" : null, state.applied ? "Applied" : null].filter(Boolean).join(" · ")
   return (
@@ -39,30 +40,29 @@ function Row({
         onClick={onOpen}
         aria-current={selected ? "true" : undefined}
         data-job={job.id}
-        className="flex gap-3 py-3 pr-24 pl-4"
+        className="flex gap-3 px-4 pt-3 pb-1"
       >
         <CompanyLogo company={job.company} logoUrl={job.logoUrl} domain={job.companyDomain} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-role-body font-medium text-ink">{job.title}</span>
           <span className="block truncate text-role-body-small text-ink">{job.company}</span>
-          <span className="block truncate text-role-body-small text-ink-muted">
-            {[job.location, job.workMode ? WORK_MODES[job.workMode] : null].filter(Boolean).join(" · ") || "Location not given"}
-          </span>
-          {pay ? <span className="block text-role-body-small text-ink">{pay}</span> : null}
           <span className={cn("block text-role-caption", stale ? "text-caution" : "text-ink-subtle")}>
             {ageLabel(job.postedAt)}
             {stale ? " · may be closed" : ""}
             {notes ? ` · ${notes}` : ""}
           </span>
+          <JobFacts job={job} className="mt-1.5" />
+          <JobTags job={job} className="mt-1.5" />
           {job.matchedSkills.length ? (
-            <span className="mt-1 block truncate text-role-caption text-positive">
+            <span className="mt-1.5 block truncate text-role-caption text-positive">
               Your skills: {job.matchedSkills.slice(0, SKILLS_SHOWN).join(", ")}
               {job.matchedSkills.length > SKILLS_SHOWN ? ` +${job.matchedSkills.length - SKILLS_SHOWN}` : ""}
             </span>
           ) : null}
         </span>
+        {job.matchPercent === null ? null : <MatchRing percent={job.matchPercent} />}
       </a>
-      <div className="absolute top-2 right-2 flex">
+      <div className="flex justify-end px-2 pb-1">
         <button
           type="button"
           className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:text-ink"

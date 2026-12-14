@@ -3,6 +3,7 @@ import { redirect } from "next/navigation"
 import { JobsSearch } from "@/components/jobs/search/JobsSearch"
 import { getSessionUser } from "@/lib/auth/session-server"
 import { tailorHrefForUser } from "@/lib/job-tailor-link"
+import { viewerFit } from "@/lib/jobs-search/fit"
 import { filtersFromPreferences, hasFilters, parseFilters, toQuery } from "@/lib/jobs-search/filters"
 import { loadApplications, loadViewer, searchForViewer } from "@/lib/jobs-search/for-viewer"
 import { hasActivePreferences } from "@/lib/preferences/normalize"
@@ -58,6 +59,7 @@ export default async function JobsPage({
         hasSkills={hasSkills}
         tailorHref={tailorHref}
         preferencesApplied={params.get("from") === "prefs"}
+        viewer={viewerFit(viewer.profile, stored)}
       />
     </main>
   )

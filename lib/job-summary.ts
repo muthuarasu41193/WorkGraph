@@ -62,6 +62,34 @@ function dropFieldLabels(value: string): string {
   return text;
 }
 
+const BLOCK_TAG = /<\/?(?:p|div|br|h[1-6]|ul|ol|li|tr|table|section|article|header|footer|blockquote)\b[^<>]*>/gi;
+const INLINE_TAG = /<\/?(?:a|b|i|u|em|strong|span|font|sup|sub|small|mark|code)\b[^<>]*>/gi;
+
+/** The same listing as separate lines, with list items starting "•". The result is only ever shown as text. */
+export function descriptionLines(raw: string): string[] {
+  let text = raw;
+  for (let pass = 0; pass < DECODE_PASSES; pass += 1) {
+    text = decodeEntities(text)
+      .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
+      .replace(/<li\b[^<>]*>/gi, "\n• ")
+      .replace(BLOCK_TAG, "\n")
+      .replace(INLINE_TAG, "")
+      .replace(/<\/?[a-z][^<>]*>/gi, " ")
+      .replace(/<\/?[a-z][^<>]*$/i, " ");
+  }
+  const lines: string[] = [];
+  let bullet = false;
+  for (const line of text.split("\n").map(normalize)) {
+    if (line === "•") bullet = true; // the item's text is in a paragraph of its own
+    else if (line) {
+      lines.push(bullet && !line.startsWith("•") ? `• ${line}` : line);
+      bullet = false;
+    }
+  }
+  while (lines.length > 1 && lines[0].length <= TAG_LINE_MAX && STARTS_WITH_FIELD.test(lines[0])) lines.shift();
+  return lines;
+}
+
 /** Plain text of a listing, without feed markup, field-label noise or a leading "About {Company}". */
 export function sanitizeJobDescription(raw: string, company?: string | null): string {
   let marked = stripMarkup(raw).trim();
