@@ -1,14 +1,25 @@
-const SHELL = "wg-shell-v1"
+// Bump the number when a file under /brand/ changes: those are served from this cache first.
+const SHELL = "wg-shell-v2"
 const PUBLIC_PAGES = new Set(["/", "/jobs", "/pricing", "/sources", "/login", "/signup"])
 
 self.addEventListener("install", (event) => {
+  self.skipWaiting()
   event.waitUntil(
     caches.open(SHELL).then((cache) => cache.addAll(["/", "/brand/workgraph-icon-1024.png"])),
   )
 })
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) =>
+        Promise.all(
+          names.filter((name) => name.startsWith("wg-shell-") && name !== SHELL).map((name) => caches.delete(name)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  )
 })
 
 function isPersonal(pathname) {
