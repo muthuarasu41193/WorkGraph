@@ -42,6 +42,8 @@ DEFAULT_COMMUNITY = 800
 PER_FIELD = 700
 PER_COMPANY = 6
 MAX_DESCRIPTION = 12000
+# Postings read from the employer's own board. Keep in step with direct_employer in the database.
+DIRECT_SOURCES = frozenset({"greenhouse", "lever", "ashby", "workday", "smartrecruiters", "usajobs"})
 
 
 def job_field(title: str | None) -> str:
@@ -71,14 +73,15 @@ def limit_rows(
     listings: int | None = None,
     community: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Newest postings of every field, best spread first, plus the newest community posts."""
+    """Every field's postings, employer boards first then newest, plus the newest community posts."""
     listing_cap = listings if listings is not None else int(os.getenv("JOBS_KEEP_LISTINGS", DEFAULT_LISTINGS))
     community_cap = community if community is not None else int(os.getenv("JOBS_KEEP_COMMUNITY", DEFAULT_COMMUNITY))
 
     community_rows = sorted((r for r in rows if r.get("is_community")), key=_newest_first, reverse=True)[:community_cap]
 
     by_field: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for row in sorted((r for r in rows if not r.get("is_community")), key=_newest_first, reverse=True):
+    listed = (r for r in rows if not r.get("is_community"))
+    for row in sorted(listed, key=lambda r: (r.get("source") in DIRECT_SOURCES, _newest_first(r)), reverse=True):
         by_field[job_field(row.get("title"))].append(row)
 
     spread: list[tuple[int, int, dict[str, Any]]] = []
@@ -105,20 +108,31 @@ def limit_rows(
     return kept + community_rows
 
 
+def close_jobs_via_rest(base: str, key: str, open_urls: list[str]) -> int | None:
+    """Ask the database to drop jobs their employer's board no longer lists. Never fails the ingest."""
+    if not open_urls:
+        return 0
+    return _call_rpc(base, key, "close_jobs", {"open_urls": open_urls})
+
+
 def trim_jobs_via_rest(base: str, key: str) -> int | None:
     """Ask the database to drop everything outside its keep set. Never fails the ingest."""
+    return _call_rpc(base, key, "trim_jobs", {})
+
+
+def _call_rpc(base: str, key: str, name: str, body: dict[str, Any]) -> int | None:
     try:
         resp = requests.post(
-            f"{base}/rest/v1/rpc/trim_jobs",
-            json={},
+            f"{base}/rest/v1/rpc/{name}",
+            json=body,
             headers={"apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json"},
             timeout=float(os.getenv("HTTP_TIMEOUT_SECONDS", "60")),
         )
         if resp.status_code == 200:
             removed = resp.json()
-            LOG.info("trim_jobs removed %s rows", removed)
+            LOG.info("%s removed %s rows", name, removed)
             return int(removed) if isinstance(removed, int) else None
-        LOG.warning("trim_jobs failed (HTTP %s): %s", resp.status_code, (resp.text or "")[:200])
+        LOG.warning("%s failed (HTTP %s): %s", name, resp.status_code, (resp.text or "")[:200])
     except requests.RequestException as exc:
-        LOG.warning("trim_jobs failed: %s", exc)
+        LOG.warning("%s failed: %s", name, exc)
     return None

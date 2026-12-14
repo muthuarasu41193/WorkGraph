@@ -155,7 +155,7 @@ export default function JobCard({
     source: job.source,
     isCommunity: job.source === "reddit" || job.source === "hackernews" || job.source === "rss",
   });
-  const freshnessLabel = formatJobFreshness(job.postedAtIso);
+  const freshnessLabel = formatJobFreshness(job.postedAtIso, Date.now(), job.source);
   const chips = [job.workMode, job.employmentType, job.experience, job.location].filter(isUsefulChip);
   const summary = buildJobSummary({
     description: job.description,

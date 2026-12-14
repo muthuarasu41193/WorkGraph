@@ -3,7 +3,7 @@
  */
 
 import type { JobFeedSource, RecommendedJobCard } from "./job-dashboard";
-import { isJobStale } from "./job-staleness";
+import { isMaybeClosed } from "./job-staleness";
 import { PROFILE_MATCH_MIN_PERCENT, scoreJobCard, type ProfileMatchInput } from "./job-match";
 import { parseStatedSalary } from "./salary-parse";
 
@@ -277,7 +277,7 @@ function passesClientOnlyFilters(
   }
 
   if (state.payStatedOnly && parseStatedSalary(job.description).kind === "undisclosed") return false;
-  if (state.hideLikelyClosed && isJobStale(job.postedAtIso)) return false;
+  if (state.hideLikelyClosed && isMaybeClosed(job.postedAtIso, job.source)) return false;
 
   if (state.salaryFilterActive) {
     if (!meta.salary) return false;

@@ -6,7 +6,7 @@ import type { TrustIndicatorProps } from "@/components/product/TrustIndicator"
 import { getApplyLabel, jobSourceName } from "@/lib/job-apply"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
 import { riskFlags, visibleRiskFlags, type JobRiskInput } from "@/lib/job-risk"
-import { isJobStale, STALE_AFTER_DAYS, postedAgeDays as ageInDays } from "@/lib/job-staleness"
+import { isMaybeClosed, STALE_AFTER_DAYS, postedAgeDays as ageInDays } from "@/lib/job-staleness"
 import { parseStatedSalary, statedPaySortKey } from "@/lib/salary-parse"
 
 export const JOB_FEED_PAGE_SIZE = 40
@@ -107,7 +107,7 @@ function matchRequirements(job: RecommendedJobCard): { label: string; met: boole
 }
 
 export function jobCardView(job: RecommendedJobCard, now = Date.now()): JobCardView {
-  const stale = isJobStale(job.postedAtIso, now)
+  const stale = isMaybeClosed(job.postedAtIso, job.source, now)
   const score = parseMatchPercent(job.matchLabel)
   const reason = job.matchLabel.replace(/^\d+% match ·\s*/, "") || "Not scored against a profile"
   const requirements = matchRequirements(job)

@@ -21,7 +21,7 @@ _JOBISH_RE = re.compile(
 
 
 def _load_subreddits() -> list[str]:
-    raw = os.getenv("REDDIT_SUBREDDITS", "forhire,jobbit,remotework,jobs,hireaprogrammer")
+    raw = os.getenv("REDDIT_SUBREDDITS", "")
     return split_csv(raw)
 
 

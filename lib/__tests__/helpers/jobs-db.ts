@@ -12,6 +12,7 @@ const MIGRATIONS = [
   "20261215120000_job_search.sql",
   "20261215120100_job_search_backfill.sql",
   "20261216120000_jobs_limit.sql",
+  "20261217120000_jobs_direct_first.sql",
 ];
 
 /** Only what the jobs migrations reference from Supabase itself. */

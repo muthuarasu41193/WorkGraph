@@ -4,7 +4,7 @@ import { describe, it } from "node:test"
 import { jobCardView, STALE_AFTER_DAYS as feedStaleDays } from "../job-feed"
 import { formatJobFreshness } from "../job-freshness"
 import { scoreJobCard } from "../job-match"
-import { isJobStale, STALE_AFTER_DAYS } from "../job-staleness"
+import { isJobStale, isMaybeClosed, STALE_AFTER_DAYS } from "../job-staleness"
 import type { RecommendedJobCard } from "../job-dashboard"
 
 const NOW = Date.parse("2026-11-02T12:00:00.000Z")
@@ -20,7 +20,7 @@ function card(days: number, description = "Build the product."): RecommendedJobC
     company: "Acme",
     location: "Remote",
     description,
-    source: "greenhouse",
+    source: "arbeitnow",
     matchLabel: "70% match · sourcing",
     postedAgo: `${days}d ago`,
     postedAtIso: daysAgo(days),
@@ -42,7 +42,7 @@ describe("shared job staleness", () => {
     for (const days of [10, 30, 31, 60, 139]) {
       const stale = isJobStale(daysAgo(days), NOW)
       const view = jobCardView(card(days), NOW)
-      const freshness = formatJobFreshness(daysAgo(days), NOW)
+      const freshness = formatJobFreshness(daysAgo(days), NOW, "arbeitnow")
       const scored = scoreJobCard(
         { title: "Technical Recruiter", description: "Technical recruiting and sourcing.", postedAtIso: daysAgo(days) },
         { skills: ["Technical recruiting", "Sourcing"], headline: "Technical Recruiter" },
@@ -53,6 +53,17 @@ describe("shared job staleness", () => {
       assert.equal(Boolean(freshness?.includes("may no longer be open")), stale, `freshness copy ${days}`)
       assert.equal(scored.subScores.freshness === -40, stale, `match rank ${days}`)
     }
+  })
+
+  it("does not call an old posting closed while the employer still lists it", () => {
+    for (const source of ["greenhouse", "lever", "ashby"]) {
+      const view = jobCardView({ ...card(139), source }, NOW)
+      assert.equal(view.stale, false, source)
+      assert.equal(view.trust, undefined, source)
+      assert.equal(isMaybeClosed(daysAgo(139), source, NOW), false, source)
+      assert.equal(formatJobFreshness(daysAgo(139), NOW, source), "Posted 139 days ago", source)
+    }
+    assert.equal(isMaybeClosed(daysAgo(139), "arbeitnow", NOW), true)
   })
 
   it("parses stated pay inside the card view without a second lookup", () => {

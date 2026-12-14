@@ -29,7 +29,7 @@ from app.ingest.greenhouse import fetch_greenhouse_jobs
 from app.ingest.lever import fetch_lever_jobs
 from app.ingest.sync_rss import fetch_public_feed_jobs
 from app.ingest.usajobs import fetch_usajobs_jobs
-from app.ingest.limits import limit_rows, trim_jobs_via_rest
+from app.ingest.limits import close_jobs_via_rest, limit_rows, trim_jobs_via_rest
 from app.models import Job
 
 LOG = logging.getLogger(__name__)
@@ -70,6 +70,11 @@ def prune_jobs_missing_from_fetch(
     if removed:
         LOG.info("Pruned %s jobs no longer returned by ATS feeds", removed)
     return removed
+
+
+def open_employer_urls(rows: list[dict[str, Any]]) -> list[str]:
+    """Every apply link the employer boards returned, including jobs the size limit leaves out."""
+    return [row["apply_url"] for row in rows if row.get("source") in _PRUNE_ATS_SOURCES]
 
 
 def load_companies(path: Path) -> dict[str, list[str]]:
@@ -143,6 +148,7 @@ def collect_normalized_jobs(companies_path: Path) -> tuple[list[dict[str, Any]],
     boards["community_jobs"] = len(community_rows)
     all_rows.extend(community_rows)
 
+    boards["open_urls"] = open_employer_urls(all_rows)
     return limit_rows(all_rows), boards
 
 
@@ -178,6 +184,7 @@ def persist_normalized_jobs(session: Session, normalized_jobs: list[dict[str, An
         existing = by_url.get(apply_url)
         if existing is not None:
             if existing.content_hash == row["content_hash"]:
+                existing.posted_at = row["posted_at"]
                 counts["unchanged"] += 1
                 continue
             existing.external_id = external_id
@@ -241,6 +248,7 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     started = time.monotonic()
     all_rows, boards = collect_normalized_jobs(companies_path)
     fetched = time.monotonic()
+    open_urls = boards.pop("open_urls", [])
     totals: dict[str, Any] = {
         **boards,
         "normalized_rows": len(all_rows),
@@ -252,6 +260,7 @@ def run_full_ingestion_via_rest(companies_path: Path) -> dict[str, Any]:
     }
     agg = persist_normalized_jobs_via_rest(all_rows)
     totals["companies_saved"] = save_companies_via_rest(all_rows, *_supabase_rest_base_and_key())
+    totals["closed"] = close_jobs_via_rest(*_supabase_rest_base_and_key(), open_urls) or 0
     totals["pruned"] = trim_jobs_via_rest(*_supabase_rest_base_and_key()) or 0
     totals["inserted"] = agg["inserted"]
     totals["updated"] = agg["updated"]
@@ -279,6 +288,7 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
     started = time.monotonic()
     all_rows, boards = collect_normalized_jobs(companies_path)
     fetched = time.monotonic()
+    open_urls = boards.pop("open_urls", [])
 
     totals: dict[str, Any] = {
         **boards,
@@ -293,6 +303,12 @@ def run_full_ingestion(session: Session, companies_path: Path) -> dict[str, Any]
     agg = persist_normalized_jobs(session, all_rows)
     totals["companies_saved"] = save_companies_via_session(session, all_rows)
     session.flush()
+    try:
+        with session.begin_nested():
+            closed = session.execute(text("select public.close_jobs(:urls)"), {"urls": open_urls}).scalar()
+            totals["closed"] = int(closed or 0)
+    except Exception as exc:  # the migration may not be applied yet; the rows are already saved
+        LOG.warning("close_jobs unavailable: %s", exc)
     try:
         with session.begin_nested():
             totals["pruned"] = int(session.execute(text("select public.trim_jobs()")).scalar() or 0)
