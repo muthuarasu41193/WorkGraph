@@ -165,7 +165,10 @@ def _upsert_chunk(
     params: dict[str, str],
     rows: list[dict[str, Any]],
 ) -> tuple[int, int]:
-    """Upsert rows; on HTTP 409 retry row-by-row and skip individual conflicts."""
+    """
+    Upsert rows; on HTTP 409 retry row-by-row and skip individual conflicts.
+    A batch the database cancels for taking too long is halved until it goes through.
+    """
     if not rows:
         return 0, 0
 
@@ -200,6 +203,19 @@ def _upsert_chunk(
             upserted += row_upserted
             skipped += row_skipped
         return upserted, skipped
+
+    # 57014: the database's statement time limit, which a busy free-plan database can hit on any batch.
+    if "57014" in detail:
+        if len(rows) == 1:
+            LOG.warning("Skipping row the database could not write in time: %s", rows[0].get("apply_url"))
+            return 0, 1
+        LOG.warning("PostgREST batch timed out; retrying %s rows in two halves", len(rows))
+        middle = len(rows) // 2
+        results = [
+            _upsert_chunk(endpoint=endpoint, headers=headers, params=params, rows=half)
+            for half in (rows[:middle], rows[middle:])
+        ]
+        return sum(r[0] for r in results), sum(r[1] for r in results)
 
     if resp.status_code == 409:
         LOG.warning("Skipping row on PostgREST HTTP 409: %s", detail)
