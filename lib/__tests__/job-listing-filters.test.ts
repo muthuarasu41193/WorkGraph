@@ -6,6 +6,7 @@ import {
   applyJobListingFilters,
   hasClientOnlyJobFilters,
   needsJobClientFilterPool,
+  browsesLiveCatalog,
   type DerivedJobMeta,
   type EnrichedJobRow,
   type JobListingFilterState,
@@ -90,6 +91,13 @@ describe("job-listing-filters", () => {
     assert.equal(hasClientOnlyJobFilters(emptyState({ matchScore: "75" })), true);
     assert.equal(needsJobClientFilterPool(emptyState()), false);
     assert.equal(needsJobClientFilterPool(emptyState(), { profileMatchesOnly: true }), true);
+  });
+
+  it("lists profile matches from the server's picks, and browses the catalogue otherwise", () => {
+    assert.equal(browsesLiveCatalog({ isLiveFeed: true, profileMatchesOnly: true, hasSkills: true }), false);
+    assert.equal(browsesLiveCatalog({ isLiveFeed: true, profileMatchesOnly: false, hasSkills: true }), true);
+    assert.equal(browsesLiveCatalog({ isLiveFeed: true, profileMatchesOnly: true, hasSkills: false }), true);
+    assert.equal(browsesLiveCatalog({ isLiveFeed: false, profileMatchesOnly: false, hasSkills: true }), false);
   });
 
   it("filters search terms with AND semantics", () => {

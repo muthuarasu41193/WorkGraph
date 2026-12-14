@@ -441,7 +441,9 @@ async function loadProfileJobDashboardCore(
 
     const listingsBySource = countBySourceFromJobRows(atsRows);
     const recommended = recommendedFromJobRows(atsRows, matchProfile);
-    const matchedListings = countProfileMatchedJobs(atsRows, matchProfile);
+    // Counted over what the Jobs tab can list, so the number and the list agree.
+    const listed = rankJobRows(atsRows, matchProfile, { limit: RECOMMENDED_LIMIT });
+    const matchedListings = countProfileMatchedJobs(listed, matchProfile);
 
     return {
       pipeline,

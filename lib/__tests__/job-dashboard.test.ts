@@ -56,6 +56,12 @@ describe("loadProfileJobDashboard", () => {
     assert.equal(payload.recommended[0].id.startsWith("job-"), true);
   });
 
+  it("counts no more matches than it can list", async () => {
+    const { client } = fakeSupabase(900);
+    const payload = await load(client, ["React"]);
+    assert.ok(payload.matchedListings <= payload.recommended.length, `${payload.matchedListings} counted`);
+  });
+
   it("falls back to the newest jobs when the ranking returns nothing", async () => {
     const { client, asked } = fakeSupabase(0);
     const payload = await load(client, ["Falconry"]);
