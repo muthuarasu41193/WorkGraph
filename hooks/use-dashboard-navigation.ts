@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import {
   DEFAULT_DASHBOARD_ROUTE,
@@ -17,12 +17,6 @@ export function useDashboardNavigation() {
   const activeRoute = useProfileNavStore((s) => s.activeRoute);
   const setActiveRoute = useProfileNavStore((s) => s.setActiveRoute);
   const hydrateFromUrl = useProfileNavStore((s) => s.hydrateFromUrl);
-
-  const hydrated = useSyncExternalStore(
-    () => () => {},
-    () => useProfileNavStore.getState().hydrated,
-    () => false,
-  );
 
   useEffect(() => {
     hydrateFromUrl();
@@ -60,5 +54,7 @@ export function useDashboardNavigation() {
     [activeRoute, pathname, setActiveRoute],
   );
 
-  return { activeRoute: hydrated ? activeRoute : readRouteFromLocation(), navigate };
+  // The first render must match the server, which cannot see ?view=; React keeps the server's
+  // attributes otherwise, and the dashboard stays on screen above the tab. The effect above switches.
+  return { activeRoute, navigate };
 }
