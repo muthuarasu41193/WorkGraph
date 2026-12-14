@@ -34,10 +34,10 @@ describe("type roles", () => {
 describe("approved palette", () => {
   const tokens = lightTokens();
 
-  it("uses the warm paper canvas and navy ink", () => {
-    assert.equal(tokens.surface, "#fbf8f7");
+  it("uses the paper canvas, navy ink and emerald accent", () => {
+    assert.equal(tokens.surface, "#f7f9f7");
     assert.equal(tokens.ink, "#0d1020");
-    assert.equal(tokens.accent, "#a11f2b");
+    assert.equal(tokens.accent, "#0f5c2e");
   });
 
   it("keeps the email and chart mirror in step with the tokens", () => {

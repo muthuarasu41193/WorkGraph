@@ -5,6 +5,14 @@
 
 The audience this has to serve: people looking for work, many recently laid off or displaced by AI, many outside the US, often on a mid-range Android phone in daylight. They are stressed, they have been overpromised by AI tools, and they are leaving LinkedIn because it feels like performative work. The interface should feel like a well-made financial tool: calm, factual, fast, adult — colorful only where it earns trust, never carnival.
 
+## Update, 14 December 2026: emerald replaces red
+
+The accent is now deep emerald. Where this section and the older text disagree, this section wins.
+
+- Accent `#0F5C2E` (dark theme `#8AD3A4`), wash `#DFF0E5`, vault band `#0C4A26`.
+- Page `#F7F9F7`, raised `#FDFFFD`, sunken `#EEF2EF`, hairline `#E0E6E1`.
+- Red is kept only for errors and danger (`--danger`).
+
 ## Update, 10 December 2026: warm paper
 
 The approved dashboard design replaces the cool gray page of Signal Stamp. Where this section and the older text disagree, this section wins.
