@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from app.ingest.board_http import BoardUnavailable, fetch_board_json
-from app.utils import LOG, canonical_job_text, clean_description, sha256_hex
+from app.utils import LOG, MAX_DESCRIPTION_CHARS, canonical_job_text, clean_description, pay_line, sha256_hex
 
 
 def _parse_ms_timestamp(ms: Any) -> datetime | None:
@@ -23,32 +23,26 @@ def _parse_ms_timestamp(ms: Any) -> datetime | None:
         return None
 
 
-def _build_description(posting: dict[str, Any]) -> str:
-    """Lever postings nest descriptive lists — flatten into searchable text."""
-    parts: list[str] = []
+def _pay_line(posting: dict[str, Any]) -> str:
+    pay = posting.get("salaryRange")
+    if not isinstance(pay, dict):
+        return ""
+    interval = str(pay.get("interval") or "")
+    if not interval.startswith(("per-year", "per-hour")):
+        return ""
+    return pay_line(pay.get("min"), pay.get("max"), pay.get("currency"), hourly=interval.startswith("per-hour"))
 
-    desc = posting.get("description")
-    if isinstance(desc, str) and desc.strip():
-        parts.append(desc.strip())
 
-    lists = posting.get("lists")
-    if isinstance(lists, list):
-        for block in lists:
-            if not isinstance(block, dict):
-                continue
-            t = str(block.get("text") or "").strip()
-            if t:
-                parts.append(t)
-            content = block.get("content")
-            if isinstance(content, str) and content.strip():
-                parts.append(content.strip())
+def _build_description(posting: dict[str, Any], commitment: str) -> str:
+    """Pay, commitment, opening text, each titled list and the closing text, in the order the posting shows them."""
+    html_parts: list[str] = [str(posting.get("description") or "")]
+    for block in posting.get("lists") or []:
+        if isinstance(block, dict):
+            html_parts.append(f"<h3>{block.get('text') or ''}</h3>{block.get('content') or ''}")
+    html_parts.append(str(posting.get("additional") or ""))
 
-    text_blob = posting.get("text")
-    if isinstance(text_blob, str) and text_blob.strip():
-        parts.append(text_blob.strip())
-
-    combined = "\n\n".join(parts)
-    return combined.strip()
+    parts = [_pay_line(posting), commitment, *(clean_description(part) for part in html_parts)]
+    return "\n".join(part for part in parts if part)[:MAX_DESCRIPTION_CHARS]
 
 
 def fetch_lever_jobs(site: str) -> list[dict[str, Any]]:
@@ -92,10 +86,7 @@ def fetch_lever_jobs(site: str) -> list[dict[str, Any]]:
         if team:
             title = f"{team}: {title}" if title else team
 
-        description = _build_description(posting)
-        if commitment:
-            description = f"{commitment}\n\n{description}"
-        description = clean_description(description)
+        description = _build_description(posting, commitment)
 
         posted_at = _parse_ms_timestamp(posting.get("createdAt"))
 

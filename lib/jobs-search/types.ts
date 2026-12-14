@@ -14,6 +14,8 @@ export type JobItem = {
   workMode: WorkMode | null;
   jobType: JobType | null;
   level: Level | null;
+  /** The fewest years of experience the posting asks for. */
+  years: number | null;
   salary: JobSalary | null;
   visa: boolean;
   direct: boolean;

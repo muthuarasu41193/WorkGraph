@@ -48,7 +48,11 @@ function Row({
           <span className="block truncate text-role-body-small text-ink-muted">
             {[job.location, job.workMode ? WORK_MODES[job.workMode] : null].filter(Boolean).join(" · ") || "Location not given"}
           </span>
-          {pay ? <span className="block text-role-body-small text-ink">{pay}</span> : null}
+          {pay || job.years ? (
+            <span className="block text-role-body-small text-ink">
+              {[pay, job.years ? `${job.years}+ years experience` : null].filter(Boolean).join(" · ")}
+            </span>
+          ) : null}
           <span className={cn("block text-role-caption", stale ? "text-caution" : "text-ink-subtle")}>
             {ageLabel(job.postedAt)}
             {stale ? " · may be closed" : ""}

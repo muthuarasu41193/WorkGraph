@@ -3,13 +3,13 @@
 import Link from "next/link"
 
 import { CompanyLogo } from "@/components/jobs/CompanyLogo"
+import { JobDescription } from "@/components/jobs/JobDescription"
 import { TrustIndicator } from "@/components/product/TrustIndicator"
 import { Button } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
 import { toast } from "@/hooks/use-toast"
 import { formatJobSource } from "@/lib/job-card-data"
 import { jobCardView } from "@/lib/job-feed"
-import { sanitizeJobDescription } from "@/lib/job-summary"
 import { JOB_TYPES, LEVELS, WORK_MODES } from "@/lib/jobs-search/filters"
 import { ageLabel, payLabel, toCard } from "@/lib/jobs-search/format"
 import type { JobItem } from "@/lib/jobs-search/types"
@@ -60,11 +60,11 @@ export function JobPane({
 }) {
   const { text, failed } = useJobDescription(job)
   const view = jobCardView({ ...toCard(job), description: text ?? "" })
-  const description = sanitizeJobDescription(text ?? "", job.company)
   const facts = [
     job.workMode ? WORK_MODES[job.workMode] : null,
     job.jobType ? JOB_TYPES[job.jobType] : null,
     job.level ? `${LEVELS[job.level]} level` : null,
+    job.years ? `${job.years}+ years` : null,
     job.visa ? "Mentions visa sponsorship" : null,
   ].filter(Boolean) as string[]
 
@@ -131,13 +131,13 @@ export function JobPane({
 
       <section className="mt-6">
         <Text as="h3" role="subheading">About the job</Text>
-        <Text role="body" className="mt-2 whitespace-pre-wrap" aria-busy={text === null && !failed}>
-          {failed
-            ? "The description could not be loaded. Open the full page to read it."
-            : text === null
-              ? "Loading the description…"
-              : description || "No description is stored for this listing."}
-        </Text>
+        {failed || text === null ? (
+          <Text role="body" className="mt-2" aria-busy={!failed}>
+            {failed ? "The description could not be loaded. Open the full page to read it." : "Loading the description…"}
+          </Text>
+        ) : (
+          <JobDescription raw={text} empty="No description is stored for this listing." />
+        )}
         <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="mt-3 inline-flex min-h-11 items-center text-role-body-small text-accent">
           Open the full page
         </Link>

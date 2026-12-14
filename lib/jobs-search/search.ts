@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { JobRow } from "../job-dashboard";
 import { rankJobRows, scoreJobRow, type ProfileMatchInput } from "../job-match";
+import { experienceYears } from "../job-sections";
 import { extractJobSkills } from "../job-requirements";
 import { toRpcPayload, type JobFilters, type JobType, type Level, type WorkMode } from "./filters";
 import type { JobFacets, JobItem, SearchResult } from "./types";
@@ -64,6 +65,7 @@ function toItem(job: RpcJob, profile: ProfileMatchInput): JobItem {
     workMode: job.work_mode,
     jobType: job.job_type,
     level: job.experience_level,
+    years: experienceYears(job.description),
     salary:
       job.salary_max != null && job.salary_min != null && job.salary_currency
         ? { min: Number(job.salary_min), max: Number(job.salary_max), currency: job.salary_currency, period: job.salary_period ?? "year" }

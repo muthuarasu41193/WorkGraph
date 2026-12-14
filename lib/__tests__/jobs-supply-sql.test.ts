@@ -65,3 +65,13 @@ describe("close_jobs", () => {
     await assert.rejects(db.query("select public.close_jobs('{}')"));
   });
 });
+
+describe("pay line written by the importer", () => {
+  it("is read back as the posting's pay, ahead of other figures in the text", async () => {
+    const jobs = await createJobsDb();
+    const yearly = await jobs.details({ description: "Pay: USD 207000 - 285000\nWe raised $50,000 - $60,000 once." });
+    assert.deepEqual([yearly.salary_min, yearly.salary_max, yearly.salary_currency, yearly.salary_period], [207000, 285000, "USD", "year"]);
+    const hourly = await jobs.details({ description: "Pay: USD 40 - 50 per hour\nRun things" });
+    assert.deepEqual([hourly.salary_min, hourly.salary_max, hourly.salary_period], [40, 50, "hour"]);
+  });
+});
