@@ -6,7 +6,9 @@ import { NextResponse } from "next/server"
 import { z } from "zod"
 
 import { requireCoverLetterSession, type CoverLetterSession } from "../cover-letters/session"
-import { getGroqClient, groqCompletionSettings } from "../groq"
+import { groqCompletionSettings } from "../groq"
+import { runWithAiContext } from "../ai/context"
+import { trackedChatCompletion } from "../ai/track"
 import { checkRateLimit } from "../hidden-opportunities/rate-limit"
 import { readLimitedJson } from "../preferences/body"
 import { logRouteError } from "../security/log"
@@ -35,7 +37,7 @@ const bodySchema = z.object({
 })
 
 async function groqAnswer({ system, user }: { system: string; user: string }): Promise<string> {
-  const response = await getGroqClient().chat.completions.create({
+  const response = await trackedChatCompletion({
     ...groqCompletionSettings(900),
     temperature: 0,
     messages: [
@@ -78,7 +80,11 @@ export async function handleAskRequest(request: Request, overrides: Partial<AskD
     if (!job.ok) return json({ error: job.error }, job.status)
     if (!job.description) return json({ error: "No description is stored for this job, so there is nothing to answer from." }, 422)
 
-    const answer = (await deps.answer({ system: ASK_SYSTEM, user: buildAskUser(job, parsed.data.question) })).trim()
+    const answer = (
+      await runWithAiContext({ userId: auth.userId, feature: "job_ask" }, () =>
+        deps.answer({ system: ASK_SYSTEM, user: buildAskUser(job, parsed.data.question) }),
+      )
+    ).trim()
     if (!answer) return json({ error: "Could not answer that right now." }, 502)
     return json({ ok: true, answer: answer.slice(0, ANSWER_MAX) }, 200)
   } catch (error) {

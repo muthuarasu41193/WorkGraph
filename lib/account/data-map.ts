@@ -118,6 +118,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Records of cover letter, tailoring, resume match report, Talent Intelligence, and ATS use",
   },
   {
+    table: "ai_usage",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Counts of AI requests and their estimated cost (no prompts, resumes or answers are stored)",
+  },
+  {
     table: "staff_roles",
     ownerColumn: "user_id",
     export: true,

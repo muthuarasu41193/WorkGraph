@@ -1,6 +1,7 @@
 import type { ZodType } from "zod";
 
-import { GROQ_MODEL, getGroqClient } from "../groq";
+import { GROQ_MODEL } from "../groq";
+import { trackedChatCompletion } from "../ai/track";
 import { parseAssistantJsonObject } from "../parseAssistantJson";
 
 /** One model call. Injectable so tests never touch the network. */
@@ -17,7 +18,7 @@ export class ModelOutputError extends Error {
 export const MODEL_NAME = GROQ_MODEL;
 
 export const groqComplete: Complete = async ({ system, user }) => {
-  const response = await getGroqClient().chat.completions.create({
+  const response = await trackedChatCompletion({
     model: GROQ_MODEL,
     temperature: 0,
     response_format: { type: "json_object" },

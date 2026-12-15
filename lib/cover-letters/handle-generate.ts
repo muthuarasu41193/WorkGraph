@@ -6,6 +6,7 @@ import { extractResumeTextFromBuffer } from "@/lib/resume-intelligence/extract-t
 import { extractFromResumeText } from "@/lib/resume-intelligence/heuristic";
 import { logErrorCode, logRouteError } from "@/lib/security/log";
 import { canUse, type Entitlement } from "@/lib/subscription/entitlements";
+import { runWithAiContext } from "@/lib/ai/context";
 import { recordUsage } from "@/lib/subscription/usage";
 import {
   coverLetterGenerateSchema,
@@ -157,12 +158,14 @@ export async function handleCoverLetterGenerate(
     }
 
     try {
-      const generated = await generate({
-        jobTitle: body.jobTitle,
-        company: body.company,
-        jobDescription: body.jobDescription,
-        resumeText,
-      });
+      const generated = await runWithAiContext({ userId: auth.userId, feature: "cover_letter" }, () =>
+        generate({
+          jobTitle: body.jobTitle,
+          company: body.company,
+          jobDescription: body.jobDescription,
+          resumeText,
+        }),
+      );
       if (typeof generated.letter !== "string" || !generated.letter.trim()) {
         return NextResponse.json(
           { error: "Could not generate a cover letter. Please try again." },

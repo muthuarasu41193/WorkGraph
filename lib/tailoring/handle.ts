@@ -11,6 +11,7 @@ import type { ResumeDocument } from "@/lib/resume-studio/schema";
 import { createSupabaseResumeDocumentStore } from "@/lib/resume-studio/store";
 import { logErrorCode, logRouteError } from "@/lib/security/log";
 import { canUse, type Entitlement } from "@/lib/subscription/entitlements";
+import { runWithAiContext } from "@/lib/ai/context";
 import { recordUsage } from "@/lib/subscription/usage";
 import {
   isValidationError,
@@ -202,14 +203,16 @@ export async function handleTailoringRequest(
     if (!decision.allowed) return limitResponse(decision);
 
     try {
-      const result = await run({
-        resumeText,
-        source,
-        jobTitle: job.title,
-        company: job.company,
-        jobDescription: job.description,
-        profileSkills: skills,
-      });
+      const result = await runWithAiContext({ userId: auth.userId, feature: "tailoring" }, () =>
+        run({
+          resumeText,
+          source,
+          jobTitle: job.title,
+          company: job.company,
+          jobDescription: job.description,
+          profileSkills: skills,
+        }),
+      );
 
       try {
         await record(auth.userId, "tailoring");

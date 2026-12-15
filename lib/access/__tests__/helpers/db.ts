@@ -16,6 +16,22 @@ export const SUPABASE_STUBS = `
   create function auth.uid() returns uuid language sql as 'select null::uuid';
 `;
 
+/** Same shape as the live feature_usage table (phase 2 extends its check). */
+export const FEATURE_USAGE_STUB = `
+  create table public.feature_usage (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid not null references auth.users (id) on delete cascade,
+    feature text not null,
+    created_at timestamptz not null default now(),
+    constraint feature_usage_feature_check check (
+      feature in ('cover_letter', 'tailoring', 'talent_intelligence', 'ats_score', 'resume_report')
+    )
+  );
+  alter table public.feature_usage enable row level security;
+  revoke all on table public.feature_usage from anon, authenticated;
+  grant select, insert, delete on table public.feature_usage to service_role;
+`;
+
 export function readRepoFile(relative: string): string {
   return readFileSync(fileURLToPath(new URL(`../../../../${relative}`, import.meta.url)), "utf8");
 }

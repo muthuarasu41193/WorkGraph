@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { getGroqClient, groqCompletionSettings } from "@/lib/groq";
+import { groqCompletionSettings } from "@/lib/groq";
+import { trackedChatCompletion } from "@/lib/ai/track";
 import { LIMITS } from "@/lib/validation/primitives";
 
 import { findUngroundedClaims, formatClaimWarning, type GroundingFlag } from "./grounding";
@@ -106,8 +107,7 @@ async function completeWithGroq(input: {
   messages: CoverLetterMessage[];
   temperature: number;
 }): Promise<string> {
-  const groq = getGroqClient();
-  const completion = await groq.chat.completions.create({
+  const completion = await trackedChatCompletion({
     ...groqCompletionSettings(2500),
     temperature: boundedTemperature(input.temperature),
     messages: input.messages,

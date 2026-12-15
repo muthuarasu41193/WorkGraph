@@ -5,6 +5,7 @@ import {
   addUsers,
   dbWithMigration,
   failureAs,
+  FEATURE_USAGE_STUB,
   FOUNDER_MIGRATION,
   freshDb,
   readRepoFile,
@@ -45,6 +46,7 @@ describe("founder access migration", () => {
 
   it("the run-now bundle is repeatable and seeds a founder from the email placeholder", async () => {
     const db = await freshDb();
+    await db.exec(FEATURE_USAGE_STUB);
     await db.exec(`insert into auth.users (id, email) values ('${U1}', 'YOUR_LOGIN_EMAIL')`);
     const bundle = readRepoFile("supabase/founder-panel-run-now.sql");
     await db.exec(bundle);

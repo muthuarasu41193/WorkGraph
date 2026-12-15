@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { runWithAiContext } from "@/lib/ai/context";
+import { gateAiFeature, type AiGate } from "@/lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "@/lib/ai/limit-response";
 import { getBearerToken, getSupabaseSessionUser } from "../../../lib/route-auth";
 import {
   buildNormalizedResume,
@@ -51,6 +54,7 @@ function calculateProfileCompleteness(profile: ReturnType<typeof parseAiParsedRe
 }
 
 export async function POST(request: Request) {
+  let gate: AiGate | null = null;
   try {
     const formData = await request.formData();
     const file = parseResumeUploadFile(formData.get("file"));
@@ -92,6 +96,12 @@ export async function POST(request: Request) {
       );
     }
 
+    const burst = aiBurstGuard(userId, "resume_parse");
+    if (burst) return burst;
+    const reserved = await gateAiFeature(userId, "resume_parse");
+    if (!reserved.ok) return aiLimitResponse(reserved.entitlement);
+    gate = reserved;
+
     const buffer = Buffer.from(await file.arrayBuffer());
     const extracted = await extractResumeTextFromBuffer(buffer, file.name, file.type);
     const resumeText = extracted.text;
@@ -101,13 +111,16 @@ export async function POST(request: Request) {
       upsert: false,
     });
     if (uploadError) {
+      await gate.release();
       return NextResponse.json({ error: "Could not store your resume. Please try again." }, { status: 500 });
     }
     const resumeUrl = resumeFileUrlForOwner();
 
     let untrusted: unknown = {};
     try {
-      untrusted = await extractStructuredResumeWithGroq(resumeText);
+      untrusted = await runWithAiContext({ userId, feature: "resume_parse" }, () =>
+        extractStructuredResumeWithGroq(resumeText),
+      );
     } catch {
       untrusted = {};
     }
@@ -167,8 +180,10 @@ export async function POST(request: Request) {
     }
 
     if (upsertError) {
+      await gate.release();
       return NextResponse.json({ error: "Could not save your profile. Please try again." }, { status: 500 });
     }
+    await gate.commit();
 
     try {
       await persistResumeIntelligence({
@@ -199,6 +214,7 @@ export async function POST(request: Request) {
       { status: 200 }
     );
   } catch (error) {
+    await gate?.release();
     if (isValidationError(error)) {
       return publicErrorResponse(error, { fallback: "Invalid resume upload." });
     }

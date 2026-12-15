@@ -1,7 +1,8 @@
 /**
  * One Groq call (plus one retry on invalid JSON), then verify. Injectable for tests.
  */
-import { getGroqClient, groqCompletionSettings } from "@/lib/groq";
+import { trackedChatCompletion } from "@/lib/ai/track";
+import { groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 import { extractJobRequirements, jobRequirementTexts } from "@/lib/job-requirements";
 
@@ -43,8 +44,7 @@ export type TailoringRunResult = VerifiedTailoringResult & {
 };
 
 async function defaultComplete(args: { system: string; user: string }): Promise<string> {
-  const groq = getGroqClient();
-  const response = await groq.chat.completions.create({
+  const response = await trackedChatCompletion({
     ...groqCompletionSettings(3000),
     temperature: 0.2,
     response_format: { type: "json_object" },

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { gateAiFeature } from "../../../../lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "../../../../lib/ai/limit-response";
 import { getBearerToken, getSupabaseSessionUser } from "../../../../lib/route-auth";
 import { logRouteError } from "../../../../lib/security/log";
 import { resolveAuthenticatedUserId } from "../../../../lib/security/session-identity";
@@ -93,8 +95,20 @@ export async function POST(request: Request) {
     const jobDescription =
       body.job_description?.trim() || defaultJobDescription(profile);
 
-    const raw = await scoreAtsViaApi(resumeText, jobDescription, userId);
-    const atsFeedback = mapFeedback(raw as unknown as Record<string, unknown>);
+    const burst = aiBurstGuard(userId, "ats_score");
+    if (burst) return burst;
+    const gate = await gateAiFeature(userId, "ats_score");
+    if (!gate.ok) return aiLimitResponse(gate.entitlement);
+
+    let atsFeedback: ReturnType<typeof parseAiAtsFeedback>;
+    try {
+      const raw = await scoreAtsViaApi(resumeText, jobDescription, userId);
+      atsFeedback = mapFeedback(raw as unknown as Record<string, unknown>);
+    } catch (err) {
+      await gate.release();
+      throw err;
+    }
+    await gate.commit();
 
     const { data: updatedProfile, error: updateError } = await supabase
       .from("profiles")

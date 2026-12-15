@@ -95,3 +95,57 @@ Admin pages now also require the admin's email to be confirmed in Supabase Auth 
   same, only the status code differs from a true 404. Fixing the status code is a later task.
 - Tests: typecheck pass; `npm test` 1325/1325 (baseline 1253); build pass; lint 92 problems / 38 errors (unchanged from baseline).
 - CI: `build` and `ingest-tests` passed on the PR.
+
+## Phase 2: AI limits and cost tracking
+
+Status: PR and deployment lines are at the end of this section (filled in after merge).
+
+### What shipped
+- Migration `supabase/migrations/20261221120000_ai_limits_and_cost.sql`, appended to `supabase/founder-panel-run-now.sql`
+  before the founder seeding statement (the seed stays last). It adds `ai_usage`, `ai_pricing` (seeded with
+  `openai/gpt-oss-120b` at $0.15 / $0.60 per million tokens), `ai_settings` (one row: $25 monthly budget, 150 AI
+  uses per user per day, alert at 80%), the Postgres functions `reserve_feature_use` (atomic count and record under
+  an advisory lock) and `ai_spend_since`, the feature keys `resume_parse` and `resume_analysis`, and extends the
+  `feature_usage` check list for them. All new tables have row level security, no policy for `anon` or
+  `authenticated`, and privileges revoked from them.
+- `lib/ai/`: `trackedChatCompletion` is now the only code path to Groq chat completions (a test fails if any other file
+  calls it). It records provider-reported tokens, or a flagged estimate, plus cost from `ai_pricing`. It never stores
+  prompts or answers. A recording failure is logged and never fails the request. `gateAiFeature` wraps `canUse` with
+  the atomic reserve and the per-user daily ceiling (not applied to the founder). `checkAiBudget` logs a server
+  warning when month spend passes the alert level; `getAiSpendSummary` returns the numbers for the admin dashboard.
+- All Groq call sites (cover letters, tailoring, match, job ask, ATS score, resume analyze, resume parse, talent
+  intelligence) go through the wrapper, and usage is attributed to the user and feature.
+- Gated through `canUse` plus the reserve: `/api/ats-score`, `/api/v2/ats-score`, `/api/parse-resume`,
+  `/api/v2/parse-resume`, `/api/resume/analyze`, `/api/talent-intelligence/analyze`. Each also has a cheap in-memory
+  guard of 10 calls a minute per user and feature. Over the limit they answer 402 `limit_reached` (with `message`,
+  `used`, `limit`, `resetsAt`, `upgradeUrl: "/pricing"`); a failed check answers 503.
+- Free monthly limits (in `lib/subscription/index.ts`): resume parse 20, resume analysis 20, ATS score 20,
+  talent intelligence 10. Paid Passes and the founder are unlimited per month. Paid users stop at the daily ceiling.
+- A use is given back when the AI step fails; a saved Talent Intelligence report (cached) does not use up a run.
+- The three screens that showed the raw error text now show the readable `message` for a limit answer
+  (`apiErrorMessage`).
+- Account export and delete include `ai_usage` (cost rows only, no content).
+
+### Legacy mode (before the SQL is run)
+- `reserve_feature_use` missing: the old count-then-record path is used.
+- `feature_usage` still has the old check list: recording a `resume_parse` or `resume_analysis` use is silently skipped,
+  so those two stay effectively uncounted (as before this phase) until the SQL is run. The in-memory 10 a minute guard
+  still applies. `ats_score` and `talent_intelligence` are counted immediately, so a free user is limited to
+  20 and 10 a month from deploy time.
+- `ai_usage` missing: nothing is recorded, nothing fails. Prices fall back to the built-in $0.15 / $0.60.
+- Any other database error on the reserve or daily count denies the call (503), as the existing gate does.
+
+### What the owner must do
+1. Export the database, then run `supabase/founder-panel-run-now.sql` (edit the founder email at the end first).
+2. Confirm current Groq prices at groq.com and update the row in `ai_pricing`. Set `ai_settings` (budget, daily ceiling,
+   alert level) to what you want. Until then the seed values above apply.
+3. Check the server log for `[ai/budget]` warnings; there is no email alert yet.
+
+### Known limits
+- The atomic reserve is tested in PGlite (one connection), which proves the counting and boundaries. True simultaneous
+  connections are protected by the advisory lock in the function; that part is not exercisable in PGlite.
+- Cover letters, tailoring and match keep their existing count-then-record gate (their handlers were not changed apart
+  from tagging the AI call with the user), so a burst can still slightly overshoot those three limits.
+- Token counts for failed calls are zero (the provider reports none); successful calls without provider usage are estimates.
+- The budget check runs at most every 10 minutes per server instance, after an AI call.
+- A free user who has used their 10 Talent Intelligence runs cannot re-open an old saved report until the month resets.

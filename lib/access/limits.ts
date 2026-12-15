@@ -10,6 +10,14 @@ export function freeMonthlyLimit(feature: PaidFeature): number {
       return LIMITS.free.tailoringPerMonth;
     case "resume_report":
       return LIMITS.free.resumeReportsPerMonth;
+    case "resume_parse":
+      return LIMITS.free.resumeParsesPerMonth;
+    case "resume_analysis":
+      return LIMITS.free.resumeAnalysesPerMonth;
+    case "ats_score":
+      return LIMITS.free.atsScoresPerMonth;
+    case "talent_intelligence":
+      return LIMITS.free.talentIntelligencePerMonth;
     default:
       return 0;
   }

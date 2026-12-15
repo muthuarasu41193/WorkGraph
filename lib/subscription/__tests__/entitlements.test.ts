@@ -175,19 +175,15 @@ describe("canUse", () => {
     assert.equal(decision.reason, "limit_reached");
   });
 
-  it("fails closed for a paid feature with no free quota", async () => {
-    let counted = false;
+  it("counts a free user of Talent Intelligence against the free allowance of 10", async () => {
     const decision = await canUse(USER, "talent_intelligence", {
       now: NOW,
       readSubscription: async () => freeStatus(),
-      countUsage: async () => {
-        counted = true;
-        return 0;
-      },
+      countUsage: async () => 10,
     });
     assert.equal(decision.allowed, false);
-    assert.equal(decision.limit, 0);
-    assert.equal(counted, false);
+    assert.equal(decision.limit, 10);
+    assert.equal(decision.reason, "limit_reached");
   });
 
   it("denies the paid feature when the subscription read fails and logs only an error code", async () => {
