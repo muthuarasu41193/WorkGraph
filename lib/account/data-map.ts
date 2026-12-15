@@ -146,6 +146,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Access that WorkGraph staff granted or blocked on your account",
   },
   {
+    table: "admin_notes",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Internal notes that WorkGraph staff wrote about your account",
+  },
+  {
     table: "job_alerts",
     ownerColumn: "user_id",
     export: true,
