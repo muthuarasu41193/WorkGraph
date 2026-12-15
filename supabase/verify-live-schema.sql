@@ -1,0 +1,73 @@
+-- READ-ONLY. Paste into the Supabase SQL editor and run. It changes nothing.
+-- One row per check; the "status" column says ok or missing. Fix every "missing"
+-- row before running supabase/founder-panel-run-now.sql.
+
+with
+expected_tables(name) as (values
+  ('profiles'),('applications'),('cover_letters'),('feature_usage'),('payments'),
+  ('product_events'),('consent_log'),('job_alerts'),('prep_packs'),('job_preferences'),
+  ('resume_documents'),('resume_versions'),('match_reports'),
+  ('vault_experiences'),('vault_purchases'),('vault_reviews'),
+  ('vault_guide_reports'),('vault_refund_requests'),
+  ('jobs'),('companies'),('job_places')
+),
+t as (
+  select 'table ' || e.name as check_name,
+         case when exists (select 1 from information_schema.tables x
+                           where x.table_schema = 'public' and x.table_name = e.name)
+              then 'ok' else 'missing' end as status
+  from expected_tables e
+),
+rls as (
+  select 'row level security on ' || e.name as check_name,
+         case when c.relrowsecurity then 'ok' else 'missing' end as status
+  from expected_tables e
+  join pg_class c on c.relname = e.name
+  join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+  where e.name not in ('jobs','companies','job_places') -- public job data may be readable by design
+),
+cols as (
+  select 'profiles.' || e.col as check_name,
+         case when exists (select 1 from information_schema.columns x
+                           where x.table_schema = 'public' and x.table_name = 'profiles'
+                             and x.column_name = e.col)
+              then 'ok' else 'missing' end as status
+  from (values ('subscription_tier'),('subscription_expires_at')) e(col)
+),
+checks as (
+  select 'feature_usage check allows resume_report' as check_name,
+         case when exists (
+           select 1 from pg_constraint
+           where conrelid = to_regclass('public.feature_usage')
+             and conname = 'feature_usage_feature_check'
+             and pg_get_constraintdef(oid) like '%resume_report%')
+         then 'ok' else 'missing' end as status
+  union all
+  select 'subscription lock trigger on profiles',
+         case when exists (
+           select 1 from pg_trigger
+           where tgrelid = to_regclass('public.profiles')
+             and tgname = 'profiles_guard_subscription_columns' and not tgisinternal)
+         then 'ok' else 'missing' end
+  union all
+  select 'payments unique index on provider_order_id',
+         case when exists (select 1 from pg_indexes where schemaname = 'public'
+                and indexname = 'payments_provider_order_id_key') then 'ok' else 'missing' end
+  union all
+  select 'payments unique index on provider_payment_id',
+         case when exists (select 1 from pg_indexes where schemaname = 'public'
+                and indexname = 'payments_provider_payment_id_key') then 'ok' else 'missing' end
+  union all
+  select 'payments status check (created, paid, failed)',
+         case when exists (
+           select 1 from pg_constraint
+           where conrelid = to_regclass('public.payments') and conname = 'payments_status_check')
+         then 'ok' else 'missing' end
+)
+select check_name, status from (
+  select check_name, status from t
+  union all select check_name, status from rls
+  union all select check_name, status from cols
+  union all select check_name, status from checks
+) all_checks
+order by (status = 'ok'), check_name; -- "missing" rows first
