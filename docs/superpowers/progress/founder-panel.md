@@ -347,3 +347,98 @@ Status: PR, deployment and test lines are at the end of this section (filled in 
 - Tests: typecheck pass; `npm test` 1574/1574 (baseline 1524); build pass; lint 92 problems / 38 errors (unchanged).
 - CI: `build` and `ingest-tests` passed on the PR.
 - Not verified on production: signed-in pages and a real refund or failed-payment webhook (no credentials, no live database access, and the SQL had not been run).
+
+## Phase 6: business dashboard
+
+Status: PR, deployment and test lines are at the end of this section (filled in after merge).
+
+### What shipped
+- `/admin/analytics` (linked from the admin navigation and from `/admin`). Founder, admin and support can read it; support is read-only.
+  - Cash by day (90 days) and by month (12 months) from paid payments only, in rupees, with the dollar figure shown only as an
+    "estimate" at the stated rate. Refunds, net cash, repeat purchase rate.
+  - Active Passes split into paid, complimentary and founder, and Passes ending in the next 7 days. No MRR, ARR or churn (one-time Passes).
+  - Signups (from `profiles.created_at`), activation funnel (distinct people per step, from `product_events`), active users for 1, 7 and 30 days
+    (distinct people across `feature_usage`, `ai_usage`, `product_events`), feature adoption and uses per person.
+  - AI cost by feature and by plan state, failed AI requests by error code, the heaviest users (short id and email prefix, staff page only),
+    estimated gross margin per Pass type, and paying users whose estimated AI cost is above what they paid. Everything estimated says "estimate".
+  - Charts use `recharts` with the repo colours; each chart has a text summary and a data table beneath it.
+- Cost assumptions (payment fee percent, fixed fee, USD to INR rate) in the new table `business_cost_assumptions`, editable only by the
+  founder through `POST /api/admin/analytics/assumptions` (same-origin, role checked first, zod strict validation, audit entry written first).
+  Built-in defaults apply while the table is missing.
+- Aggregate CSV: `POST /api/admin/analytics/export` (founder and admin, audited before any data is read). Totals only: no user ids, no emails,
+  no per-person rows; formula-looking cells are neutralised.
+- Migration `supabase/migrations/20261225120000_business_cost_assumptions.sql`, appended to `supabase/founder-panel-run-now.sql` before the founder
+  seed (which stays last): the settings table (row level security, no policy for `anon` or `authenticated`), plus two indexes
+  (`payments (status, created_at desc)`, `feature_usage (created_at desc)`). Additive only, safe to run twice.
+- `docs/superpowers/plans/metric-definitions.md`: every metric, its source table, window and caveats.
+- Performance and privacy: every read is windowed (30, 90 or 365 days), selects only needed columns, pages in 1,000-row steps up to a cap
+  (payments 5,000, signups 5,000, events 10,000, usage 10,000, AI 10,000) and says when a cap was hit. Counts use head queries. The `jobs`
+  table is never read. No resume, document or prompt content is read (a test checks the source).
+
+### Legacy mode (before the SQL is run)
+- Missing assumptions table: defaults are used and saving answers 503 `setup_required`. Missing `ai_usage`, `access_grants`, `staff_roles`,
+  `product_events` or refund columns: only that section shows "Apply the SQL bundle first" (or "Not set up" for a count); the rest renders.
+  Real database failures show "Could not load" for that section. The page never throws.
+
+### What the owner must do
+See "What you need to do" at the end of this report.
+
+### Known limits
+- Reads are capped, so on a large database older figures can be low (the page says so). The daily payment and signup series need at most 5,000 rows each.
+- Plan state of AI users is today's state and covers the 200 most expensive people.
+- Active users only counts signed-in activity that is recorded in the three tables; it undercounts visitors who only browse.
+- A founder who also holds a paid tier is counted as a paid Pass.
+- Margin is an estimate that leaves out hosting, support and tax; the payment fee percent is a default until the founder confirms it.
+- Axe checks cover the chart wrapper, the table pattern and the form labels. The full page needs a signed-in staff session, which was not available for a live check.
+
+## What you need to do (plain language)
+
+Do these in order. Nothing here is urgent for customers: the site works today without them, but the new admin screens, refund handling and cost
+tracking only fully switch on after step 2.
+
+1. **Export your database first.** Follow section 2 of `docs/ops/founder-panel-runbook.md`. The Supabase free plan has no backups.
+2. **Run the SQL.** Open `supabase/founder-panel-run-now.sql`, change `YOUR_LOGIN_EMAIL` in the last statement to the email you log in with, and paste the
+   whole file into the Supabase SQL editor. It runs as one transaction and is safe to run twice.
+3. **Check it worked.** Run `select * from staff_roles;` You should see your user with role `founder`. Run `supabase/verify-live-schema.sql` to compare the live
+   database with the repository.
+4. **Set the Razorpay and Resend variables on Vercel** (names only; get the values from each dashboard): `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   `RAZORPAY_WEBHOOK_SECRET`, `RESEND_API_KEY`, `WORKGRAPH_EMAIL_FROM`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`. The Phase 0 check found these missing from the
+   project's production variables (they may be set as team-level shared variables, which that check does not list). Redeploy after changing them.
+5. **Subscribe the Razorpay webhook** to `payment.captured`, `order.paid`, `payment.failed` and `refund.processed`, with the same secret as `RAZORPAY_WEBHOOK_SECRET`.
+   Refunds are still issued in the Razorpay dashboard; WorkGraph only records them.
+6. **Confirm the Groq prices.** Check groq.com/pricing and edit the row in the `ai_pricing` table (seeded at $0.15 in and $0.60 out per million tokens). Also look at
+   `ai_settings` (monthly budget $25, daily ceiling 150 uses, alert at 80 percent) and change them if you want.
+7. **Confirm the Vercel plan.** The free Hobby plan does not allow commercial use. Check Settings, Billing.
+8. **Confirm Supabase email confirmation is on** (Authentication, Providers, Email, "Confirm email"). Admin access depends on a verified email.
+9. **Decide the tax wording** and put it in `PASS_TAX_STATEMENT` in `lib/billing/plans.ts` (for example "incl. of applicable taxes" or "+ GST"). Ask an accountant.
+   It stays empty, and nothing is shown, until you decide.
+10. **Open `/admin/analytics`** and set your real payment fee in "Cost assumptions", so the margin estimates mean something.
+11. Optional: add admin or support staff under `/admin/staff`; review `/admin/plans` and `/admin/features` to confirm the seeded prices and limits.
+
+## Known limits collected from every phase
+
+- Phase 0: the production environment variable check listed names only and did not see team-level shared variables. Lint had 92 problems (38 errors) before the programme and still does; nothing new was added.
+- Phase 1: no screen existed to grant access until Phase 3. Each paid-feature check makes four small extra reads plus one Auth lookup for `ADMIN_EMAILS` users (cached 5 minutes per server instance). `ADMIN_EMAILS` stays as a bridge until a founder row exists.
+- Phase 2: the atomic use counter is tested on one connection (PGlite); true simultaneous connections rely on the advisory lock in the function. Cover letters, tailoring and match keep their older count-then-record gate, so a burst can slightly overshoot those limits. Token counts for failed calls are zero. The budget check runs at most every 10 minutes per server instance and only logs a warning (no email). A free user who used their 10 Talent Intelligence runs cannot re-open an old saved report until the month resets.
+- Phase 3: user search is a scan of the small `profiles` table (add a trigram index if users reach tens of thousands). The user page loads at most 2,000 usage rows and 50 payments, grants and notes. Signed-in non-staff users still see the not-found page with status 200 on `/admin/*` (a streaming quirk; no data leaks). Signed-out requests get a real 404.
+- Phase 4: only the monthly limit period is enforced. A Pass holder gets the most generous cap across Pass plans (the profile stores a tier, not which Pass). Plan edits reach each server within about 30 seconds. The AI credit cost is stored but nothing reads it yet. If the exchange rate variable changes, orders opened earlier at the old rate are not remembered.
+- Phase 5: refunds remove the current plan length, not what was granted at purchase time. A refunded payment whose plan no longer resolves is recorded without removing days. Without the event id header the webhook falls back to successful payments only. Event ids are kept forever (small rows).
+- Phase 6: see "Known limits" in the Phase 6 section.
+- Not verified on production because there is no staff session and the SQL had not been run: signed-in admin pages, a real refund or failed-payment webhook, and real analytics numbers.
+
+## Postponed items and when to start them
+
+| Item | Start when |
+|---|---|
+| Auto-renewing subscriptions, payment recovery | Repeat Pass purchases are common (the dashboard shows the repeat purchase rate) |
+| Coupons | You run your first campaign (build a small version) |
+| Trials | Free limits and manual grants stop being enough |
+| Referrals | You have a steady base of paying users |
+| Affiliates and payouts | Partners ask, and tax and payout rules are confirmed |
+| Forecasting, MRR, ARR, churn | Subscriptions exist with months of history |
+| Custom admin roles | A second person helps you |
+| Email alert when AI spend passes the threshold | You want to hear about it without opening the server log |
+| Trigram index for user search | The user count reaches the tens of thousands |
+| Real 404 status for signed-in non-staff on `/admin/*` | You want it cosmetically; today only the page content is the 404 |
+| Day and none limit periods, reading the AI credit cost | You sell a plan that needs them |
+| Cleanup job for old webhook event ids and audit rows | The database nears the free-plan size limit |
