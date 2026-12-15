@@ -27,7 +27,7 @@ function admin() {
 }
 
 function asStatus(value: string): PaymentStatus | null {
-  if (value === "created" || value === "paid" || value === "failed") return value;
+  if (value === "created" || value === "paid" || value === "failed" || value === "refunded") return value;
   return null;
 }
 
@@ -110,7 +110,8 @@ export async function claimCreatedPayment(
       updated_at: new Date().toISOString(),
     })
     .eq("id", paymentRowId)
-    .eq("status", "created")
+    // A failed attempt on the order does not stop a later successful payment on the same order.
+    .in("status", ["created", "failed"])
     .select(PAYMENT_COLUMNS)
     .maybeSingle();
   if (error) {

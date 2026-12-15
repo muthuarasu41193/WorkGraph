@@ -47,14 +47,19 @@ export const PASS_PLANS: Record<PassPlanId, PassPlan> = {
   },
 };
 
+/** Neutral, true wording shown beside the price. It makes no statement about tax. */
+export const PASS_PRICE_NOTE = "Prices are shown in US dollars and charged in rupees.";
+
 /**
- * TODO(founder): Confirm the tax line before taking live payments.
- * Replace PASS_TAX_WORDING_TODO with exactly one of these strings:
- * "incl. of applicable taxes"
- * "+ GST"
+ * Owner: when the tax position is confirmed, put exactly one of these strings here:
+ * "incl. of applicable taxes" or "+ GST". Empty means no tax statement is shown (nothing is invented).
  */
-export const PASS_TAX_WORDING_TODO =
-  'TODO: confirm tax wording — "incl. of applicable taxes" or "+ GST"';
+export const PASS_TAX_STATEMENT = "";
+
+/** The line shown beside the price: the neutral note, plus the tax statement once the owner sets it. */
+export function passPriceNote(): string {
+  return PASS_TAX_STATEMENT ? `${PASS_PRICE_NOTE} ${PASS_TAX_STATEMENT}` : PASS_PRICE_NOTE;
+}
 
 export function isPassPlanId(value: string): value is PassPlanId {
   return (PASS_PLAN_IDS as readonly string[]).includes(value);

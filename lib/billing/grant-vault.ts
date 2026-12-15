@@ -53,6 +53,10 @@ export async function grantVault(
     throw new BillingError("Payment is not linked to an account.", 409, "payment_unlinked");
   }
 
+  if (payment.status === "refunded") {
+    throw new BillingError("This payment was refunded.", 409, "payment_refunded");
+  }
+
   const experienceId = parseVaultExperienceId(payment.planId);
   if (!experienceId) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
