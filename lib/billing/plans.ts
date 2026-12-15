@@ -15,11 +15,11 @@ export type PassPlan = {
   label: string;
   /** Price shown to people, in US cents. */
   usdCents: number;
-  /** Rupee amount Razorpay charges, converted from usdCents. */
+  /** Amount charged in the smallest unit of `currency` (US cents). */
   amountPaise: number;
-  /** Earlier charge amounts that orders may still carry. */
+  /** Earlier charge amounts (mostly rupees, in paise) that open orders may still carry. */
   legacyAmountsPaise: readonly number[];
-  currency: "INR";
+  currency: "USD";
   days: number;
   tier: "premium";
 };
@@ -29,9 +29,9 @@ export const PASS_PLANS: Record<PassPlanId, PassPlan> = {
     id: "pass_30",
     label: "WorkGraph Pass, 30 days",
     usdCents: 399,
-    amountPaise: usdToPaise(3.99),
-    legacyAmountsPaise: [29900],
-    currency: "INR",
+    amountPaise: 399,
+    legacyAmountsPaise: [29900, usdToPaise(3.99)],
+    currency: "USD",
     days: 30,
     tier: "premium",
   },
@@ -39,16 +39,16 @@ export const PASS_PLANS: Record<PassPlanId, PassPlan> = {
     id: "pass_90",
     label: "WorkGraph Pass, 90 days",
     usdCents: 899,
-    amountPaise: usdToPaise(8.99),
-    legacyAmountsPaise: [69900],
-    currency: "INR",
+    amountPaise: 899,
+    legacyAmountsPaise: [69900, usdToPaise(8.99)],
+    currency: "USD",
     days: 90,
     tier: "premium",
   },
 };
 
 /** Neutral, true wording shown beside the price. It makes no statement about tax. */
-export const PASS_PRICE_NOTE = "Prices are shown in US dollars and charged in rupees.";
+export const PASS_PRICE_NOTE = "Prices are shown and charged in US dollars.";
 
 /**
  * The founder's tax decision (December 2026): prices include applicable taxes.
@@ -66,9 +66,14 @@ export function isPassPlanId(value: string): value is PassPlanId {
   return (PASS_PLAN_IDS as readonly string[]).includes(value);
 }
 
-/** True for the current charge or one this server issued before a price change. */
-export function isAcceptedPassAmount(plan: PassPlan, amountPaise: number): boolean {
-  return amountPaise === plan.amountPaise || plan.legacyAmountsPaise.includes(amountPaise);
+/**
+ * True for the current dollar charge, or for an amount this server issued before a price change
+ * or before checkout moved from rupees to dollars (those orders carry currency INR).
+ */
+export function isAcceptedPassAmount(plan: PassPlan, amountPaise: number, currency: string = plan.currency): boolean {
+  if (currency === plan.currency && amountPaise === plan.amountPaise) return true;
+  if (currency !== plan.currency && currency !== "INR") return false;
+  return plan.legacyAmountsPaise.includes(amountPaise);
 }
 
 export function getPlan(planId: string): PassPlan | null {

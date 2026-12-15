@@ -22,7 +22,7 @@ function row(overrides: Partial<RefundPayment> = {}): RefundPayment {
     userId: USER,
     planId: "pass_30",
     amountPaise: FULL,
-    currency: "INR",
+    currency: "USD",
     providerOrderId: "order_1",
     providerPaymentId: null,
     status: "created",
@@ -255,17 +255,17 @@ describe("refunds", () => {
     const w = world();
     await send(w.deps, captured, "evt_c");
     const expiry = w.state.expiry!.getTime();
-    await send(w.deps, refundEvent(10000, { cumulative: 10000 }), "evt_r");
+    await send(w.deps, refundEvent(100, { cumulative: 100 }), "evt_r");
     assert.equal(w.rows[0].status, "paid");
-    assert.equal(w.rows[0].refundAmountPaise, 10000);
+    assert.equal(w.rows[0].refundAmountPaise, 100);
     assert.equal(w.state.expiry!.getTime(), expiry);
   });
 
   it("partial refunds that add up to the price count as a full refund", async () => {
     const w = world();
     await send(w.deps, captured, "evt_c");
-    await send(w.deps, refundEvent(10000, { cumulative: 10000 }), "evt_r1");
-    await send(w.deps, refundEvent(FULL - 10000, { cumulative: FULL }), "evt_r2");
+    await send(w.deps, refundEvent(100, { cumulative: 100 }), "evt_r1");
+    await send(w.deps, refundEvent(FULL - 100, { cumulative: FULL }), "evt_r2");
     assert.equal(w.rows[0].status, "refunded");
     assert.equal(w.state.expiry!.getTime(), NOW.getTime());
   });
@@ -290,7 +290,7 @@ describe("refunds", () => {
 
   it("a partial refund before capture does not stop the grant", async () => {
     const w = world();
-    await send(w.deps, refundEvent(10000, { cumulative: 10000 }), "evt_r");
+    await send(w.deps, refundEvent(100, { cumulative: 100 }), "evt_r");
     assert.equal(w.rows[0].status, "created");
     await send(w.deps, captured, "evt_c");
     assert.equal(w.rows[0].status, "paid");

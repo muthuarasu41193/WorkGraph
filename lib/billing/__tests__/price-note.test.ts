@@ -8,7 +8,7 @@ describe("passPriceNote", () => {
     assert.equal(PASS_TAX_STATEMENT, "incl. of applicable taxes");
     assert.equal(
       passPriceNote(),
-      "Prices are shown in US dollars and charged in rupees, incl. of applicable taxes.",
+      "Prices are shown and charged in US dollars, incl. of applicable taxes.",
     );
   });
 

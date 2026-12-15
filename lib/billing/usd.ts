@@ -44,7 +44,34 @@ export function formatUsdFromRupees(rupees: number): string {
   return formatUsdFromPaise(rupees * 100);
 }
 
-/** The exact amount Razorpay will take. Shown wherever money changes hands. */
+/** Currency every new charge is made in. */
+export const CHARGE_CURRENCY = "USD" as const;
+
+/** Vault listings are priced in rupees; this is the USD cents charged for one. */
+export function rupeesToChargeCents(priceInr: number): number {
+  if (!Number.isFinite(priceInr) || priceInr <= 0) return 0;
+  return paiseToUsdCents(Math.round(priceInr * 100));
+}
+
+/** The exact amount taken at checkout, in US dollars. Shown wherever money changes hands. */
+export function formatUsdCharge(cents: number): string {
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Math.max(0, cents) / 100);
+}
+
+/** Money from a payment row, in its own currency. Older rows are rupees. */
+export function formatPaymentAmount(minorUnits: number, currency: string): string {
+  return currency === "INR" ? formatRupeeCharge(minorUnits) : formatUsdCharge(minorUnits);
+}
+
+/**
+ * Rupee-equivalent paise for a payment row, so revenue totals can mix old rupee payments
+ * with new dollar ones. Dollar rows are stored in cents and converted at the configured rate.
+ */
+export function toRupeePaise(minorUnits: number, currency: unknown): number {
+  return currency === "USD" ? Math.round(minorUnits * USD_INR_RATE) : minorUnits;
+}
+
+/** Legacy rupee amount. Only for payments made before checkout moved to dollars. */
 export function formatRupeeCharge(paise: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",
