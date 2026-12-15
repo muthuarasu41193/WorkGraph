@@ -8,6 +8,8 @@ import { failureOf, run } from "@/lib/admin/store-supabase";
 import type { Result } from "@/lib/admin/store";
 import { getAiSpendSummary, type AiSpendSummary } from "@/lib/ai";
 
+import { toRupeePaise } from "@/lib/billing/usd";
+
 import { assumptionsFromRow, defaultsState, type AssumptionsState } from "./assumptions";
 import type { AiRow, EventRow, PaymentRow, UsageRow } from "./compute";
 
@@ -67,14 +69,15 @@ function section<T>(scope: string, table: string, columns: string, cap: number, 
 // ---------------------------------------------------------------- payments
 export type PaymentsRead = Capped<PaymentRow> & { refundColumnsMissing: boolean };
 
-const PAYMENT_BASE = "user_id, plan_id, amount_paise, status, created_at";
+const PAYMENT_BASE = "user_id, plan_id, amount_paise, currency, status, created_at";
+
 const toPayment = (row: Row): PaymentRow => ({
   userId: str(row.user_id),
   planId: String(row.plan_id ?? ""),
-  amountPaise: num(row.amount_paise),
+  amountPaise: toRupeePaise(num(row.amount_paise), row.currency),
   status: String(row.status ?? ""),
   createdAt: String(row.created_at ?? ""),
-  refundAmountPaise: num(row.refund_amount_paise),
+  refundAmountPaise: toRupeePaise(num(row.refund_amount_paise), row.currency),
   refundedAt: str(row.refunded_at),
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatRupeeCharge, formatUsdFromRupees } from "@/lib/billing/usd";
+import { formatUsdCharge, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -188,8 +188,8 @@ export default function VaultExperienceDetail({
     if (!Ctor || !checkout.orderId || !checkout.keyId || checkout.amount == null || !checkout.currency) {
       throw new Error("Checkout could not load. Try again.");
     }
-    const expectedPaise = Math.round(experience.price_inr * 100);
-    if (checkout.amount !== expectedPaise || checkout.currency !== "INR") {
+    const expectedCents = rupeesToChargeCents(experience.price_inr);
+    if (checkout.amount !== expectedCents || checkout.currency !== "USD") {
       throw new Error("Checkout could not be started.");
     }
     const instance = new Ctor({
@@ -480,7 +480,7 @@ export default function VaultExperienceDetail({
                       {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      You will be charged {formatRupeeCharge(experience.price_inr * 100)}.
+                      You will be charged {formatUsdCharge(rupeesToChargeCents(experience.price_inr))}.
                     </p>
                     <p className="max-w-xs text-center text-xs text-muted-foreground">
                       Refunds follow the{" "}

@@ -24,7 +24,7 @@ export default async function SubscriptionPage() {
     label: pass.label,
     priceLabel: formatUsdCents(pass.usdCents),
     amountPaise: pass.amountPaise,
-    currency: "INR",
+    currency: "USD",
   }))
   const checkoutAvailable = Boolean(razorpayKeyId() && razorpayKeySecret())
 

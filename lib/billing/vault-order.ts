@@ -1,5 +1,6 @@
 import { BillingError } from "./errors";
-import { inrToPaise, vaultPlanId } from "./vault-plan";
+import { rupeesToChargeCents } from "./usd";
+import { vaultPlanId } from "./vault-plan";
 
 export type VaultListingForOrder = {
   id: string;
@@ -23,8 +24,9 @@ export function resolveVaultOrderAmount(input: {
   purchase: VaultPurchaseForOrder;
 }): {
   experienceId: string;
+  /** US cents. */
   amountPaise: number;
-  currency: "INR";
+  currency: "USD";
   planId: string;
   existingPurchaseId: string | null;
 } {
@@ -35,7 +37,7 @@ export function resolveVaultOrderAmount(input: {
   if (listing.sellerId === input.buyerId) {
     throw new BillingError("You already own this experience.", 400, "vault_own_listing");
   }
-  const amountPaise = inrToPaise(listing.priceInr);
+  const amountPaise = rupeesToChargeCents(listing.priceInr);
   if (amountPaise <= 0) {
     throw new BillingError("This listing is free and does not need payment.", 400, "vault_free");
   }
@@ -45,7 +47,7 @@ export function resolveVaultOrderAmount(input: {
   return {
     experienceId: listing.id,
     amountPaise,
-    currency: "INR",
+    currency: "USD",
     planId: vaultPlanId(listing.id),
     existingPurchaseId: input.purchase?.paymentStatus === "pending" ? input.purchase.id : null,
   };

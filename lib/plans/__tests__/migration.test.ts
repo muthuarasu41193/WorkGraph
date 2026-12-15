@@ -49,7 +49,9 @@ describe("plans migration", () => {
       assert.equal(row.name, plan.name);
     }
     assert.equal(byKey.get("pass_30")?.price_usd_cents, PASS_PLANS.pass_30.usdCents);
-    assert.deepEqual(byKey.get("pass_90")?.previous_amounts_paise, [...PASS_PLANS.pass_90.legacyAmountsPaise]);
+    // The seed holds the rupee amounts from before checkout moved to dollars. The code also keeps the rate-era ones.
+    const seededPrevious = (byKey.get("pass_90")?.previous_amounts_paise ?? []) as number[];
+    for (const amount of seededPrevious) assert.ok(PASS_PLANS.pass_90.legacyAmountsPaise.includes(amount), String(amount));
 
     const limits = await db.query<{ plan_key: string; feature_key: string; limit_value: number }>("select * from public.plan_features");
     const seeded = new Map(limits.rows.map((row) => [`${row.plan_key}:${row.feature_key}`, row.limit_value]));

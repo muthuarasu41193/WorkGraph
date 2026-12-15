@@ -1,5 +1,6 @@
 /** Server-only counts for /admin. Head counts and one capped payments read. */
 import { getAiSpendSummary, type AiSpendSummary } from "@/lib/ai";
+import { toRupeePaise } from "@/lib/billing/usd";
 
 import { failureOf, run } from "./store-supabase";
 import type { Result } from "./store";
@@ -35,14 +36,14 @@ export async function loadOverview(now: Date = new Date()): Promise<Overview> {
     count("ov-s30", "profiles", (q) => q.gte("created_at", since(30))),
     run<Overview["cash"] extends Result<infer T> ? T : never>("ov-cash", async (admin) => {
       const { data, error } = await admin
-        .from("payments").select("amount_paise, created_at").eq("status", "paid")
+        .from("payments").select("amount_paise, currency, created_at").eq("status", "paid")
         .order("created_at", { ascending: false }).limit(PAYMENT_ROW_CAP);
       if (error) return failureOf("ov-cash", error);
-      const list = (data ?? []) as { amount_paise: number; created_at: string }[];
+      const list = (data ?? []) as { amount_paise: number; currency?: string; created_at: string }[];
       const cutoff = since(30);
       let paise30 = 0, paiseAll = 0;
       for (const row of list) {
-        const amount = typeof row.amount_paise === "number" ? row.amount_paise : 0;
+        const amount = typeof row.amount_paise === "number" ? toRupeePaise(row.amount_paise, row.currency) : 0;
         paiseAll += amount;
         if (row.created_at >= cutoff) paise30 += amount;
       }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LoadNotice, PageHeader, SetupNotice, formatDate } from "@/components/admin/AdminBits";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireStaffPage } from "@/lib/access/require-staff";
-import { formatInrFromPaise } from "@/lib/billing/display";
+import { formatPaymentAmount } from "@/lib/billing/usd";
 import { PAYMENT_STATUSES, listPayments, parsePaymentQuery, type PaymentListQuery } from "@/lib/admin/read-billing";
 
 export const dynamic = "force-dynamic";
@@ -86,10 +86,10 @@ export default async function AdminPaymentsPage({ searchParams }: { searchParams
                     )}
                   </TableCell>
                   <TableCell>{row.planId.startsWith("vault:") ? "Interview Vault guide" : row.planId}</TableCell>
-                  <TableCell>{row.currency === "INR" ? formatInrFromPaise(row.amountPaise) : `${row.amountPaise} ${row.currency}`}</TableCell>
+                  <TableCell>{formatPaymentAmount(row.amountPaise, row.currency)}</TableCell>
                   <TableCell>{statusText(row.status, row.refundAmountPaise)}</TableCell>
                   <TableCell>
-                    {row.refundAmountPaise ? `${formatInrFromPaise(row.refundAmountPaise)} on ${formatDate(row.refundedAt)}` : "-"}
+                    {row.refundAmountPaise ? `${formatPaymentAmount(row.refundAmountPaise, row.currency)} on ${formatDate(row.refundedAt)}` : "-"}
                   </TableCell>
                 </TableRow>
               ))}

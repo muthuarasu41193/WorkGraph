@@ -2,6 +2,7 @@
  * Server-only aggregates for /admin/metrics. Uses the service role.
  * Returns zeros when Supabase or the table is unavailable.
  */
+import { toRupeePaise } from "@/lib/billing/usd";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 import { PRODUCT_EVENT_NAMES, type ProductEventName } from "./events";
@@ -110,7 +111,7 @@ export async function loadMetricsSnapshot(now = new Date()): Promise<MetricsSnap
   try {
     const { data: payments, error } = await admin
       .from("payments")
-      .select("amount_paise, status, created_at")
+      .select("amount_paise, currency, status, created_at")
       .eq("status", "paid")
       .limit(50_000);
 
@@ -121,7 +122,7 @@ export async function loadMetricsSnapshot(now = new Date()): Promise<MetricsSnap
       let count7 = 0;
       let count30 = 0;
       for (const row of payments) {
-        const amount = typeof row.amount_paise === "number" ? row.amount_paise : 0;
+        const amount = typeof row.amount_paise === "number" ? toRupeePaise(row.amount_paise, row.currency) : 0;
         const created = typeof row.created_at === "string" ? row.created_at : "";
         sumAll += amount;
         if (created >= since30) {

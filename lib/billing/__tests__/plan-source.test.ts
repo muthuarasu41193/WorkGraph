@@ -35,7 +35,7 @@ function orderDeps(read: () => Promise<{ kind: "ok"; value: Catalog } | { kind: 
     keyId: () => "rzp_test_public",
     newId: () => "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
     resolvePlan: (planId: string) => resolvePassPlan(planId, "order", read as never),
-    createOrder: async (input: { amountPaise: number; currency: "INR" }) => {
+    createOrder: async (input: { amountPaise: number; currency: "USD" }) => {
       seen.amount = input.amountPaise;
       return { id: "order_1", amount: input.amountPaise, currency: input.currency };
     },
@@ -55,11 +55,11 @@ describe("checkout takes the price from the plan table", () => {
     const read = reader(catalog(withPlan("pass_30", { priceUsdCents: 599 })));
     const response = await handleCreateOrder(orderRequest({ planId: "pass_30", amount: 1, priceUsdCents: 1 }), orderDeps(read, seen));
     assert.equal(response.status, 200);
-    assert.equal(seen.amount, usdToPaise(5.99));
+    assert.equal(seen.amount, 599);
     assert.notEqual(seen.amount, PASS_PLANS.pass_30.amountPaise);
-    assert.equal(seen.row?.amountPaise, usdToPaise(5.99));
+    assert.equal(seen.row?.amountPaise, 599);
     const body = (await response.json()) as { amount: number };
-    assert.equal(body.amount, usdToPaise(5.99));
+    assert.equal(body.amount, 599);
   });
 
   it("sells a Pass an admin created, and refuses one that is switched off, hidden from sale or not a Pass", async () => {
@@ -70,7 +70,7 @@ describe("checkout takes the price from the plan table", () => {
     }));
     const ok = await handleCreateOrder(orderRequest({ planId: "pass_14" }), orderDeps(reader(created), seen));
     assert.equal(ok.status, 200);
-    assert.equal(seen.amount, usdToPaise(2.99));
+    assert.equal(seen.amount, 299);
 
     for (const planId of ["pass_90", "pro", "free", "lifetime"]) {
       const touched: { amount?: number } = {};
@@ -98,7 +98,7 @@ describe("checkout takes the price from the plan table", () => {
 });
 
 function payment(amountPaise: number, planId = "pass_30"): PaymentRecord {
-  return { id: "row_1", userId: USER, planId, amountPaise, currency: "INR", providerOrderId: "order_1", providerPaymentId: null, status: "created", grantedUntil: null };
+  return { id: "row_1", userId: USER, planId, amountPaise, currency: "USD", providerOrderId: "order_1", providerPaymentId: null, status: "created", grantedUntil: null };
 }
 
 function grantDeps(row: PaymentRecord, read: () => Promise<{ kind: "ok"; value: Catalog } | { kind: "error" }>): GrantDeps & { writes: string[] } {
@@ -163,7 +163,7 @@ describe("plan lookups", () => {
     const plan = toPassPlan({ ...fallbackCatalog().plans[1], priceUsdCents: 399 });
     assert.ok(plan);
     assert.equal(plan.amountPaise, PASS_PLANS.pass_30.amountPaise);
-    assert.deepEqual(plan.legacyAmountsPaise, [29900]);
+    assert.deepEqual(plan.legacyAmountsPaise, [29900, usdToPaise(3.99)]);
   });
 
   it("lists buyable passes shortest first and skips hidden, off and non-Pass plans", () => {

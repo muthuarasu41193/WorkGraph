@@ -38,7 +38,7 @@ async function readPaymentRows(userId: string): Promise<PaymentRowInput[] | null
   if (!admin) return null;
   const base = await admin
     .from("payments")
-    .select("id, plan_id, amount_paise, status, created_at")
+    .select("id, plan_id, amount_paise, currency, status, created_at")
     .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(PAYMENT_HISTORY_LIMIT);
@@ -65,6 +65,7 @@ async function readPaymentRows(userId: string): Promise<PaymentRowInput[] | null
           id: row.id,
           planId: row.plan_id,
           amountPaise: row.amount_paise,
+          currency: typeof row.currency === "string" ? row.currency : "INR",
           status: typeof row.status === "string" ? row.status : "",
           createdAt: row.created_at,
           refundAmountPaise: refundById.get(row.id) ?? null,
