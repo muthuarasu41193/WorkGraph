@@ -339,3 +339,11 @@ Status: PR, deployment and test lines are at the end of this section (filled in 
 - If a refunded payment's plan no longer resolves, the refund is recorded but no days are removed (logged as such).
 - Without the event id header the webhook falls back to its earlier behaviour (successful payments only).
 - Event ids are kept forever (small rows); there is no cleanup job.
+
+### Phase 5 result (after merge)
+- PR: https://github.com/muthuarasu41193/WorkGraph/pull/95, merged as `bc7fa22b21a7d0e2a000ec05adfe6e9820615ded`.
+- Production deployment `dpl_3gLPXbznyZDxgAfe4vyUrTqd95s3`: READY, aliased to getworkgraph.com. `get_runtime_errors`: none.
+- `/`, `/pricing`, `/jobs` return 200. `/pricing` no longer contains any TODO text, shows "Prices are shown in US dollars and charged in rupees.", the "30 days" / "90 days" options, $3.99 and "Charged as ₹379", and no Pro box. Signed-out `/account/subscription` redirects to `/login?next=/account/subscription` (the same streamed redirect as `/tracker`); `/billing` redirects to `/account/subscription`. Signed-out `/admin/payments` and `/admin/subscriptions` return 404.
+- Tests: typecheck pass; `npm test` 1574/1574 (baseline 1524); build pass; lint 92 problems / 38 errors (unchanged).
+- CI: `build` and `ingest-tests` passed on the PR.
+- Not verified on production: signed-in pages and a real refund or failed-payment webhook (no credentials, no live database access, and the SQL had not been run).
