@@ -1,5 +1,6 @@
 import { recordEvent } from "@/lib/metrics/record";
 
+import type { PlanResolution } from "./plan-source";
 import { getPlan, isAcceptedPassAmount } from "./plans";
 import { BillingError } from "./errors";
 
@@ -33,6 +34,8 @@ export type GrantDeps = {
   readExpiry: (userId: string) => Promise<Date | null>;
   /** Set premium. Must not move an existing expiry earlier than `expiresAt`. */
   writePremium: (userId: string, expiresAt: string) => Promise<void>;
+  /** Plan lookup. Defaults to the built-in catalog. Production reads the plan table. */
+  resolvePlan?: (planId: string) => Promise<PlanResolution>;
 };
 
 export type GrantResult = {
@@ -78,7 +81,13 @@ export async function grantPass(
     throw new BillingError("Payment is not linked to an account.", 409, "payment_unlinked");
   }
 
-  const plan = getPlan(payment.planId);
+  const resolved = deps.resolvePlan
+    ? await deps.resolvePlan(payment.planId)
+    : ((builtIn) => (builtIn ? ({ kind: "ok", plan: builtIn } as const) : ({ kind: "unknown" } as const)))(getPlan(payment.planId));
+  if (resolved.kind === "unavailable") {
+    throw new BillingError("Could not record the payment.", 503, "plans_unavailable");
+  }
+  const plan = resolved.kind === "ok" ? resolved.plan : null;
   if (!plan || !isAcceptedPassAmount(plan, payment.amountPaise) || payment.currency !== plan.currency) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
   }

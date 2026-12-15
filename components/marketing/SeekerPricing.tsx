@@ -7,43 +7,16 @@ import { PassCheckout, type PassCheckoutOption } from "@/components/marketing/Pa
 import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingFaq";
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
-import {
-  pass90Savings,
-  passPlanIdForPeriod,
-  type SeekerBillingPeriod,
-} from "@/lib/billing/pricing-display";
-import { formatRupeeCharge, formatUsdCents, formatUsdFromPaise } from "@/lib/billing/usd";
-import { PASS_PLANS, type PassPlanId } from "@/lib/billing/plans";
+import { repeatSavings, type SeekerBillingPeriod } from "@/lib/billing/pricing-display";
+import { formatRupeeCharge, formatUsdCents } from "@/lib/billing/usd";
+import type { PricingPass, PricingView } from "@/lib/plans/pricing-types";
 import { cn } from "@/lib/utils";
-
-export type SeekerPricingLimits = {
-  freeCoverLettersPerMonth: number;
-  freeTailoringPerMonth: number;
-  proCoverLettersPerMonth: number;
-};
-
-/** Fallback when the server does not pass LIMITS. Keep in sync with lib/subscription. */
-// TODO(data) prefer limits prop from PricingTiers so this never drifts
-const FALLBACK_LIMITS: SeekerPricingLimits = {
-  freeCoverLettersPerMonth: 3,
-  freeTailoringPerMonth: 2,
-  proCoverLettersPerMonth: -1,
-};
 
 export type SeekerPricingProps = {
   signedIn: boolean;
   taxWording: string;
-  limits?: SeekerPricingLimits;
-  /**
-   * Optional display override for the Annual toggle.
-   * // TODO(data) publish when founder sets a yearly amount and a matching PassPlanId exists.
-   * Until then the Annual toggle shows the 90-day catalog Pass.
-   */
-  annualPlan?: {
-    label: string;
-    amountPaise: number;
-    days: number;
-  } | null;
+  /** Plans, prices and limits. They come from the server (plan table, or the built-in plans). */
+  pricing: PricingView;
   faqItems?: PricingFaqItem[];
   /** Gallery / storybook state overrides */
   state?: "populated" | "loading" | "empty" | "error";
@@ -55,27 +28,31 @@ function limitLabel(value: number, noun: string): string {
   return `${value} ${noun}`;
 }
 
-function FreeIncludes({ limits }: { limits: SeekerPricingLimits }) {
+function FreeIncludes({ free }: { free: NonNullable<PricingView["free"]> }) {
   return (
     <ul className="mt-4 space-y-2 text-role-body-small text-ink-muted">
       <li>Search the job index with no account required to browse.</li>
       <li>Log applications in the tracker once you sign in.</li>
       <li>
-        {limitLabel(limits.freeCoverLettersPerMonth, "cover letters per month")}.
+        {limitLabel(free.coverLettersPerMonth, "cover letters per month")}.
       </li>
       <li>
-        {limitLabel(limits.freeTailoringPerMonth, "resume tailorings per month")}.
+        {limitLabel(free.tailoringPerMonth, "resume tailorings per month")}.
       </li>
       <li>Weekly job alerts. Daily alerts need a Pass.</li>
     </ul>
   );
 }
 
-function PassIncludes() {
+function passLine(limit: number, unlimitedNoun: string, finiteNoun: string): string {
+  return limit < 0 ? `Unlimited ${unlimitedNoun} for the Pass length.` : `${limit} ${finiteNoun} per month.`;
+}
+
+function PassIncludes({ pass }: { pass: PricingPass }) {
   return (
     <ul className="mt-4 space-y-2 text-role-body-small text-ink-muted">
-      <li>Unlimited cover letters for the Pass length.</li>
-      <li>Unlimited resume tailoring for the Pass length.</li>
+      <li>{passLine(pass.coverLettersPerMonth, "cover letters", "cover letters")}</li>
+      <li>{passLine(pass.tailoringPerMonth, "resume tailoring", "resume tailorings")}</li>
       <li>Daily job alerts while the Pass is active.</li>
       <li>Everything on Free stays available after the Pass ends.</li>
     </ul>
@@ -85,43 +62,37 @@ function PassIncludes() {
 export function SeekerPricing({
   signedIn,
   taxWording,
-  limits = FALLBACK_LIMITS,
-  annualPlan = null,
+  pricing,
   faqItems,
   state = "populated",
   className,
 }: SeekerPricingProps) {
   const [period, setPeriod] = useState<SeekerBillingPeriod>("monthly");
 
-  const selectedPlanId = passPlanIdForPeriod(period);
-  const catalogPlan = PASS_PLANS[selectedPlanId];
-  // TODO(data) when founder publishes an annual Pass, prefer annualPlan for period === "annual"
-  const annualOverride = period === "annual" ? annualPlan : null;
-  const displayLabel = annualOverride ? annualOverride.label : catalogPlan.label;
-  // Checkout always uses a catalog PassPlanId so Razorpay order amounts stay server-trusted.
-  const checkoutPlanId: PassPlanId = catalogPlan.id;
-  const checkoutAmountPaise = catalogPlan.amountPaise;
-
-  const priceLabel = annualOverride
-    ? formatUsdFromPaise(annualOverride.amountPaise)
-    : formatUsdCents(catalogPlan.usdCents);
-  const chargeLabel = formatRupeeCharge(checkoutAmountPaise);
-
-  const savingsCents = pass90Savings(PASS_PLANS.pass_30.usdCents, PASS_PLANS.pass_90.usdCents);
-  const annualSavingsLabel =
-    savingsCents > 0 ? `Save ${formatUsdCents(savingsCents)} vs three 30-day Passes` : null;
+  const { free, passes, pro } = pricing;
+  const shortest = passes[0];
+  const longest = passes[passes.length - 1];
+  // The shortest Pass sits behind "Monthly" and the longest behind "Annual".
+  const selected = period === "annual" && passes.length > 1 ? longest : shortest;
+  const savings = shortest && longest && passes.length > 1 ? repeatSavings(shortest, longest) : null;
+  const annualSavingsLabel = savings
+    ? `Save ${formatUsdCents(savings.cents)} vs ${savings.timesLabel} ${shortest.days}-day Passes`
+    : null;
 
   const checkoutOptions: PassCheckoutOption[] = useMemo(
-    () => [
-      {
-        id: checkoutPlanId,
-        label: displayLabel,
-        priceLabel: formatUsdCents(catalogPlan.usdCents),
-        amountPaise: checkoutAmountPaise,
-        currency: "INR",
-      },
-    ],
-    [checkoutPlanId, displayLabel, catalogPlan.usdCents, checkoutAmountPaise],
+    () =>
+      selected
+        ? [
+            {
+              id: selected.id,
+              label: selected.label,
+              priceLabel: formatUsdCents(selected.usdCents),
+              amountPaise: selected.amountPaise,
+              currency: "INR",
+            },
+          ]
+        : [],
+    [selected],
   );
 
   if (state === "loading") {
@@ -150,10 +121,9 @@ export function SeekerPricing({
     );
   }
 
-  if (state === "empty") {
+  if (state === "empty" || !selected) {
     return (
       <div className={cn("border-y border-hairline py-6", className)}>
-        {/* TODO(data) catalog empty — unusual; Pass plans are static today */}
         <Text role="body" className="text-ink-muted">
           No Pass lengths are listed right now. You can still create a free account.
         </Text>
@@ -166,25 +136,28 @@ export function SeekerPricing({
 
   return (
     <div className={cn("space-y-10", className)}>
-      <BillingPeriodToggle
-        period={period}
-        onChange={setPeriod}
-        annualSavingsLabel={period === "annual" ? annualSavingsLabel : null}
-      />
+      {passes.length > 1 ? (
+        <BillingPeriodToggle
+          period={period}
+          onChange={setPeriod}
+          annualSavingsLabel={period === "annual" ? annualSavingsLabel : null}
+        />
+      ) : null}
 
       {/* Asymmetric layout: free list + featured Pass + pro note. Not an identical card grid. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-start">
+        {free ? (
         <section aria-labelledby="seeker-free-heading" className="border-t border-hairline pt-6">
           <Text as="h2" id="seeker-free-heading" role="subheading">
-            Free
+            {free.name}
           </Text>
           <Text role="body-small" className="mt-1 text-ink-muted">
-            Enough to search, track, and try the AI tools without a card.
+            {free.description}
           </Text>
           <Text role="heading" className="mt-4 font-numeric">
             {formatUsdCents(0)}
           </Text>
-          <FreeIncludes limits={limits} />
+          <FreeIncludes free={free} />
           <Link
             href="/signup"
             className="mt-6 inline-flex min-h-11 items-center border border-hairline bg-surface-raised px-4 text-role-body-small text-ink transition-colors duration-base ease-standard hover:border-ink"
@@ -192,6 +165,7 @@ export function SeekerPricing({
             Create a free account
           </Link>
         </section>
+        ) : null}
 
         <section
           aria-labelledby="seeker-pass-heading"
@@ -202,22 +176,18 @@ export function SeekerPricing({
             WorkGraph Pass
           </Text>
           <Text role="body-small" className="mt-1 text-ink-muted">
-            {period === "annual"
-              ? annualPlan
-                ? `${annualPlan.days}-day Pass, paid once.`
-                : "90-day Pass, paid once. An annual subscription is not published."
-              : "30-day Pass, paid once."}
-            {/* TODO(data) publish annualPlan when founder sets a yearly amount */}
+            {`${selected.days}-day Pass, paid once.`}
+            {period === "annual" && passes.length > 1 ? " An annual subscription is not published." : ""}
           </Text>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Text role="heading" className="font-numeric">
-              {priceLabel}
+              {formatUsdCents(selected.usdCents)}
             </Text>
             <Text role="caption" className="text-ink-subtle">
-              Charged as {chargeLabel}.
+              Charged as {formatRupeeCharge(selected.amountPaise)}.
             </Text>
           </div>
-          <PassIncludes />
+          <PassIncludes pass={selected} />
           <PassCheckout
             signedIn={signedIn}
             options={checkoutOptions}
@@ -227,21 +197,23 @@ export function SeekerPricing({
         </section>
       </div>
 
+      {pro ? (
       <section
         aria-labelledby="seeker-pro-heading"
         className="border-y border-hairline py-6"
       >
         <Text as="h2" id="seeker-pro-heading" role="subheading">
-          Pro
+          {pro.name}
         </Text>
         <Text role="body" className="mt-2 max-w-2xl text-ink-muted">
           Pro is a profile flag for people who need longer access. No public price is configured,
           so this tier cannot be bought here.
         </Text>
         <Text role="body-small" className="mt-2 text-ink-subtle">
-          {limitLabel(limits.proCoverLettersPerMonth, "cover letters per month")} when active.
+          {limitLabel(pro.coverLettersPerMonth, "cover letters per month")} when active.
         </Text>
       </section>
+      ) : null}
 
       <aside className="space-y-3 border border-hairline bg-surface p-4">
         <Text as="h2" role="subheading">

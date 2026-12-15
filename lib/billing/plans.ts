@@ -10,7 +10,8 @@ export const PASS_PLAN_IDS = ["pass_30", "pass_90"] as const;
 export type PassPlanId = (typeof PASS_PLAN_IDS)[number];
 
 export type PassPlan = {
-  id: PassPlanId;
+  /** A built-in id (pass_30, pass_90) or the key of a plan an admin created. */
+  id: string;
   label: string;
   /** Price shown to people, in US cents. */
   usdCents: number;

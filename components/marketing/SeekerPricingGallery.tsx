@@ -8,6 +8,7 @@ import { SeekerPricing } from "@/components/marketing/SeekerPricing";
 import { Text } from "@/components/ui/text";
 import { PASS_TAX_WORDING_TODO } from "@/lib/billing/plans";
 import { useState } from "react";
+import type { PricingView } from "@/lib/plans/pricing-types";
 import type { SeekerBillingPeriod } from "@/lib/billing/pricing-display";
 
 function Block({
@@ -51,13 +52,14 @@ const LONG_FAQ = [
   },
 ];
 
-export function SeekerPricingGallery() {
+export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
   const [period, setPeriod] = useState<SeekerBillingPeriod>("monthly");
 
   return (
     <div className="space-y-2">
       <Block title="SeekerPricing — populated">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           state="populated"
@@ -66,6 +68,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — loading">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           state="loading"
@@ -74,6 +77,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — empty">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           state="empty"
@@ -82,6 +86,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — error">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           state="error"
@@ -90,6 +95,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — signed in">
         <SeekerPricing
+          pricing={pricing}
           signedIn={true}
           taxWording='incl. of applicable taxes'
           state="populated"
@@ -98,6 +104,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — long FAQ text">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           faqItems={LONG_FAQ}
@@ -107,6 +114,7 @@ export function SeekerPricingGallery() {
 
       <Block title="SeekerPricing — RTL" dir="rtl">
         <SeekerPricing
+          pricing={pricing}
           signedIn={false}
           taxWording={PASS_TAX_WORDING_TODO}
           state="populated"

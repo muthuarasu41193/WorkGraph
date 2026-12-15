@@ -218,3 +218,57 @@ Status: PR and deployment lines are at the end of this section (filled in after 
 - The user page loads at most 2,000 usage rows and 50 payments, grants and notes per user.
 - "Last sign-in" is read from Supabase Auth for the one user being viewed, never in bulk.
 - Signed-in non-staff users still get status 200 with the not-found page on `/admin/*` (see above).
+
+### Phase 3 result (after merge)
+- PR: https://github.com/muthuarasu41193/WorkGraph/pull/92, merged as `47e9ad0928dcdbc5459137c403bfacc2fdc18371`.
+- Production deployment: READY.
+- Tests: `npm test` 1446/1446.
+
+## Phase 4: plans and features editable
+
+Status: PR and deployment lines are at the end of this section (filled in after merge).
+
+### What shipped
+- Migration `supabase/migrations/20261223120000_plans_and_features.sql`, appended to `supabase/founder-panel-run-now.sql` before the
+  founder seeding statement (the seed stays last). Tables `plans` (key, name, description, tier free/premium/pro, price in US cents,
+  duration days, visible, active, sort, earlier rupee amounts) and `plan_features` (plan, feature, limit, period). Seeds copy the code:
+  free (limits from `LIMITS`), `pass_30` ($3.99, 30 days), `pass_90` ($8.99, 90 days), `pro` (not for sale). Row level security,
+  no policy for `anon` or `authenticated`, privileges revoked; the server can read, insert and update but not delete. The database
+  refuses negative or huge prices, bad keys, limits outside -1 to 1,000,000, and a Pass that is for sale without a price of at least $1 and a length.
+- `lib/plans/`: the catalog reader (30 second cache; tables missing means the built-in plans; a real failure serves the last good copy
+  or reports an error), per-feature limits, the pricing page data, and the built-in fallback that mirrors the SQL seed (a test compares them).
+- `decideAccess` now takes the free cap and the Pass cap from the plan tables (`-1` unlimited, `0` not included). The seeded Pass caps are
+  unlimited, so nothing changes until someone edits a limit. A real failure reading the plan tables denies, as the other access reads do.
+  Founder and feature grants ignore plan caps; a complimentary Pass grant obeys the Pass cap.
+- Checkout and verification: the browser still sends only a plan key. The server reads the plan and its USD price from the plan table (or
+  the built-in plan) and converts it through `lib/billing/usd.ts`. When a price is edited the old rupee amount is saved on the plan, so an
+  order opened before the edit still verifies (the built-in amounts and `legacyAmountsPaise` stay accepted too). Verification still works for
+  a plan that was switched off after the order. Plan table unreadable: order creation and verification answer 503 and change nothing.
+- Admin: `/admin/plans` (create a Pass, edit name, description, price, length, visibility, for-sale switch, order) and `/admin/features`
+  (switch a feature on or off, AI credit cost, limits per plan, register a new feature key). Founder and admin can edit; support sees the
+  pages read-only. Routes `/api/admin/plans` and `/api/admin/features` are POST only, same-origin checked, role checked before the body is read,
+  strictly validated (slug keys, price 0 to $1000 in whole cents, a price above $100 needs the confirm flag, new plans start switched off,
+  free and pro cannot get a price or be put on sale), and audited first (`plan.create`, `plan.update`, `feature.register`,
+  `feature.set_enabled`, `feature.set_credit_cost`, `limit.set`, with old and new values). Editing a plan never writes to `profiles`, so no paid period
+  is shortened.
+- Registering a feature key adds a catalog row only. The screen says so and that code still has to call `canUse`;
+  `docs/superpowers/plans/add-a-feature.md` lists every step.
+- The pricing page (and the home page pricing block) read plans, prices, lengths and free limits from the catalog, with the built-in plans as
+  fallback. Feature components no longer import the price or limit constants (a test checks this). In legacy mode the page text is unchanged
+  ($3.99 and $8.99 Passes, 3 cover letters and 2 tailorings free).
+
+### Legacy mode (before the SQL is run)
+- Plans, prices and limits come from `PASS_PLANS` and `LIMITS` exactly as before; checkout charges the same rupee amounts.
+- The admin screens show the "Apply the SQL bundle first" notice and the built-in values read-only, and every edit answers 503
+  `setup_required` without changing or auditing anything.
+
+### What the owner must do
+1. After the export, run `supabase/founder-panel-run-now.sql` (it already contains this phase). Until then plan edits are refused.
+2. Open `/admin/plans` and `/admin/features` to confirm the seeded values match what you sell.
+
+### Known limits
+- Only the monthly period is enforced (the column accepts day and none for later; rows with those are ignored).
+- A Pass holder is matched to the most generous cap across Pass plans, because the profile stores a tier, not which Pass was bought.
+- Plan edits reach each server within about 30 seconds (the server you edit on updates at once).
+- The AI credit cost is stored for reporting; nothing reads it yet.
+- If the exchange rate variable changes, amounts of orders opened before the change at the old rate are not remembered (existing behaviour).
