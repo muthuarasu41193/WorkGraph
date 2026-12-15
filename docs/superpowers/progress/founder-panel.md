@@ -391,6 +391,14 @@ See "What you need to do" at the end of this report.
 - Margin is an estimate that leaves out hosting, support and tax; the payment fee percent is a default until the founder confirms it.
 - Axe checks cover the chart wrapper, the table pattern and the form labels. The full page needs a signed-in staff session, which was not available for a live check.
 
+### Phase 6 result (after merge)
+- PR: https://github.com/muthuarasu41193/WorkGraph/pull/97, merged as `3016dc08fd322044379718377c97bede913b9712`.
+- Production deployment `dpl_6Yyyi6SPE7Nr3N6gDNhMCdN3XcWE`: READY. `get_runtime_errors` (1 hour): none.
+- `/`, `/pricing`, `/jobs`, `/login`, `/signup`, `/interview-vault` return 200. Signed-out `/admin`, `/admin/users`, `/admin/payments`, `/admin/plans` and `/admin/analytics` return 404; signed-out POSTs to `/api/admin/analytics/export` and `/api/admin/analytics/assumptions` return 404; a GET on the export route returns 405. `/account/subscription` signed out answers 200 with the streamed redirect to login (as recorded in Phase 5).
+- Tests: typecheck pass; `npm test` 1618/1618 (baseline 1574, 44 new); build pass; lint 92 problems / 38 errors (unchanged; the new files lint clean).
+- CI: `build` and `ingest-tests` passed on the PR.
+- Not verified on production: the signed-in analytics page, the CSV download and saving assumptions (no staff session, no live database access, and the SQL had not been run).
+
 ## What you need to do (plain language)
 
 Do these in order. Nothing here is urgent for customers: the site works today without them, but the new admin screens, refund handling and cost
