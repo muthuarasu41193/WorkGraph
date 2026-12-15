@@ -10,12 +10,16 @@ const PAGE_MIN_ROLE: Record<string, string> = {
   "app/admin/simulator/page.tsx": "support",
   "app/admin/audit/page.tsx": "admin",
   "app/admin/staff/page.tsx": "founder",
+  "app/admin/plans/page.tsx": "support",
+  "app/admin/features/page.tsx": "support",
 };
 
 const ROUTES = [
   "app/api/admin/users/[id]/actions/route.ts",
   "app/api/admin/users/export/route.ts",
   "app/api/admin/staff/route.ts",
+  "app/api/admin/plans/route.ts",
+  "app/api/admin/features/route.ts",
 ];
 
 describe("admin pages check the role on the server", () => {

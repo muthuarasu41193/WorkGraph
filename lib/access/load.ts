@@ -12,8 +12,12 @@ import {
 } from "@/lib/subscription/index";
 import { countUsageSince } from "@/lib/subscription/usage";
 
+import { readCatalog } from "@/lib/plans/catalog";
+import { limitsForFeature } from "@/lib/plans/limits";
+import type { Catalog } from "@/lib/plans/types";
+
 import { decideAccess } from "./decide";
-import { supabaseAccessDb, type AccessDb } from "./db";
+import { supabaseAccessDb, type AccessDb, type Read } from "./db";
 import { freeMonthlyLimit, utcMonthWindow } from "./limits";
 import { resolveStaffRole, type StaffDeps } from "./staff";
 import type { AccessGrant, AccessInputs } from "./types";
@@ -22,6 +26,8 @@ export type LoadDeps = StaffDeps & {
   now?: Date;
   readSubscription?: (userId: string) => Promise<SubscriptionStatus>;
   countUsage?: (userId: string, feature: PaidFeature, since: Date) => Promise<number>;
+  /** Plan limits. Defaults to the plan tables, or the built-in values while they are missing. */
+  readCatalog?: () => Promise<Read<Catalog>>;
 };
 
 type AccessState = Pick<
@@ -77,6 +83,14 @@ function logIfUnreadable(subscription: AccessInputs["subscription"]): void {
   if (subscription.readFailed) logErrorCode("subscription/entitlement", "entitlement_unavailable");
 }
 
+async function readCatalogSafely(read: () => Promise<Read<Catalog>>): Promise<Read<Catalog>> {
+  try {
+    return await read();
+  } catch {
+    return { kind: "error" };
+  }
+}
+
 /** Build the inputs, counting usage only when the decision reaches the free limit. */
 export async function loadAccessInputs(
   userId: string,
@@ -85,10 +99,13 @@ export async function loadAccessInputs(
 ): Promise<AccessInputs> {
   const now = deps.now ?? new Date();
   const known = isPaidFeature(feature);
-  const [state, subscription] = await Promise.all([
+  const [state, subscription, catalog] = await Promise.all([
     loadAccessState(userId, feature, deps),
     readSubscriptionSafely(userId, deps.readSubscription ?? checkSubscription),
+    known ? readCatalogSafely(deps.readCatalog ?? readCatalog) : Promise.resolve(null),
   ]);
+  const limits = known && catalog?.kind === "ok" ? limitsForFeature(catalog.value, feature) : null;
+  if (known && !limits) logErrorCode("access/load", "plan_catalog_unreadable");
 
   logIfUnreadable(subscription);
   const base: AccessInputs = {
@@ -96,8 +113,10 @@ export async function loadAccessInputs(
     feature,
     knownFeature: known,
     ...state,
+    accessReadable: state.accessReadable && (!known || limits !== null),
     subscription,
-    freeLimit: known ? freeMonthlyLimit(feature) : 0,
+    freeLimit: limits ? limits.free : known ? freeMonthlyLimit(feature) : 0,
+    ...(limits ? { paidLimits: limits.paid } : {}),
     used: null,
   };
   if (!isPaidFeature(feature) || !decideAccess(base).needsUsage) return base;

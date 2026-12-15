@@ -38,6 +38,11 @@ export type AccessInputs = {
   subscription: { tier: SubscriptionTier; isActive: boolean; readFailed: boolean };
   /** Free monthly cap. 0 or less means the feature is not free. -1 means unlimited. */
   freeLimit: number;
+  /**
+   * Monthly cap for people on a paid plan (-1 unlimited), from the plan tables.
+   * Missing means unlimited, which is what the built-in plans have.
+   */
+  paidLimits?: { premium: number; pro: number };
   /** Uses this month, or null when not counted yet. */
   used: number | null;
 };

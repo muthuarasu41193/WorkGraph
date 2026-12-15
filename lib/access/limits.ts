@@ -1,26 +1,26 @@
 import { LIMITS } from "@/lib/subscription/index";
 import type { PaidFeature } from "@/lib/subscription/features";
 
-/** Free monthly cap. Unconfigured paid features are 0 so the gate fails closed. -1 means unlimited. */
+const LIMIT_KEY: Record<PaidFeature, keyof typeof LIMITS.free> = {
+  cover_letter: "coverLettersPerMonth",
+  tailoring: "tailoringPerMonth",
+  resume_report: "resumeReportsPerMonth",
+  resume_parse: "resumeParsesPerMonth",
+  resume_analysis: "resumeAnalysesPerMonth",
+  ats_score: "atsScoresPerMonth",
+  talent_intelligence: "talentIntelligencePerMonth",
+};
+
+/** Built-in free monthly cap. Unconfigured paid features are 0 so the gate fails closed. -1 means unlimited. */
 export function freeMonthlyLimit(feature: PaidFeature): number {
-  switch (feature) {
-    case "cover_letter":
-      return LIMITS.free.coverLettersPerMonth;
-    case "tailoring":
-      return LIMITS.free.tailoringPerMonth;
-    case "resume_report":
-      return LIMITS.free.resumeReportsPerMonth;
-    case "resume_parse":
-      return LIMITS.free.resumeParsesPerMonth;
-    case "resume_analysis":
-      return LIMITS.free.resumeAnalysesPerMonth;
-    case "ats_score":
-      return LIMITS.free.atsScoresPerMonth;
-    case "talent_intelligence":
-      return LIMITS.free.talentIntelligencePerMonth;
-    default:
-      return 0;
-  }
+  const key = LIMIT_KEY[feature];
+  return key ? LIMITS.free[key] : 0;
+}
+
+/** Built-in monthly cap on a paid plan. These are the defaults used before the plan tables exist. */
+export function builtInPaidLimit(feature: PaidFeature, tier: "premium" | "pro"): number {
+  const key = LIMIT_KEY[feature];
+  return key ? LIMITS[tier][key] : 0;
 }
 
 export function utcMonthWindow(now: Date): { since: Date; resetsAt: Date } {

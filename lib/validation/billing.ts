@@ -1,13 +1,13 @@
 import { z } from "zod";
 
-import { PASS_PLAN_IDS } from "@/lib/billing/plans";
+import { PLAN_KEY_PATTERN } from "@/lib/plans/types";
 
 const experienceIdSchema = z.string().uuid();
 
 /** Pass order: `{ kind: "pass", planId }` or legacy `{ planId }`. Extra keys (e.g. amount) are ignored. */
 const passOrderBodySchema = z.object({
   kind: z.literal("pass").optional(),
-  planId: z.enum(PASS_PLAN_IDS),
+  planId: z.string().regex(PLAN_KEY_PATTERN),
 });
 
 const vaultOrderBodySchema = z.object({

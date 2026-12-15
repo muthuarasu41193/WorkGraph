@@ -5,6 +5,7 @@ import { razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret } from "./env";
 import { grantPass, type GrantDeps } from "./grant";
 import { grantVault, type VaultGrantDeps } from "./grant-vault";
 import type { CreateOrderDeps, GrantPaymentResult, VerifyDeps, WebhookDeps } from "./handlers";
+import { resolvePassPlan } from "./plan-source";
 import { createRazorpayOrder } from "./razorpay-api";
 import {
   claimCreatedPayment,
@@ -35,6 +36,7 @@ function grantStore(): GrantDeps {
     claimCreated: claimCreatedPayment,
     readExpiry: readSubscriptionExpiry,
     writePremium: writePremiumUntil,
+    resolvePlan: (planId) => resolvePassPlan(planId, "grant"),
   };
 }
 
@@ -79,6 +81,7 @@ export function productionOrderDeps(): CreateOrderDeps {
     loadVaultPurchase: loadVaultPurchaseForOrder,
     ensurePendingVaultPurchase,
     attachVaultOrderReference,
+    resolvePlan: (planId) => resolvePassPlan(planId, "order"),
   };
 }
 

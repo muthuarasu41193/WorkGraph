@@ -13,7 +13,8 @@ import { recordEvent } from "@/lib/metrics/record";
 import { BillingError, isBillingError } from "./errors";
 import type { GrantResult } from "./grant";
 import type { VaultGrantResult } from "./grant-vault";
-import { getPlan } from "./plans";
+import { getPlan, type PassPlan } from "./plans";
+import type { PlanResolution } from "./plan-source";
 import { verifyPaymentSignature, verifyWebhookSignature } from "./signature";
 import type { VaultListingForOrder, VaultPurchaseForOrder } from "./vault-order";
 import { resolveVaultOrderAmount } from "./vault-order";
@@ -58,6 +59,8 @@ export type CreateOrderDeps = {
     providerOrderId: string;
   }) => Promise<void>;
   newId?: () => string;
+  /** Where the plan and its price come from. Defaults to the built-in catalog. Never the browser. */
+  resolvePlan?: (planId: string) => Promise<PlanResolution>;
 };
 
 export type VerifyDeps = {
@@ -93,15 +96,25 @@ function billingResponse(error: unknown, route: string): NextResponse {
   );
 }
 
+async function resolveOrderPlan(planId: string, deps: CreateOrderDeps): Promise<PassPlan> {
+  const resolved = deps.resolvePlan
+    ? await deps.resolvePlan(planId)
+    : ((builtIn) => (builtIn ? ({ kind: "ok", plan: builtIn } as const) : ({ kind: "unknown" } as const)))(getPlan(planId));
+  if (resolved.kind === "unavailable") {
+    throw new BillingError("Payments are not available right now.", 503, "plans_unavailable");
+  }
+  if (resolved.kind === "unknown") {
+    throw new BillingError("That plan is not available.", 400, "unknown_plan");
+  }
+  return resolved.plan;
+}
+
 async function createPassOrder(
   userId: string,
   planId: string,
   deps: CreateOrderDeps,
 ): Promise<NextResponse> {
-  const plan = getPlan(planId);
-  if (!plan) {
-    throw new BillingError("That plan is not available.", 400, "unknown_plan");
-  }
+  const plan = await resolveOrderPlan(planId, deps);
   const keyId = deps.keyId().trim();
   if (!keyId) {
     throw new BillingError("Payments are not available right now.", 503, "billing_unconfigured");

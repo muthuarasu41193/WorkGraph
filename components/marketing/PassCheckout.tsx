@@ -6,13 +6,12 @@ import Script from "next/script";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { activePassSentence, formatPassUntil } from "@/lib/billing/display";
-import type { PassPlanId } from "@/lib/billing/plans";
 import { formatRupeeCharge } from "@/lib/billing/usd";
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
 export type PassCheckoutOption = {
-  id: PassPlanId;
+  id: string;
   label: string;
   priceLabel: string;
   amountPaise: number;
@@ -70,7 +69,7 @@ export function PassCheckout({
   policyBesideBuy?: string;
 }) {
   const [loadScript, setLoadScript] = useState(false);
-  const [busyId, setBusyId] = useState<PassPlanId | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [activeUntil, setActiveUntil] = useState<string | null>(null);
 

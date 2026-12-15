@@ -97,7 +97,8 @@ export function decideAccess(inputs: AccessInputs): AccessDecision {
   );
   if (planGrant) {
     step("grant", "allow", `an active ${planGrant.scopeKey} plan grant applies`);
-    return allow(trace, planGrant.scopeKey as AccessTier);
+    const grantTier = planGrant.scopeKey as "premium" | "pro";
+    return applyLimit(inputs, trace, grantTier, paidLimit(inputs, grantTier), "paid_limit");
   }
   step("grant", "skip", "no active grant");
 
@@ -108,34 +109,47 @@ export function decideAccess(inputs: AccessInputs): AccessDecision {
   }
   if (subscription.isActive && subscription.tier !== "free") {
     step("paid_plan", "allow", `active ${subscription.tier} plan`);
-    return allow(trace, subscription.tier);
+    return applyLimit(inputs, trace, subscription.tier, paidLimit(inputs, subscription.tier), "paid_limit");
   }
   step("paid_plan", "skip", "no active paid plan");
 
-  if (inputs.freeLimit <= 0) {
-    step("free_limit", "deny", "feature is not part of the free plan");
+  return applyLimit(inputs, trace, "free", inputs.freeLimit, "free_limit");
+}
+
+function paidLimit(inputs: AccessInputs, tier: "premium" | "pro"): number {
+  return inputs.paidLimits?.[tier] ?? -1;
+}
+
+/** The monthly cap for a plan. -1 is unlimited, 0 means the feature is not part of the plan. */
+function applyLimit(
+  inputs: AccessInputs,
+  trace: TraceStep[],
+  tier: AccessTier,
+  limit: number,
+  rule: string,
+): AccessDecision {
+  const step = (outcome: TraceStep["outcome"], detail: string) => trace.push({ rule, outcome, detail });
+  if (limit < 0) {
+    if (tier === "free") step("allow", "no monthly cap on the free plan");
+    else step("allow", "no monthly cap on this plan");
+    return allow(trace, tier);
+  }
+  if (limit === 0) {
+    step("deny", "feature is not part of this plan");
     return deny(inputs, trace, "limit_reached", { limit: 0 });
   }
   if (inputs.used === null) {
-    step("free_limit", "pass", "usage not counted yet");
+    step("pass", "usage not counted yet");
     return { ...deny(inputs, trace, "unavailable"), needsUsage: true };
   }
   if (!Number.isFinite(inputs.used) || inputs.used < 0) {
-    step("free_limit", "deny", "usage count is invalid");
+    step("deny", "usage count is invalid");
     return deny(inputs, trace, "unavailable");
   }
-  if (inputs.used < inputs.freeLimit) {
-    step("free_limit", "allow", `${inputs.used} of ${inputs.freeLimit} used`);
-    return {
-      allowed: true,
-      reason: "ok",
-      tier: "free",
-      limit: inputs.freeLimit,
-      used: inputs.used,
-      needsUsage: false,
-      trace,
-    };
+  if (inputs.used < limit) {
+    step("allow", `${inputs.used} of ${limit} used`);
+    return { allowed: true, reason: "ok", tier, limit, used: inputs.used, needsUsage: false, trace };
   }
-  step("free_limit", "deny", `${inputs.used} of ${inputs.freeLimit} used`);
-  return deny(inputs, trace, "limit_reached", { used: inputs.used });
+  step("deny", `${inputs.used} of ${limit} used`);
+  return { ...deny(inputs, trace, "limit_reached", { used: inputs.used, limit }), tier };
 }
