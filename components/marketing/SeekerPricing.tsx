@@ -69,7 +69,7 @@ export function SeekerPricing({
 }: SeekerPricingProps) {
   const [period, setPeriod] = useState<SeekerBillingPeriod>("monthly");
 
-  const { free, passes, pro } = pricing;
+  const { free, passes } = pricing;
   const shortest = passes[0];
   const longest = passes[passes.length - 1];
   // The shortest Pass sits behind "Monthly" and the longest behind "Annual".
@@ -141,6 +141,8 @@ export function SeekerPricing({
           period={period}
           onChange={setPeriod}
           annualSavingsLabel={period === "annual" ? annualSavingsLabel : null}
+          shortLabel={`${shortest.days} days`}
+          longLabel={`${longest.days} days`}
         />
       ) : null}
 
@@ -177,7 +179,6 @@ export function SeekerPricing({
           </Text>
           <Text role="body-small" className="mt-1 text-ink-muted">
             {`${selected.days}-day Pass, paid once.`}
-            {period === "annual" && passes.length > 1 ? " An annual subscription is not published." : ""}
           </Text>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Text role="heading" className="font-numeric">
@@ -197,23 +198,6 @@ export function SeekerPricing({
         </section>
       </div>
 
-      {pro ? (
-      <section
-        aria-labelledby="seeker-pro-heading"
-        className="border-y border-hairline py-6"
-      >
-        <Text as="h2" id="seeker-pro-heading" role="subheading">
-          {pro.name}
-        </Text>
-        <Text role="body" className="mt-2 max-w-2xl text-ink-muted">
-          Pro is a profile flag for people who need longer access. No public price is configured,
-          so this tier cannot be bought here.
-        </Text>
-        <Text role="body-small" className="mt-2 text-ink-subtle">
-          {limitLabel(pro.coverLettersPerMonth, "cover letters per month")} when active.
-        </Text>
-      </section>
-      ) : null}
 
       <aside className="space-y-3 border border-hairline bg-surface p-4">
         <Text as="h2" role="subheading">

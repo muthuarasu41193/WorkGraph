@@ -129,6 +129,9 @@ export default function SettingsSection({
                 ? "Pro is on this profile. It is not sold here and has no public price."
                 : "No active WorkGraph Pass."}
         </Text>
+        <Link href="/account/subscription" className="mt-3 inline-flex min-h-11 items-center text-role-body-small text-accent">
+          Subscription and billing
+        </Link>
         {isFounder ? null : (
           <>
             <Text role="caption" className="mt-2 text-ink-muted">

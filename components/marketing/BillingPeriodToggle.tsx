@@ -9,19 +9,24 @@ type Props = {
   onChange: (period: SeekerBillingPeriod) => void;
   /** Formatted savings for the longer Pass, e.g. "Save $2.98". */
   annualSavingsLabel: string | null;
+  /** Visible labels. They state the real Pass lengths. */
+  shortLabel?: string;
+  longLabel?: string;
   disabled?: boolean;
   className?: string;
 };
 
 /**
- * Monthly / annual control for seekers.
- * Monthly maps to the 30-day Pass. Annual maps to the 90-day Pass we sell today
+ * Pass length control for seekers (labels are the real Pass lengths, for example "30 days" and "90 days").
+ * The first option maps to the shortest Pass and the second to the longest Pass we sell today
  * (one-time, not a subscription). See PricingTiers for the mapping copy.
  */
 export function BillingPeriodToggle({
   period,
   onChange,
   annualSavingsLabel,
+  shortLabel = "30 days",
+  longLabel = "90 days",
   disabled = false,
   className,
 }: Props) {
@@ -46,7 +51,7 @@ export function BillingPeriodToggle({
             disabled && "cursor-not-allowed opacity-60",
           )}
         >
-          Monthly
+          {shortLabel}
         </button>
         <button
           type="button"
@@ -62,7 +67,7 @@ export function BillingPeriodToggle({
             disabled && "cursor-not-allowed opacity-60",
           )}
         >
-          Annual
+          {longLabel}
         </button>
       </div>
       {period === "annual" && annualSavingsLabel ? (

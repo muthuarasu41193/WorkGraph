@@ -12,6 +12,8 @@ const PAGE_MIN_ROLE: Record<string, string> = {
   "app/admin/staff/page.tsx": "founder",
   "app/admin/plans/page.tsx": "support",
   "app/admin/features/page.tsx": "support",
+  "app/admin/payments/page.tsx": "support",
+  "app/admin/subscriptions/page.tsx": "support",
 };
 
 const ROUTES = [

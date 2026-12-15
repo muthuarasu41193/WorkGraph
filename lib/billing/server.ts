@@ -15,7 +15,9 @@ import {
   readSubscriptionExpiry,
   writePremiumUntil,
 } from "./store";
+import { applyRefund } from "./refund";
 import { isVaultPlanId } from "./vault-plan";
+import { markPaymentFailed, supabaseRefundStore, supabaseWebhookEvents } from "./webhook-store";
 import {
   attachVaultOrderReference,
   ensurePendingVaultPurchase,
@@ -97,5 +99,13 @@ export function productionWebhookDeps(): WebhookDeps {
   return {
     webhookSecret: razorpayWebhookSecret,
     grant: grantPayment,
+    events: supabaseWebhookEvents,
+    markFailed: markPaymentFailed,
+    refund: (input) =>
+      applyRefund(input, {
+        ...supabaseRefundStore,
+        readExpiry: readSubscriptionExpiry,
+        resolvePlan: (planId) => resolvePassPlan(planId, "grant"),
+      }),
   };
 }

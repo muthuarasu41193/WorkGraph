@@ -6,7 +6,7 @@ import { PricingFaq } from "@/components/marketing/PricingFaq";
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { SeekerPricing } from "@/components/marketing/SeekerPricing";
 import { Text } from "@/components/ui/text";
-import { PASS_TAX_WORDING_TODO } from "@/lib/billing/plans";
+import { passPriceNote } from "@/lib/billing/plans";
 import { useState } from "react";
 import type { PricingView } from "@/lib/plans/pricing-types";
 import type { SeekerBillingPeriod } from "@/lib/billing/pricing-display";
@@ -61,7 +61,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           state="populated"
         />
       </Block>
@@ -70,7 +70,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           state="loading"
         />
       </Block>
@@ -79,7 +79,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           state="empty"
         />
       </Block>
@@ -88,7 +88,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           state="error"
         />
       </Block>
@@ -97,7 +97,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={true}
-          taxWording='incl. of applicable taxes'
+          taxWording={passPriceNote()}
           state="populated"
         />
       </Block>
@@ -106,7 +106,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           faqItems={LONG_FAQ}
           state="populated"
         />
@@ -116,7 +116,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={PASS_TAX_WORDING_TODO}
+          taxWording={passPriceNote()}
           state="populated"
         />
       </Block>

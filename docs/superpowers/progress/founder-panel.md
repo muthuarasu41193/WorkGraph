@@ -279,3 +279,63 @@ Status: PR and deployment lines are at the end of this section (filled in after 
 - `/`, `/pricing`, `/jobs` return 200. `/pricing` shows $3.99, "Charged as ₹379", 3 cover letters and 2 tailorings per month free, as before. Signed-out `/admin/plans` and `/admin/features` return 404.
 - Tests: typecheck pass; `npm test` 1524/1524 (baseline 1446); build pass; lint 92 problems / 38 errors (unchanged).
 - CI: `build` and `ingest-tests` passed on the PR.
+
+## Phase 5: billing fixes and customer billing page
+
+Status: PR, deployment and test lines are at the end of this section (filled in after merge).
+
+### What shipped
+- Migration `supabase/migrations/20261224120000_payment_webhook_events_and_refunds.sql`, appended to `supabase/founder-panel-run-now.sql`
+  before the founder seeding statement (the seed stays last). It adds `payment_webhook_events` (provider, event id unique, type, a hash of
+  the body, status, times; the body itself is never stored; row level security, no access for `anon` or `authenticated`), the columns
+  `payments.refunded_at` and `payments.refund_amount_paise`, and allows the payment status `refunded`.
+- Razorpay webhook (`lib/billing/webhook.ts`, `refund.ts`, `webhook-store.ts`): signature check and grant idempotency unchanged.
+  - Each event is recorded once by the `x-razorpay-event-id` header. A repeat of an event that was handled answers 200 and does nothing.
+    An event that failed earlier (we answered 500) is processed again when the provider retries.
+  - `payment.failed` marks a payment that is still `created` as `failed` (a paid payment is never downgraded). A later successful payment
+    on the same order still works (the claim now accepts `failed` as well as `created`).
+  - `refund.processed` (money has moved) is acted on. `refund.created` and `refund.failed` change nothing.
+  - Full refund of a Pass payment that was applied: status `refunded`, and the profile expiry drops by only that payment's plan days.
+    It never goes below now, never below now plus the unused days of the user's other paid Passes, and never later than before.
+    `access_grants` (complimentary access) are never read or changed.
+  - Partial refund: the amount and time are recorded, the status stays `paid`, no days are removed. If partial refunds add up to the
+    price (Razorpay sends the running total), it is treated as a full refund.
+  - Refund before the payment was captured: the payment is marked `refunded` and no days are ever granted; the late capture event is
+    acknowledged and ignored. A refund for a payment we do not know is acknowledged and ignored.
+  - Vault payments only get their payment status recorded. `lib/vault/refunds.ts` and vault refund semantics are untouched.
+  - If removing the days fails, the payment status is put back and the webhook answers 500, so the provider's retry finishes the job.
+  - The verify route refuses a refunded payment (409) so it cannot be re-applied.
+- Customer page `/account/subscription` (`/billing` redirects to it; signed-out visitors go to login): plan status that uses the same access
+  logic (founder, paid Pass with expiry, complimentary access, expired, free, each labeled plainly), usage this month against limits, payment
+  history (own rows only, read with the session user id, never an id from the browser), and the existing checkout to buy or extend a Pass.
+  When Razorpay keys are missing or no Pass is for sale it shows "Payments are not available right now", not an error. Linked from the
+  settings Pass box.
+- Admin `/admin/payments` (status filter, 25 per page, page cap 1000, refunds and failed visible) and `/admin/subscriptions` (paid Passes,
+  complimentary access, founders and manual feature grants in separate labeled sections, 50 shown per section with the total; a paid Pass
+  with no payment row says "No payment on record" instead of inventing one). Founder, admin and support can open them, read-only.
+  Signed-out requests get a real 404 (the existing edge rule for `/admin/*`).
+- Pricing page: the internal tax TODO no longer renders. `PASS_PRICE_NOTE` says "Prices are shown in US dollars and charged in rupees."
+  `PASS_TAX_STATEMENT` in `lib/billing/plans.ts` is empty; put "incl. of applicable taxes" or "+ GST" there when the tax position is
+  confirmed and it will show after the note. The Monthly/Annual toggle now reads the real lengths ("30 days" / "90 days"); checkout mapping is
+  unchanged. The Pro tier box is gone. Prices and limits still come from the plan catalog.
+
+### Legacy mode (before the SQL is run)
+- While `payment_webhook_events` is missing the webhook behaves as before: successful payments are granted, everything else answers 200
+  and changes nothing. If the event log cannot be read for another reason, a successful payment is still granted; other events answer 500 so
+  the provider retries later.
+- The customer page and admin payments page work without the refund columns (refund details are simply absent; the admin page says so).
+- The migration only touches `payments` when that table exists.
+
+### What the owner must do
+1. After exporting the database, run `supabase/founder-panel-run-now.sql` (it already contains this phase). Until then refunds and failed
+   payments are not recorded and the admin pages show the setup notice for refund details.
+2. In the Razorpay dashboard, make sure the webhook is on and subscribed to `payment.captured`, `payment.failed` and `refund.processed`
+   (and `order.paid`). Set `RAZORPAY_WEBHOOK_SECRET` on Vercel. Without the Razorpay variables checkout shows "not available".
+3. Refunds are still issued in the Razorpay dashboard. WorkGraph only records them; it never issues a refund.
+4. Decide the tax wording and put it in `PASS_TAX_STATEMENT`.
+
+### Known limits
+- Days removed are the current plan length, not what was granted at purchase time; a plan whose length was edited after purchase removes the new length.
+- If a refunded payment's plan no longer resolves, the refund is recorded but no days are removed (logged as such).
+- Without the event id header the webhook falls back to its earlier behaviour (successful payments only).
+- Event ids are kept forever (small rows); there is no cleanup job.

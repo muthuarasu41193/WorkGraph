@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { NextResponse } from "next/server";
 
 import { logErrorCode, logRouteError } from "@/lib/security/log";
@@ -16,6 +18,7 @@ import type { VaultGrantResult } from "./grant-vault";
 import { getPlan, type PassPlan } from "./plans";
 import type { PlanResolution } from "./plan-source";
 import { verifyPaymentSignature, verifyWebhookSignature } from "./signature";
+import { processWebhookEvent, type WebhookProcessDeps } from "./webhook";
 import type { VaultListingForOrder, VaultPurchaseForOrder } from "./vault-order";
 import { resolveVaultOrderAmount } from "./vault-order";
 
@@ -73,12 +76,8 @@ export type VerifyDeps = {
   }) => Promise<GrantPaymentResult>;
 };
 
-export type WebhookDeps = {
+export type WebhookDeps = WebhookProcessDeps & {
   webhookSecret: () => string;
-  grant: (input: {
-    providerOrderId: string;
-    providerPaymentId: string;
-  }) => Promise<GrantPaymentResult>;
 };
 
 function billingResponse(error: unknown, route: string): NextResponse {
@@ -327,27 +326,24 @@ export async function handleWebhook(request: Request, deps: WebhookDeps): Promis
     return NextResponse.json({ ok: true });
   }
 
-  const name = event && typeof event === "object" ? (event as { event?: unknown }).event : null;
-  if (name !== "payment.captured" && name !== "order.paid") {
-    return NextResponse.json({ ok: true });
-  }
-
-  const captured = readCapturedPayment(event);
-  if (!captured) {
-    return NextResponse.json({ ok: true });
-  }
+  const headerId = request.headers.get("x-razorpay-event-id")?.trim() ?? "";
+  const eventId = headerId.length > 0 && headerId.length <= 200 ? headerId : null;
 
   try {
-    await deps.grant({
-      providerOrderId: captured.orderId,
-      providerPaymentId: captured.paymentId,
-    });
+    const result = await processWebhookEvent(
+      {
+        event,
+        captured: readCapturedPayment(event),
+        eventId,
+        payloadHash: createHash("sha256").update(raw, "utf8").digest("hex"),
+      },
+      deps,
+    );
+    if (!result.ok) {
+      return NextResponse.json({ error: "Could not record the payment." }, { status: 500 });
+    }
     return NextResponse.json({ ok: true });
   } catch (error) {
-    if (isBillingError(error) && (error.code === "payment_not_found" || error.code === "payment_unlinked")) {
-      logErrorCode(route, error.code);
-      return NextResponse.json({ ok: true });
-    }
     if (isBillingError(error)) {
       logErrorCode(route, error.code);
       return NextResponse.json({ error: "Could not record the payment." }, { status: 500 });

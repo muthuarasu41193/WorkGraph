@@ -4,7 +4,7 @@ import type { PlanResolution } from "./plan-source";
 import { getPlan, isAcceptedPassAmount } from "./plans";
 import { BillingError } from "./errors";
 
-export type PaymentStatus = "created" | "paid" | "failed";
+export type PaymentStatus = "created" | "paid" | "failed" | "refunded";
 
 export type PaymentRecord = {
   id: string;
@@ -90,6 +90,11 @@ export async function grantPass(
   const plan = resolved.kind === "ok" ? resolved.plan : null;
   if (!plan || !isAcceptedPassAmount(plan, payment.amountPaise) || payment.currency !== plan.currency) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
+  }
+
+  if (payment.status === "refunded") {
+    // Refunded before or after it was applied. Never apply days for a refunded payment.
+    throw new BillingError("This payment was refunded.", 409, "payment_refunded");
   }
 
   if (payment.status === "paid") {

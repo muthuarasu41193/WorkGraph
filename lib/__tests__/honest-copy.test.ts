@@ -21,9 +21,14 @@ describe("honest pricing and privacy copy", () => {
     assert.doesNotMatch(pricing, /interview questions/i);
     assert.match(pricing, /WorkGraph Pass/);
     assert.match(pricing, /One-time payment\. Does not auto-renew\./);
-    assert.match(pricing, /No public price/);
-    assert.match(pricing, /incl\. of applicable taxes/);
-    assert.match(pricing, /\+ GST/);
+    // Phase 5: no internal TODO text reaches visitors, no tax claim is invented, Pro is not shown.
+    assert.doesNotMatch(pricing, /PASS_TAX_WORDING_TODO/);
+    assert.doesNotMatch(pricing, /TODO: confirm tax/);
+    assert.doesNotMatch(pricing, /No public price/);
+    assert.match(pricing, /Prices are shown in US dollars and charged in rupees\./);
+    assert.match(pricing, /PASS_TAX_STATEMENT = ""/);
+    assert.doesNotMatch(read("components/marketing/SeekerPricing.tsx"), /seeker-pro-heading/);
+    assert.doesNotMatch(read("components/marketing/BillingPeriodToggle.tsx"), />\s*(Monthly|Annual)\s*</);
     assert.match(pricing, /Razorpay/);
     assert.match(pricing, /never resume data/);
     assert.match(pricing, /cover letters per month/);
