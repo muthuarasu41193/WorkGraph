@@ -529,17 +529,27 @@ create unique index if not exists payment_webhook_events_provider_event_key
 create index if not exists payment_webhook_events_received_idx
   on public.payment_webhook_events (received_at desc);
 
-alter table public.payments add column if not exists refunded_at timestamptz;
-alter table public.payments add column if not exists refund_amount_paise integer
-  check (refund_amount_paise is null or refund_amount_paise >= 0);
+-- The payments table exists on the live site. If it somehow does not, this part is skipped
+-- instead of failing the whole run (the webhook then keeps working in legacy mode).
+do $$
+begin
+  if to_regclass('public.payments') is null then
+    raise warning 'public.payments does not exist; refund columns were not added.';
+    return;
+  end if;
 
-alter table public.payments drop constraint if exists payments_status_check;
-alter table public.payments
-  add constraint payments_status_check
-  check (status in ('created', 'paid', 'failed', 'refunded'));
+  alter table public.payments add column if not exists refunded_at timestamptz;
+  alter table public.payments add column if not exists refund_amount_paise integer
+    check (refund_amount_paise is null or refund_amount_paise >= 0);
 
-create index if not exists payments_status_created_idx
-  on public.payments (status, created_at desc);
+  alter table public.payments drop constraint if exists payments_status_check;
+  alter table public.payments
+    add constraint payments_status_check
+    check (status in ('created', 'paid', 'failed', 'refunded'));
+
+  create index if not exists payments_status_created_idx
+    on public.payments (status, created_at desc);
+end $$;
 
 alter table public.payment_webhook_events enable row level security;
 
