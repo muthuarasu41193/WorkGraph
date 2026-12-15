@@ -9,10 +9,14 @@ import { PAID_FEATURES } from "../../subscription/features.ts";
 
 const migrations = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations");
 
+/** The newest migration that re-creates the check is the one that matters (phase 2 extended it). */
 function usageSql(): string {
-  const files = readdirSync(migrations).filter((name) => /_resume_report_usage\.sql$/.test(name));
-  assert.equal(files.length, 1, "exactly one resume_report_usage migration");
-  return stripSqlComments(readFileSync(join(migrations, files[0]), "utf8")).replace(/\s+/g, " ").toLowerCase();
+  const files = readdirSync(migrations)
+    .filter((name) => name.endsWith(".sql"))
+    .sort()
+    .filter((name) => /add constraint feature_usage_feature_check/i.test(readFileSync(join(migrations, name), "utf8")));
+  assert.ok(files.length >= 1, "a migration re-creates the feature_usage check");
+  return stripSqlComments(readFileSync(join(migrations, files[files.length - 1]), "utf8")).replace(/\s+/g, " ").toLowerCase();
 }
 
 describe("resume_report usage migration", () => {
@@ -23,6 +27,10 @@ describe("resume_report usage migration", () => {
     const names = [...listed.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]).sort();
     assert.deepEqual(names, [...PAID_FEATURES].sort());
     assert.ok(names.includes("resume_report"));
+  });
+
+  it("the resume_report migration still exists", () => {
+    assert.equal(readdirSync(migrations).filter((name) => /_resume_report_usage\.sql$/.test(name)).length, 1);
   });
 
   it("leaves the original migration alone", () => {

@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { getGroqClient, groqCompletionSettings } from "../../../lib/groq";
+import { runWithAiContext } from "@/lib/ai/context";
+import { gateAiFeature } from "@/lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "@/lib/ai/limit-response";
+import { trackedChatCompletion } from "@/lib/ai/track";
+import { groqCompletionSettings } from "../../../lib/groq";
 import { parseAssistantJsonObject } from "../../../lib/parseAssistantJson";
 import { getBearerToken, getSupabaseSessionUser } from "../../../lib/route-auth";
 import { logRouteError } from "../../../lib/security/log";
@@ -76,10 +80,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const groq = getGroqClient();
+    const burst = aiBurstGuard(userId, "ats_score");
+    if (burst) return burst;
+    const gate = await gateAiFeature(userId, "ats_score");
+    if (!gate.ok) return aiLimitResponse(gate.entitlement);
+
     let completion;
     try {
-      completion = await groq.chat.completions.create({
+      completion = await runWithAiContext({ userId, feature: "ats_score" }, () =>
+        trackedChatCompletion({
         ...groqCompletionSettings(2000),
         messages: [
           {
@@ -129,8 +138,10 @@ export async function POST(request: Request) {
           },
         ],
         temperature: 0.1,
-      });
+      }),
+      );
     } catch (err) {
+      await gate.release();
       logRouteError("ats-score", err);
       return NextResponse.json({ error: "Could not score your resume. Please try again." }, { status: 500 });
     }
@@ -140,10 +151,12 @@ export async function POST(request: Request) {
     try {
       atsFeedback = parseAiAtsFeedback(parseAssistantJsonObject(content));
     } catch (err) {
+      await gate.commit();
       logRouteError("ats-score", err);
       return NextResponse.json({ error: "Could not read the ATS analysis. Please try again." }, { status: 500 });
     }
 
+    await gate.commit();
     const { data: updatedProfile, error: updateError } = await supabase
       .from("profiles")
       .update({

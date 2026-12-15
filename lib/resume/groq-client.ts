@@ -1,4 +1,4 @@
-import Groq from "groq-sdk";
+import { trackedChatCompletion } from "@/lib/ai/track";
 import { groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 
@@ -17,14 +17,6 @@ type AnalyzeArgs = {
   targetRole?: string;
   jobDescription?: string;
 };
-
-function getGroqClient(): Groq {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) {
-    throw new Error("Missing required environment variable: GROQ_API_KEY");
-  }
-  return new Groq({ apiKey });
-}
 
 function clampScore(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -63,10 +55,9 @@ function normalizeAnalysis(raw: unknown, hasJobDescription: boolean): ResumeAnal
 }
 
 export async function analyzeResumeWithGroq(args: AnalyzeArgs): Promise<ResumeAnalysis> {
-  const groq = getGroqClient();
   const hasJobDescription = Boolean(args.jobDescription?.trim());
 
-  const response = await groq.chat.completions.create({
+  const response = await trackedChatCompletion({
     ...groqCompletionSettings(2500),
     temperature: 0.2,
     response_format: { type: "json_object" },

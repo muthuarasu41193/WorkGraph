@@ -1,4 +1,5 @@
-import { getGroqClient, groqCompletionSettings } from "@/lib/groq";
+import { trackedChatCompletion } from "@/lib/ai/track";
+import { groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 
 const MAX_RESUME_CHARS = 24_000;
@@ -8,10 +9,9 @@ const MAX_RESUME_CHARS = 24_000;
  * Never log the prompt or completion body (resume PII).
  */
 export async function extractStructuredResumeWithGroq(normalizedText: string): Promise<unknown> {
-  const groq = getGroqClient();
   const resumeText = normalizedText.slice(0, MAX_RESUME_CHARS);
 
-  const completion = await groq.chat.completions.create({
+  const completion = await trackedChatCompletion({
     ...groqCompletionSettings(5000),
     temperature: 0.1,
     response_format: { type: "json_object" },

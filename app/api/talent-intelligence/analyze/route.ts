@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { runWithAiContext } from "@/lib/ai/context";
+import { gateAiFeature, type AiGate } from "@/lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "@/lib/ai/limit-response";
 import { getSupabaseSessionUser } from "@/lib/route-auth";
 import { analyzeResumeIntelligence } from "@/lib/talent-intelligence";
 import { formatTalentIntelligenceError } from "@/lib/talent-intelligence/errors";
@@ -31,6 +34,7 @@ const MAX_JD_CHARS = 32000;
  * - forceRefresh?: boolean
  */
 export async function POST(request: Request) {
+  let gate: AiGate | null = null;
   try {
     const { data: authData, error: authError } = await getSupabaseSessionUser(request);
     if (authError || !authData.user) {
@@ -76,7 +80,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const result = await analyzeResumeIntelligence({
+    const userId = authData.user.id;
+    const burst = aiBurstGuard(userId, "talent_intelligence", "ok");
+    if (burst) return burst;
+    const reserved = await gateAiFeature(userId, "talent_intelligence");
+    if (!reserved.ok) return aiLimitResponse(reserved.entitlement, "ok");
+    gate = reserved;
+
+    const result = await runWithAiContext({ userId, feature: "talent_intelligence" }, () =>
+      analyzeResumeIntelligence({
       userId: authData.user.id,
       resumeText,
       resumeUrl: profile?.resume_url ?? null,
@@ -94,7 +106,11 @@ export async function POST(request: Request) {
       jobTitle,
       company,
       forceRefresh,
-    });
+      }),
+    );
+    // A saved report costs nothing, so it does not use up a run.
+    if (result.cached) await gate.release();
+    else await gate.commit();
 
     return NextResponse.json({
       ok: true,
@@ -103,6 +119,7 @@ export async function POST(request: Request) {
       report: result.report,
     });
   } catch (error) {
+    await gate?.release();
     if (isValidationError(error)) {
       return publicErrorResponse(error, { fallback: "Invalid request.", style: "ok" });
     }

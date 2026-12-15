@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
-import { withSupabaseAuthHeaders } from "@/lib/api-fetch";
+import { apiErrorMessage, withSupabaseAuthHeaders } from "@/lib/api-fetch";
 
 type AnalyzeResponse =
   | { ok: true; analysis: ResumeAnalysis }
@@ -67,7 +67,7 @@ export default function ResumeAnalyzer() {
       const json = (await response.json()) as AnalyzeResponse;
 
       if (!response.ok || !json.ok) {
-        setError((json as { error?: string }).error ?? "Analysis failed.");
+        setError(apiErrorMessage(json) ?? "Analysis failed.");
         return;
       }
       setAnalysis(json.analysis);

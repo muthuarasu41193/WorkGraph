@@ -1,4 +1,5 @@
-import { getGroqClient, GROQ_MODEL, groqCompletionSettings } from "@/lib/groq";
+import { trackedChatCompletion } from "@/lib/ai/track";
+import { GROQ_MODEL, groqCompletionSettings } from "@/lib/groq";
 import { parseAssistantJsonObject } from "@/lib/parseAssistantJson";
 import { isGroqRateLimitError, parseGroqRetryAfterMs } from "../errors";
 
@@ -26,7 +27,6 @@ export async function runTalentIntelligencePrompt<T>(args: {
   user: string;
   temperature?: number;
 }): Promise<{ data: T; meta: LlmRunMeta }> {
-  const groq = getGroqClient();
   const started = Date.now();
   let attempts = 0;
   let lastError: unknown;
@@ -34,7 +34,7 @@ export async function runTalentIntelligencePrompt<T>(args: {
   while (attempts < MAX_RETRIES) {
     attempts += 1;
     try {
-      const response = await groq.chat.completions.create({
+      const response = await trackedChatCompletion({
         ...groqCompletionSettings(4000),
         temperature: args.temperature ?? 0.2,
         response_format: { type: "json_object" },

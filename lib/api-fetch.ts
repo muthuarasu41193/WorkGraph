@@ -32,6 +32,9 @@ export async function withSupabaseAuthHeaders(base?: HeadersInit): Promise<Heade
 export function apiErrorMessage(data: unknown): string | undefined {
   if (data && typeof data === "object" && "error" in data) {
     const err = (data as { error: unknown }).error;
+    // A monthly limit answer carries a readable sentence; "limit_reached" is only a code.
+    const message = (data as { message?: unknown }).message;
+    if (err === "limit_reached" && typeof message === "string" && message) return message;
     return typeof err === "string" ? err : undefined;
   }
   return undefined;

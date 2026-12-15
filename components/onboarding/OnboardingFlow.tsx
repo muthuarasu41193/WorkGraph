@@ -24,6 +24,7 @@ import {
   type OnboardingDraft,
 } from "@/lib/onboarding-draft"
 import { draftToPreferences, preferencesToForm } from "@/lib/preferences/form"
+import { apiErrorMessage } from "@/lib/api-fetch"
 import { hasActivePreferences } from "@/lib/preferences/normalize"
 
 const STEP_LABEL = ["See jobs", "Resume", "Review extraction", "Target role", "Location", "Constraints"]
@@ -112,7 +113,7 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
     const data = (await res.json()) as { success?: boolean; profile?: Record<string, unknown>; error?: string }
     if (!res.ok || !data.success || !data.profile) {
       setPhase("error")
-      setPhaseError(typeof data.error === "string" ? data.error : "Could not read that file.")
+      setPhaseError(apiErrorMessage(data) ?? "Could not read that file.")
       return
     }
     const profile = data.profile

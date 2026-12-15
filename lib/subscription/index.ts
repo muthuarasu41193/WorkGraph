@@ -15,9 +15,19 @@ export type SubscriptionStatus = {
 };
 
 export const LIMITS = {
-  free: { coverLettersPerMonth: 3, interviewQuestionsPerWeek: 5, tailoringPerMonth: 2, resumeReportsPerMonth: 5 },
-  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1 },
-  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1 },
+  free: {
+    coverLettersPerMonth: 3,
+    interviewQuestionsPerWeek: 5,
+    tailoringPerMonth: 2,
+    resumeReportsPerMonth: 5,
+    // AI features that had no limit before. Generous, so onboarding and resume upload keep working.
+    resumeParsesPerMonth: 20,
+    resumeAnalysesPerMonth: 20,
+    atsScoresPerMonth: 20,
+    talentIntelligencePerMonth: 10,
+  },
+  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1 },
+  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1 },
 } as const;
 
 const TIERS = new Set<SubscriptionTier>(["free", "premium", "pro"]);

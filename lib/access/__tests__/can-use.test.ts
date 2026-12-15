@@ -47,10 +47,14 @@ describe("canUse in legacy mode (new tables not migrated)", () => {
     assert.equal(counted.n, 0);
   });
 
-  it("keeps features with no free allowance closed", async () => {
-    const r = await canUse(USER, "ats_score", deps());
-    assert.equal(r.reason, "limit_reached");
-    assert.equal(r.limit, 0);
+  it("gives the AI features that had no limit a generous free allowance", async () => {
+    for (const [feature, limit] of [["ats_score", 20], ["resume_parse", 20], ["resume_analysis", 20], ["talent_intelligence", 10]] as const) {
+      const open = await canUse(USER, feature, deps(fakeDb(), { used: limit - 1 }));
+      assert.equal(open.allowed, true, feature);
+      assert.equal(open.limit, limit, feature);
+      const shut = await canUse(USER, feature, deps(fakeDb(), { used: limit }));
+      assert.equal(shut.reason, "limit_reached", feature);
+    }
   });
 
   it("gives ADMIN_EMAILS users unlimited use through the bridge", async () => {
@@ -134,7 +138,7 @@ describe("helper functions over canUse", () => {
     const all = await getUserEntitlements(USER, d);
     assert.equal(all.cover_letter.reason, "limit_reached");
     assert.deepEqual(await getAvailableFeatures(USER, deps(fakeDb(), { subscription: PASS })), [
-      "cover_letter", "tailoring", "talent_intelligence", "ats_score", "resume_report",
+      "cover_letter", "tailoring", "talent_intelligence", "ats_score", "resume_report", "resume_parse", "resume_analysis",
     ]);
   });
 });

@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { runWithAiContext } from "@/lib/ai/context";
+import { gateAiFeature, type AiGate } from "@/lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "@/lib/ai/limit-response";
 import { analyzeResumeWithGroq } from "@/lib/resume/groq-client";
 import { extractResumeTextFromBuffer } from "@/lib/resume-intelligence";
 import { normalizeResumeText } from "@/lib/resume/pdf-parser";
@@ -17,6 +20,7 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  let gate: AiGate | null = null;
   try {
     const {
       data: { user },
@@ -25,6 +29,12 @@ export async function POST(request: Request) {
     if (authError || !user) {
       return NextResponse.json({ ok: false, error: "Not authenticated." }, { status: 401 });
     }
+
+    const burst = aiBurstGuard(user.id, "resume_analysis", "ok");
+    if (burst) return burst;
+    const reserved = await gateAiFeature(user.id, "resume_analysis");
+    if (!reserved.ok) return aiLimitResponse(reserved.entitlement, "ok");
+    gate = reserved;
 
     const formData = await request.formData();
     const fileValue = formData.get("file");
@@ -42,6 +52,7 @@ export async function POST(request: Request) {
     const jobDescription = fields.jobDescription?.trim() ?? "";
 
     if (!file && !resumeTextInput.trim()) {
+      await gate.release();
       return NextResponse.json(
         { ok: false, error: "Upload a PDF or paste resume text." },
         { status: 400 },
@@ -57,6 +68,7 @@ export async function POST(request: Request) {
     }
 
     if (resumeText.length < 120) {
+      await gate.release();
       return NextResponse.json(
         {
           ok: false,
@@ -66,14 +78,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const analysis = await analyzeResumeWithGroq({
-      resumeText,
-      targetRole: targetRole || undefined,
-      jobDescription: jobDescription || undefined,
-    });
+    const analysis = await runWithAiContext({ userId: user.id, feature: "resume_analysis" }, () =>
+      analyzeResumeWithGroq({
+        resumeText,
+        targetRole: targetRole || undefined,
+        jobDescription: jobDescription || undefined,
+      }),
+    );
+    await gate.commit();
 
     return NextResponse.json({ ok: true, analysis });
   } catch (error) {
+    await gate?.release();
     if (isValidationError(error)) {
       return publicErrorResponse(error, { fallback: "Invalid resume upload.", style: "ok" });
     }

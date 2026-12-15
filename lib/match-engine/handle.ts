@@ -9,6 +9,7 @@ import { checkRateLimit } from "../hidden-opportunities/rate-limit";
 import { readLimitedJson } from "../preferences/body";
 import { logRouteError } from "../security/log";
 import { canUse, type Entitlement } from "../subscription/entitlements";
+import { runWithAiContext } from "../ai/context";
 import { recordUsage } from "../subscription/usage";
 import { loadTailoringJob, type JobLoadResult } from "../tailoring/handle";
 import { validationErrorFromZod } from "../validation/errors";
@@ -113,14 +114,16 @@ export async function handleMatchRequest(
       job = { kind: "pasted", text: parsed.data.jobText ?? "" };
     }
 
-    const outcome = await run(
-      { userId: auth.userId, documentId: parsed.data.documentId, job },
-      {
-        store: makeStore(auth),
-        complete: overrides.complete ?? groqComplete,
-        canUse: () => (overrides.canUseFeature ?? ((userId) => canUse(userId, "resume_report")))(auth.userId),
-        record: () => (overrides.record ?? ((userId) => recordUsage(userId, "resume_report")))(auth.userId),
-      },
+    const outcome = await runWithAiContext({ userId: auth.userId, feature: "resume_report" }, () =>
+      run(
+        { userId: auth.userId, documentId: parsed.data.documentId, job },
+        {
+          store: makeStore(auth),
+          complete: overrides.complete ?? groqComplete,
+          canUse: () => (overrides.canUseFeature ?? ((userId) => canUse(userId, "resume_report")))(auth.userId),
+          record: () => (overrides.record ?? ((userId) => recordUsage(userId, "resume_report")))(auth.userId),
+        },
+      ),
     );
     return outcomeResponse(outcome);
   } catch (error) {

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { gateAiFeature, type AiGate } from "../../../../lib/ai/gate";
+import { aiBurstGuard, aiLimitResponse } from "../../../../lib/ai/limit-response";
 import { getBearerToken, getSupabaseSessionUser } from "../../../../lib/route-auth";
 import { parseResumeViaApi, workgraphApiEnabled } from "../../../../lib/workgraph-api";
 import {
@@ -47,6 +49,7 @@ export async function POST(request: Request) {
     return fetch(forward);
   }
 
+  let gate: AiGate | null = null;
   try {
     const supabase = createClient(
       getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
@@ -68,6 +71,12 @@ export async function POST(request: Request) {
       if (jwtUser?.email) sessionEmail = jwtUser.email;
     }
 
+    const burst = aiBurstGuard(user.id, "resume_parse");
+    if (burst) return burst;
+    const reserved = await gateAiFeature(user.id, "resume_parse");
+    if (!reserved.ok) return aiLimitResponse(reserved.entitlement);
+    gate = reserved;
+
     const form = await request.formData();
     const file = parseResumeUploadFile(form.get("file"));
 
@@ -83,6 +92,7 @@ export async function POST(request: Request) {
       upsert: false,
     });
     if (uploadError) {
+      await gate.release();
       return NextResponse.json({ error: "Could not store your resume. Please try again." }, { status: 500 });
     }
     const resumeUrl = resumeFileUrlForOwner();
@@ -145,8 +155,10 @@ export async function POST(request: Request) {
     }
 
     if (upsertError) {
+      await gate.release();
       return NextResponse.json({ error: "Could not save your profile. Please try again." }, { status: 500 });
     }
+    await gate.commit();
 
     try {
       await persistResumeIntelligence({
@@ -171,6 +183,7 @@ export async function POST(request: Request) {
       source: "workgraph-api",
     });
   } catch (err) {
+    await gate?.release();
     if (isValidationError(err)) {
       return publicErrorResponse(err, { fallback: "Invalid resume upload." });
     }
