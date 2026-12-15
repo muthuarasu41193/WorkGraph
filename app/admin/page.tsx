@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { PageHeader, SetupNotice, Stat } from "@/components/admin/AdminBits";
 import { requireStaffPage } from "@/lib/access/require-staff";
@@ -40,6 +41,13 @@ export default async function AdminOverviewPage() {
           <Stat label="Complimentary" value={show(overview.complimentary)} note="Granted by staff, no payment" />
         </div>
       </section>
+
+      <p className="mb-8 text-role-body-small">
+        <Link href="/admin/analytics" className="text-accent underline-offset-4 hover:underline">
+          Open business analytics
+        </Link>{" "}
+        for cash by day and month, the activation funnel, AI cost, and estimated margins.
+      </p>
 
       <section aria-labelledby="money-heading">
         <h2 id="money-heading" className="mb-3 text-role-title text-fg-primary">Money</h2>
