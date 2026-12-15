@@ -51,14 +51,15 @@ export const PASS_PLANS: Record<PassPlanId, PassPlan> = {
 export const PASS_PRICE_NOTE = "Prices are shown in US dollars and charged in rupees.";
 
 /**
- * Owner: when the tax position is confirmed, put exactly one of these strings here:
- * "incl. of applicable taxes" or "+ GST". Empty means no tax statement is shown (nothing is invented).
+ * The founder's tax decision (December 2026): prices include applicable taxes.
+ * Allowed values: "incl. of applicable taxes" or "+ GST". Empty means no tax statement is shown.
  */
-export const PASS_TAX_STATEMENT = "";
+export const PASS_TAX_STATEMENT = "incl. of applicable taxes";
 
-/** The line shown beside the price: the neutral note, plus the tax statement once the owner sets it. */
+/** The line shown beside the price: the neutral note, joined to the tax statement when one is set. */
 export function passPriceNote(): string {
-  return PASS_TAX_STATEMENT ? `${PASS_PRICE_NOTE} ${PASS_TAX_STATEMENT}` : PASS_PRICE_NOTE;
+  if (!PASS_TAX_STATEMENT) return PASS_PRICE_NOTE;
+  return `${PASS_PRICE_NOTE.replace(/\.$/, "")}, ${PASS_TAX_STATEMENT}.`;
 }
 
 export function isPassPlanId(value: string): value is PassPlanId {
