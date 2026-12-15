@@ -118,6 +118,27 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Records of cover letter, tailoring, resume match report, Talent Intelligence, and ATS use",
   },
   {
+    table: "staff_roles",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Your staff role, if you have one (the last founder cannot be deleted until another founder exists)",
+  },
+  {
+    table: "account_status",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Whether your account is active or suspended",
+  },
+  {
+    table: "access_grants",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Access that WorkGraph staff granted or blocked on your account",
+  },
+  {
     table: "job_alerts",
     ownerColumn: "user_id",
     export: true,

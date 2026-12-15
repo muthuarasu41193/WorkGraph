@@ -1,22 +1,29 @@
 /**
- * Server-only. One gate for paid features.
+ * Server-only. One gate for paid features. It delegates to lib/access, which
+ * decides in a fixed order: suspended, founder, feature off, block, grant,
+ * paid plan, free limit, deny.
  * Job search, matching, the tracker, and hidden jobs must not call this.
  */
+import { decideAccess } from "@/lib/access/decide";
+import { loadAccessInputs, type LoadDeps } from "@/lib/access/load";
+import { freeMonthlyLimit, utcMonthWindow } from "@/lib/access/limits";
+import type { AccessDecision, AccessReason, AccessTier } from "@/lib/access/types";
 import { logErrorCode } from "@/lib/security/log";
 import { uuidSchema } from "@/lib/validation/primitives";
 
 import { isPaidFeature, type PaidFeature } from "./features";
-import { checkSubscription, LIMITS, type SubscriptionStatus, type SubscriptionTier } from "./index";
-import { countUsageSince } from "./usage";
+import type { SubscriptionStatus } from "./index";
 
-export type EntitlementReason = "ok" | "limit_reached" | "unavailable";
+export { freeMonthlyLimit, utcMonthWindow };
+
+export type EntitlementReason = AccessReason;
 
 export type Entitlement = {
   allowed: boolean;
   used: number;
   limit: number;
   resetsAt: string | null;
-  tier: SubscriptionTier;
+  tier: AccessTier;
   reason: EntitlementReason;
 };
 
@@ -24,48 +31,51 @@ export type CanUseDeps = {
   now?: Date;
   readSubscription?: (userId: string) => Promise<SubscriptionStatus>;
   countUsage?: (userId: string, feature: PaidFeature, since: Date) => Promise<number>;
-};
+} & Pick<LoadDeps, "db" | "isAdminEmail" | "adminListConfigured">;
 
-/** Free monthly cap. Unconfigured paid features are 0 so the gate fails closed. -1 means unlimited. */
-export function freeMonthlyLimit(feature: PaidFeature): number {
-  switch (feature) {
-    case "cover_letter":
-      return LIMITS.free.coverLettersPerMonth;
-    case "tailoring":
-      return LIMITS.free.tailoringPerMonth;
-    case "resume_report":
-      return LIMITS.free.resumeReportsPerMonth;
-    default:
-      return 0;
-  }
-}
-
-export function utcMonthWindow(now: Date): { since: Date; resetsAt: Date } {
-  const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1, 0, 0, 0, 0));
-  const resetsAt = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1, 0, 0, 0, 0));
-  return { since, resetsAt };
-}
-
-function blocked(
-  feature: PaidFeature,
-  now: Date,
-  reason: "limit_reached" | "unavailable",
-  used = 0,
-): Entitlement {
+function unavailable(feature: string, now: Date): Entitlement {
   const { resetsAt } = utcMonthWindow(now);
   return {
     allowed: false,
-    used,
-    limit: freeMonthlyLimit(feature),
+    used: 0,
+    limit: isPaidFeature(feature) ? freeMonthlyLimit(feature) : 0,
     resetsAt: resetsAt.toISOString(),
     tier: "free",
-    reason,
+    reason: "unavailable",
+  };
+}
+
+function toEntitlement(decision: AccessDecision, feature: PaidFeature, now: Date): Entitlement {
+  const { resetsAt } = utcMonthWindow(now);
+  const monthly = resetsAt.toISOString();
+  if (decision.allowed && decision.limit === -1) {
+    return { allowed: true, used: 0, limit: -1, resetsAt: null, tier: decision.tier, reason: "ok" };
+  }
+  if (decision.allowed || decision.reason === "limit_reached") {
+    return {
+      allowed: decision.allowed,
+      used: decision.used,
+      limit: decision.limit,
+      resetsAt: monthly,
+      tier: decision.tier,
+      reason: decision.reason,
+    };
+  }
+  return {
+    allowed: false,
+    used: 0,
+    limit: freeMonthlyLimit(feature),
+    resetsAt: monthly,
+    tier: "free",
+    reason: decision.reason,
   };
 }
 
 /**
- * Paid and unexpired is unlimited. Everyone else uses the free monthly cap (UTC).
- * A database error denies the feature. It does not open the free quota.
+ * Founders, active grants and paid Passes are unlimited. Everyone else uses the
+ * free monthly cap (UTC). A database error denies the feature. It does not open
+ * the free quota. If the new access tables are not migrated yet, behaviour is
+ * the same as before they existed (except ADMIN_EMAILS users are the founder).
  */
 export async function canUse(
   userId: string,
@@ -73,79 +83,17 @@ export async function canUse(
   deps?: CanUseDeps,
 ): Promise<Entitlement> {
   const now = deps?.now ?? new Date();
-  const read = deps?.readSubscription ?? checkSubscription;
-  const count = deps?.countUsage ?? countUsageSince;
 
   if (!isPaidFeature(feature) || !uuidSchema.safeParse(userId).success) {
     logErrorCode("subscription/entitlement", "entitlement_unavailable");
-    const { resetsAt } = utcMonthWindow(now);
-    return {
-      allowed: false,
-      used: 0,
-      limit: isPaidFeature(feature) ? freeMonthlyLimit(feature) : 0,
-      resetsAt: resetsAt.toISOString(),
-      tier: "free",
-      reason: "unavailable",
-    };
+    return unavailable(feature, now);
   }
 
-  let status: SubscriptionStatus;
   try {
-    status = await read(userId);
+    const inputs = await loadAccessInputs(userId, feature, { ...deps, now });
+    return toEntitlement(decideAccess(inputs), feature, now);
   } catch {
     logErrorCode("subscription/entitlement", "entitlement_unavailable");
-    return blocked(feature, now, "unavailable");
+    return unavailable(feature, now);
   }
-
-  if (status.readFailed) {
-    logErrorCode("subscription/entitlement", "entitlement_unavailable");
-    return blocked(feature, now, "unavailable");
-  }
-
-  if (status.isActive && status.tier !== "free") {
-    return {
-      allowed: true,
-      used: 0,
-      limit: -1,
-      resetsAt: null,
-      tier: status.tier,
-      reason: "ok",
-    };
-  }
-
-  const limit = freeMonthlyLimit(feature);
-  const { since, resetsAt } = utcMonthWindow(now);
-  if (limit <= 0) {
-    return {
-      allowed: false,
-      used: 0,
-      limit: 0,
-      resetsAt: resetsAt.toISOString(),
-      tier: "free",
-      reason: "limit_reached",
-    };
-  }
-
-  let used: number;
-  try {
-    used = await count(userId, feature, since);
-  } catch {
-    logErrorCode("subscription/entitlement", "usage_count_failed");
-    return blocked(feature, now, "unavailable");
-  }
-
-  if (!Number.isFinite(used) || used < 0) {
-    logErrorCode("subscription/entitlement", "usage_count_failed");
-    return blocked(feature, now, "unavailable");
-  }
-
-  const allowed = used < limit;
-  return {
-    allowed,
-    used,
-    limit,
-    resetsAt: resetsAt.toISOString(),
-    tier: "free",
-    reason: allowed ? "ok" : "limit_reached",
-  };
 }

@@ -91,6 +91,7 @@ export type ProfileShellProps = {
   feedDemoHint?: FeedDemoHint | null;
   catalogUpdatedAt?: string | null;
   tailorHref?: string | null;
+  isFounder?: boolean;
 };
 
 function ProfileShellInner({
@@ -108,6 +109,7 @@ function ProfileShellInner({
   feedDemoHint,
   catalogUpdatedAt = null,
   tailorHref = null,
+  isFounder = false,
 }: ProfileShellProps) {
   const wgEnabled = workgraphApiEnabled();
   const atsJobs = useMemo(
@@ -239,11 +241,13 @@ function ProfileShellInner({
         <SettingsSection
           subscriptionTier={profile.subscription_tier ?? null}
           subscriptionExpiresAt={profile.subscription_expires_at ?? null}
+          isFounder={isFounder}
         />
       ),
     }),
     [
       homeDashboard,
+      isFounder,
       profile,
       userId,
       atsJobs,

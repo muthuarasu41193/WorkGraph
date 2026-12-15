@@ -1,6 +1,5 @@
 import { formatUsdFromRupees } from "@/lib/billing/usd";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { MetricsFunnelChart } from "@/components/admin/MetricsFunnelChart";
 import {
@@ -11,9 +10,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getSessionUser } from "@/lib/auth/session-server";
+import { requireStaffPage } from "@/lib/access/require-staff";
 import { PRODUCT_EVENT_NAMES } from "@/lib/metrics/events";
-import { resolveAdminMetricsAccess } from "@/lib/metrics/admin";
 import { loadMetricsSnapshot } from "@/lib/metrics/queries";
 
 export const dynamic = "force-dynamic";
@@ -24,10 +22,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminMetricsPage() {
-  const user = await getSessionUser();
-  if (resolveAdminMetricsAccess(user?.email) !== "ok") {
-    notFound();
-  }
+  await requireStaffPage("admin");
 
   const snapshot = await loadMetricsSnapshot();
 

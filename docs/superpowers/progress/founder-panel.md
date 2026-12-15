@@ -46,3 +46,42 @@ The CI check `Verify production build` does not depend on lint passing.
 ### What the owner must do
 See the runbook. In short: export the database, run `supabase/verify-live-schema.sql`, confirm
 Supabase email confirmation is on, confirm the Vercel plan, and confirm the Razorpay variables.
+
+## Phase 1: founder role and one central permission check
+
+Status: PR and deployment lines are at the end of this section (filled in after merge).
+
+### What shipped
+- Migration `supabase/migrations/20261220120000_founder_roles_and_access.sql`, also appended to
+  `supabase/founder-panel-run-now.sql` with a founder seeding statement (placeholder `YOUR_LOGIN_EMAIL`).
+  Tables: `staff_roles`, `account_status`, `features` (five keys seeded), `access_grants`, `admin_audit_log`.
+  All have row level security with no policy for `anon` or `authenticated`, and privileges revoked from them.
+  The last founder cannot be deleted or demoted. The audit log cannot be updated, deleted or truncated.
+- `lib/access/`: pure `decideAccess` (suspended, founder, feature off, block, grant, paid plan, free limit,
+  deny, with a trace), `loadAccessInputs`, `getStaffRole`/`resolveStaffRole`, `requireStaffPage`/`requireStaffApi`,
+  `getAvailableFeatures`, `getUserEntitlements`, `checkFeatureLimit`, `getFeatureUsage`.
+- `canUse()` keeps its signature and delegates. New reasons `suspended`, `disabled`, `blocked`; new tier `founder`.
+  The cover letter, tailoring and match handlers were not changed.
+- `lib/db/missing-relation.ts`: shared "table or function is missing" check (`42P01`, `42883`, `PGRST205`, `PGRST202`).
+- The four `/admin/*` pages and the three `/api/admin/vault/*` routes now use `requireStaff*("admin")` (404 for everyone else).
+- Settings shows "Founder access" for the founder instead of the Pass box and pricing link.
+- Account export and delete now include `staff_roles`, `account_status`, `access_grants`. Deleting the last founder's account
+  is refused by the database until another founder exists.
+
+### Legacy mode (before the SQL is run)
+A missing new table means: not suspended, feature on, no grants, no role row. Behaviour is unchanged for everyone
+except one deliberate change: a user whose Supabase-confirmed email is in `ADMIN_EMAILS` counts as founder
+(unlimited use, can open `/admin/*`). This bridge switches itself off as soon as the table has any founder row.
+Any other database error (not "missing") denies, as the old gate did. If roles cannot be read, nobody is staff.
+Admin pages now also require the admin's email to be confirmed in Supabase Auth (they did not before).
+
+### What the owner must do
+1. Export the database (runbook section 2), then edit the last statement of `supabase/founder-panel-run-now.sql`
+   (replace `YOUR_LOGIN_EMAIL`) and run the whole file in the Supabase SQL editor. It is one transaction and safe to run twice.
+2. After it runs, check `select * from staff_roles;` shows your user as `founder`.
+
+### Known limits
+- Phase 1 has no screen to grant or block access; that is Phase 3. `access_grants` only matters once rows exist.
+- Each paid-feature check now makes four small extra reads (role, suspension, feature switch, grants) in parallel,
+  plus one Auth lookup for `ADMIN_EMAILS` users (cached 5 minutes per instance). The profile layout runs one check per render.
+- `ADMIN_EMAILS` is not removed; it stays the bridge until a founder row exists.

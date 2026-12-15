@@ -17,6 +17,7 @@ const ERROR_CODES = new Set([
   "unknown_plan",
   "entitlement_unavailable",
   "usage_count_failed",
+  "access_read_failed",
   "usage_record_failed",
   "account_export_failed",
   "account_delete_failed",

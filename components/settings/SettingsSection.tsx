@@ -33,9 +33,11 @@ import { activePassSentence, describePass } from "@/lib/billing/display";
 export default function SettingsSection({
   subscriptionTier = null,
   subscriptionExpiresAt = null,
+  isFounder = false,
 }: {
   subscriptionTier?: string | null;
   subscriptionExpiresAt?: string | null;
+  isFounder?: boolean;
 }) {
   const { resolved, toggle } = useProfileTheme();
   const pass = describePass(subscriptionTier, subscriptionExpiresAt);
@@ -115,9 +117,11 @@ export default function SettingsSection({
       />
 
       <section className="rounded-card border border-hairline bg-surface-raised p-4">
-        <Text as="h2" role="subheading">WorkGraph Pass</Text>
+        <Text as="h2" role="subheading">{isFounder ? "Founder access" : "WorkGraph Pass"}</Text>
         <Text role="body-small" className="mt-2">
-          {pass.kind === "active"
+          {isFounder
+            ? "Founder access: every feature is unlimited on this account."
+            : pass.kind === "active"
             ? activePassSentence(pass.untilLabel)
             : pass.kind === "expired"
               ? `No active WorkGraph Pass. The previous pass ended ${pass.untilLabel}.`
@@ -125,12 +129,16 @@ export default function SettingsSection({
                 ? "Pro is on this profile. It is not sold here and has no public price."
                 : "No active WorkGraph Pass."}
         </Text>
-        <Text role="caption" className="mt-2 text-ink-muted">
-          One-time payment. Does not auto-renew. This page does not change the pass.
-        </Text>
-        <Link href="/pricing" className="mt-3 inline-flex min-h-11 items-center text-role-body-small text-accent">
-          Pricing
-        </Link>
+        {isFounder ? null : (
+          <>
+            <Text role="caption" className="mt-2 text-ink-muted">
+              One-time payment. Does not auto-renew. This page does not change the pass.
+            </Text>
+            <Link href="/pricing" className="mt-3 inline-flex min-h-11 items-center text-role-body-small text-accent">
+              Pricing
+            </Link>
+          </>
+        )}
       </section>
 
       <section className="rounded-card border border-hairline bg-surface-raised p-4">

@@ -6,6 +6,7 @@ import { SignedInShell } from "@/components/shell/SignedInShell";
 import WorkGraphProviders from "../../components/providers/WorkGraphProviders";
 import { getSessionUser } from "../../lib/auth/session-server";
 import { loadProfileJobDashboard } from "../../lib/job-dashboard";
+import { getStaffRole } from "@/lib/access/staff";
 import { tailorHrefForUser } from "@/lib/job-tailor-link";
 import { loadUserProfile } from "../../lib/load-profile";
 import { supabaseConfigured } from "../../lib/supabase-enabled";
@@ -34,7 +35,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
   };
 
   const supabase = supabaseConfigured() ? createServerSupabaseClient(await cookies()) : null;
-  const [loaded, semanticJobMatches, tailorHref] = await Promise.all([
+  const [loaded, semanticJobMatches, tailorHref, staffRole] = await Promise.all([
     supabase
       ? loadProfileJobDashboard(supabase, sessionUser.id, {
           skills: profile.skills,
@@ -44,6 +45,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
       : null,
     loadSemanticJobMatches(profile, 12),
     tailorHrefForUser(sessionUser.id, profile),
+    getStaffRole(sessionUser.id),
   ]);
   if (loaded) jobDashboard = loaded;
 
@@ -69,6 +71,7 @@ export default async function ProfileLayout({ children }: { children: React.Reac
           communityPosts={jobDashboard.communityPosts}
           catalogUpdatedAt={jobDashboard.catalogUpdatedAt ?? null}
           tailorHref={tailorHref}
+          isFounder={staffRole === "founder"}
           homeDashboard={homeDashboard}
         />
         {children}

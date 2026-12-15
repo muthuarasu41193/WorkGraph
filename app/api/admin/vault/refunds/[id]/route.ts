@@ -1,9 +1,7 @@
 import { NextResponse } from "next/server";
 
-import { getSessionUser } from "@/lib/auth/session-server";
-import { isAdminEmail, isAdminListConfigured } from "@/lib/metrics/admin";
+import { requireStaffApi } from "@/lib/access/require-staff";
 import { logRouteError } from "@/lib/security/log";
-import { authorizeVaultRefundAdminTransition } from "@/lib/vault/report-auth";
 import { VaultApiError, adminUpdateVaultRefundStatus } from "@/lib/vault-server";
 import { vaultAdminRefundStatusSchema } from "@/lib/validation/vault";
 
@@ -17,18 +15,9 @@ type RouteContext = { params: Promise<{ id: string }> };
  */
 export async function PATCH(request: Request, context: RouteContext) {
   try {
-    const user = await getSessionUser();
-    const auth = authorizeVaultRefundAdminTransition({
-      actorEmail: user?.email,
-      adminEmailsConfigured: isAdminListConfigured(),
-      isAdmin: isAdminEmail(user?.email),
-    });
-    if (!auth.allowed) {
-      return NextResponse.json({ ok: false, error: auth.error }, { status: auth.status });
-    }
-    if (!user) {
-      return NextResponse.json({ ok: false, error: "Not found" }, { status: 404 });
-    }
+    const staff = await requireStaffApi("admin");
+    if (!staff.ok) return staff.response;
+    const { user } = staff;
 
     const { id } = await context.params;
     const json = await request.json().catch(() => null);

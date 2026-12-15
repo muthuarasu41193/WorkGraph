@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import VaultAdminReportsClient from "@/components/vault/VaultAdminReportsClient";
-import { getSessionUser } from "@/lib/auth/session-server";
-import { isAdminEmail, resolveAdminMetricsAccess } from "@/lib/metrics/admin";
+import { requireStaffPage } from "@/lib/access/require-staff";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { VAULT_REPORT_REASON_LABELS, VAULT_REPORT_STATUS_LABELS } from "@/lib/vault/reports";
 
@@ -24,10 +22,7 @@ type ReportRow = {
 };
 
 export default async function AdminVaultReportsPage() {
-  const user = await getSessionUser();
-  if (resolveAdminMetricsAccess(user?.email) !== "ok" || !isAdminEmail(user?.email)) {
-    notFound();
-  }
+  await requireStaffPage("admin");
 
   const admin = createSupabaseAdminClient();
   let reports: ReportRow[] = [];
