@@ -149,3 +149,72 @@ Status: PR and deployment lines are at the end of this section (filled in after 
 - Token counts for failed calls are zero (the provider reports none); successful calls without provider usage are estimates.
 - The budget check runs at most every 10 minutes per server instance, after an AI call.
 - A free user who has used their 10 Talent Intelligence runs cannot re-open an old saved report until the month resets.
+
+### Phase 2 result (after merge)
+- PR: https://github.com/muthuarasu41193/WorkGraph/pull/91, merged as `925a680`.
+- Production deployment: READY.
+- Tests: `npm test` 1375/1375.
+
+## Phase 3: admin panel v1
+
+Status: PR and deployment lines are at the end of this section (filled in after merge).
+
+### What shipped
+- Migration `supabase/migrations/20261222120000_admin_panel_v1.sql`, appended to `supabase/founder-panel-run-now.sql`
+  before the founder seeding statement (the seed stays last). It adds `admin_notes` (staff-only notes, row level security,
+  no policy for `anon` or `authenticated`, service role can insert and read but not edit) and indexes for signups,
+  audit filters, complimentary grants and suspended accounts.
+- Shared admin shell (`app/admin/layout.tsx`): role badge, navigation that only lists what the role may open, read-only
+  label for support. Existing metrics, inventory and vault pages are linked from it and keep their own checks.
+- `/admin`: users, signups (7 and 30 days), paid versus complimentary Passes, cash collected (from `payments`), AI cost this month.
+- `/admin/users`: search (name, email or id), filters (plan state, role, status, signup date), sort, 25 per page (page cap 1000),
+  CSV export (founder and admin) of id, email, name, signup date, plan state and status only. Formula-looking cells
+  (`=`, `+`, `-`, `@`, tab, carriage return) get a leading quote. Export is a POST, is audited and is capped at 2,000 rows.
+- `/admin/users/[id]`: account facts, last sign-in (Supabase Auth admin API), plan with expiry, grants, payments, feature and
+  AI usage totals, notes, recent admin activity. No resume, document or prompt content is read anywhere in this code.
+- Actions (founder and admin only, support gets 403): grant a feature, block a feature (both with optional expiry and reason),
+  complimentary Pass days (a `plan` grant for `premium`, never a payment row), extend a grant, revoke a grant, suspend,
+  reactivate, add a note. Every action is validated with zod (strict, unknown keys rejected), the target user comes from the
+  URL, and a grant id must belong to that user (so another account's grant id is "not found"). Destructive actions ask for confirmation.
+- `/admin/simulator`: runs the same `loadAccessInputs` and `decideAccess` as the product and shows role, plan, expiry,
+  grants and blocks, usage left, the final decision and the full rule trace. It changes nothing and records no use.
+- `/admin/audit` (admin and founder): search by action prefix or user id, 50 per page.
+- `/admin/staff` (founder only): add by email or id, change between admin and support, remove. Nobody can change their own
+  role, a founder row cannot be changed from the panel (founders are added by SQL; the database also locks the last one),
+  and the founder role cannot be granted from the panel.
+- Every write goes through POST routes: `/api/admin/users/[id]/actions`, `/api/admin/users/export`, `/api/admin/staff`. Each checks
+  the role on the server before reading the body and refuses a cross-site Origin. The audit entry is written first: no audit
+  entry means no change; if the change then fails, a `.failed` entry is added. Audit details never contain note text
+  (only its length) and never resume content.
+- Account export and delete include `admin_notes`.
+- Signed-out `/admin/*` pages now return a real HTTP 404 (middleware rewrites them to a missing route). This only checks
+  whether a session exists. The real staff check still runs on every page and API route. Signed-in people who are not
+  staff still see the not-found page with status 200 (the root `loading.tsx` streams first); that is a cosmetic limit, no data leaks.
+
+### Legacy mode (before the SQL is run)
+- Pages that need a new table show an "Apply the SQL bundle first" notice instead of crashing (notes, grants, status, audit,
+  staff, complimentary counts). Reads that cannot be answered say "Not set up".
+- Actions refuse with HTTP 503 and `setup_required`. Nothing is changed and nothing pretends to succeed. Writes also refuse
+  when the audit log table is missing, because every change must be audited.
+- While `staff_roles` is missing, the `ADMIN_EMAILS` bridge from Phase 1 still makes those users founder, so they can open
+  the panel and read it. The staff page shows the setup notice.
+
+### Tests
+- New `lib/admin/__tests__`: permission matrix for every action (support 403 and nothing written, admin and founder allowed
+  and audited), IDOR attempts (grant ids from another user), self and founder protection, staff rules, export (CSV
+  injection, support refused, audit), simulator against the same decision function, legacy mode for every table,
+  real database failures, pglite migration tests (idempotent, additive, no access for `anon`/`authenticated`, notes
+  cannot be edited), source checks that every page and route enforces the role, and axe checks on the filter form and shared parts.
+
+### What the owner must do
+1. After exporting the database, run `supabase/founder-panel-run-now.sql` (edit the founder email at the end first). Until you do,
+   the new admin screens show the setup notice and refuse changes.
+2. Open `/admin/staff` to add admin or support staff if you want them.
+
+### Known limits
+- The users list searches `profiles` with prefix match on email and contains-match on name, so it is a scan of a small table, capped by page size.
+  If the user count grows into the tens of thousands, add a trigram index.
+- Complimentary access is shown as a count of active plan grants (one grant is normally one user).
+- The user page loads at most 2,000 usage rows and 50 payments, grants and notes per user.
+- "Last sign-in" is read from Supabase Auth for the one user being viewed, never in bulk.
+- Signed-in non-staff users still get status 200 with the not-found page on `/admin/*` (see above).

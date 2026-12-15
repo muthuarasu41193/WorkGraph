@@ -47,6 +47,8 @@ describe("founder access migration", () => {
   it("the run-now bundle is repeatable and seeds a founder from the email placeholder", async () => {
     const db = await freshDb();
     await db.exec(FEATURE_USAGE_STUB);
+    // Stand-in for the real profiles table (the phase 3 part of the bundle adds an index on it).
+    await db.exec("create table public.profiles (id uuid primary key references auth.users (id), created_at timestamptz not null default now())");
     await db.exec(`insert into auth.users (id, email) values ('${U1}', 'YOUR_LOGIN_EMAIL')`);
     const bundle = readRepoFile("supabase/founder-panel-run-now.sql");
     await db.exec(bundle);

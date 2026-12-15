@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { hideAdminFromSignedOut } from "./lib/admin/edge";
 import { resolveCanonicalHostRedirect } from "./lib/site-url";
 
 const AUTH_PROVIDER = (
@@ -74,7 +75,13 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  const { data } = await supabase.auth.getUser();
+
+  // Signed-out visitors get a true 404 for admin pages (the page-level not-found streams as 200
+  // because of app/loading.tsx). This is cosmetic only: the real staff check stays on every page.
+  if (hideAdminFromSignedOut(request.nextUrl.pathname, Boolean(data?.user))) {
+    return NextResponse.rewrite(new URL("/_admin-not-found", request.url));
+  }
 
   return supabaseResponse;
 }
