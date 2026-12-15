@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import VaultAdminRefundsClient from "@/components/vault/VaultAdminRefundsClient";
-import { getSessionUser } from "@/lib/auth/session-server";
-import { isAdminEmail, resolveAdminMetricsAccess } from "@/lib/metrics/admin";
+import { requireStaffPage } from "@/lib/access/require-staff";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import {
   VAULT_REFUND_POLICY_PLACEHOLDER,
@@ -29,10 +27,7 @@ type RefundRow = {
 };
 
 export default async function AdminVaultRefundsPage() {
-  const user = await getSessionUser();
-  if (resolveAdminMetricsAccess(user?.email) !== "ok" || !isAdminEmail(user?.email)) {
-    notFound();
-  }
+  await requireStaffPage("admin");
 
   const admin = createSupabaseAdminClient();
   let refunds: RefundRow[] = [];

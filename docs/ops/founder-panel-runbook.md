@@ -26,7 +26,7 @@ Open the Supabase SQL editor, paste `supabase/verify-live-schema.sql`, run it. I
 ## 3. Run the founder panel SQL (from Phase 1 onward)
 
 1. Finish step 1 and step 2.
-2. Open `supabase/founder-panel-run-now.sql`. Phase 0 leaves it empty; later phases add to it.
+2. Open `supabase/founder-panel-run-now.sql`. Phase 1 adds the roles and access tables; later phases add more.
 3. Near the end, replace `YOUR_LOGIN_EMAIL` in the founder statement with the email you log in with.
 4. Paste the whole file into the SQL editor and run. It is one transaction: if anything fails, nothing changes. Running it twice is safe.
 

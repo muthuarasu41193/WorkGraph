@@ -114,8 +114,7 @@ describe("admin metrics access", () => {
 
   it("admin metrics page calls notFound for non-admins and is not in public nav", () => {
     const page = readFileSync(path.join(root, "app/admin/metrics/page.tsx"), "utf8");
-    assert.match(page, /resolveAdminMetricsAccess/);
-    assert.match(page, /notFound\(\)/);
+    assert.match(page, /requireStaffPage\("admin"\)/);
     assert.match(page, /robots:\s*\{\s*index:\s*false/);
 
     const navSources = [

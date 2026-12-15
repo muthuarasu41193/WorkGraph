@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import {
   Table,
@@ -9,10 +8,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { getSessionUser } from "@/lib/auth/session-server";
+import { requireStaffPage } from "@/lib/access/require-staff";
 import { sortedCounts, summarizeInventory } from "@/lib/inventory/counts";
 import { loadInventoryRows } from "@/lib/inventory/load";
-import { resolveAdminMetricsAccess } from "@/lib/metrics/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +21,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AdminInventoryPage() {
-  const user = await getSessionUser();
-  if (resolveAdminMetricsAccess(user?.email) !== "ok") {
-    notFound();
-  }
+  await requireStaffPage("admin");
 
   const { status, rows } = await loadInventoryRows(createSupabaseAdminClient());
   const summary = summarizeInventory(rows);
