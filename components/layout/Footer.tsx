@@ -69,10 +69,8 @@ function NewsletterStrip({ signups }: { signups: number }) {
             Stay ahead. Get the weekly hidden jobs digest.
           </p>
           <p className="mt-2 text-sm text-accent-ink/80">
-            No spam. Unsubscribe anytime.{" "}
-            {subscribers.showNumber
-              ? `${subscribers.display} people have signed up`
-              : subscribers.display}
+            No spam. Unsubscribe anytime.
+            {subscribers.showNumber ? ` ${subscribers.display} people have signed up` : null}
           </p>
         </div>
 
