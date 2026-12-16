@@ -65,6 +65,24 @@ export function teamMemberDisclosure(isEmployee: boolean): string | null {
   return isEmployee ? TEAM_MEMBER_DISCLOSURE : null;
 }
 
+/** Shapes a consented row for the highlight carousel. The marked phrase is the first sentence, word for word. */
+export function toHighlightTestimonial(row: TestimonialRow) {
+  const firstSentence = row.quote.split(/[.!?](?=\s|$)/)[0].trim();
+  return {
+    id: row.id,
+    quote: row.quote,
+    highlight: firstSentence || row.quote,
+    name: row.author_name,
+    role: [
+      teamMemberDisclosure(row.is_employee),
+      row.author_title,
+      row.verified_outcome ? `Reported outcome: ${row.verified_outcome}` : null,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+  };
+}
+
 export async function getRealCounts(
   options: GetRealCountsOptions = {},
 ): Promise<SocialProofCounts> {
