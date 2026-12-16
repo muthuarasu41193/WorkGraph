@@ -89,11 +89,14 @@ function strokePath(w: number, h: number, seed: number) {
 export function TestimonialHighlight({
   testimonials,
   interval = 7000,
+  label = "Customer testimonials",
   className,
 }: {
   testimonials: Testimonial[];
   // How long each quote stays, in ms, once its highlight is drawn.
   interval?: number;
+  // What the carousel is called by screen readers.
+  label?: string;
   className?: string;
 }) {
   const reduceMotion = useReducedMotion() ?? false;
@@ -166,7 +169,7 @@ export function TestimonialHighlight({
     <section
       ref={rootRef}
       aria-roledescription="carousel"
-      aria-label="Customer testimonials"
+      aria-label={label}
       onPointerEnter={(e) => e.pointerType !== "touch" && setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       // Keyboard focus holds the rotation; a mouse click on a dot shouldn't
@@ -211,8 +214,8 @@ export function TestimonialHighlight({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative h-14 min-w-0 flex-1">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="relative h-14 min-w-48 flex-1">
           <AnimatePresence initial={false} mode="popLayout">
             {marked && (
               <motion.figcaption
@@ -247,10 +250,10 @@ export function TestimonialHighlight({
         </div>
 
         {n > 1 && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="ml-auto flex shrink-0 items-center gap-1">
             <div
               role="group"
-              aria-label="Choose a testimonial"
+              aria-label={`Choose from: ${label}`}
               className="flex items-center"
             >
               {testimonials.map((t, i) => {
@@ -260,7 +263,7 @@ export function TestimonialHighlight({
                     key={t.id ?? t.name}
                     type="button"
                     onClick={() => go(i)}
-                    aria-label={`Testimonial from ${t.name}`}
+                    aria-label={`Show ${t.name}: ${t.role}`}
                     aria-current={on ? "true" : undefined}
                     className="group flex h-9 w-5 touch-manipulation items-center justify-center rounded-full outline-hidden transition-[scale] duration-fast ease-out focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-foreground active:scale-[0.96]"
                   >

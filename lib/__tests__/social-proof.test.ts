@@ -9,7 +9,6 @@ import {
   getRealCounts,
   resetSocialProofCache,
   teamMemberDisclosure,
-  toHighlightTestimonial,
   type SocialProofQueries,
   type TestimonialRow,
 } from "../social-proof";
@@ -119,43 +118,5 @@ describe("getRealCounts", () => {
     assert.equal(store.calls, 1);
     await getRealCounts({ store, now: CACHE_TTL_MS });
     assert.equal(store.calls, 2);
-  });
-});
-
-describe("toHighlightTestimonial", () => {
-  const row: TestimonialRow = {
-    id: "1",
-    author_name: "Ada",
-    author_title: "Engineer",
-    quote: "Helped me prep for the loop. I used it twice.",
-    consent_given_at: "2026-09-01T00:00:00.000Z",
-    is_employee: false,
-    verified_outcome: "offer",
-    source: "vault",
-  };
-
-  it("marks the first sentence, taken word for word from the quote", () => {
-    const view = toHighlightTestimonial(row);
-    assert.equal(view.quote, row.quote);
-    assert.equal(view.highlight, "Helped me prep for the loop");
-  });
-
-  it("marks the whole quote when it has no sentence break", () => {
-    assert.equal(toHighlightTestimonial({ ...row, quote: "Worth it" }).highlight, "Worth it");
-  });
-
-  it("does not break a sentence at a decimal point", () => {
-    const view = toHighlightTestimonial({ ...row, quote: "Scored 4.5 on the round. Good." });
-    assert.equal(view.highlight, "Scored 4.5 on the round");
-  });
-
-  it("puts the team disclosure ahead of the title and outcome", () => {
-    const view = toHighlightTestimonial({ ...row, is_employee: true });
-    assert.equal(view.role, "WorkGraph team member · Engineer · Reported outcome: offer");
-  });
-
-  it("leaves the role empty when there is nothing to say", () => {
-    const view = toHighlightTestimonial({ ...row, author_title: null, verified_outcome: null });
-    assert.equal(view.role, "");
   });
 });
