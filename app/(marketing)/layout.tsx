@@ -15,7 +15,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
         <Navbar />
       </SiteHeader>
       {children}
-      <Footer signups={counts.signups} />
+      <Footer />
     </div>
   )
 }

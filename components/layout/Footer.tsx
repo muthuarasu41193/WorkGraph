@@ -1,13 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
 import { SocialLinks } from "@/components/brand/SocialLinks";
 import { FOOTER_LINKS, SITE } from "@/lib/constants";
 import { CookiePreferencesButton } from "@/components/consent/CookiePreferencesButton";
 import { LEGAL_NAV } from "@/lib/legal";
-import { displayCount } from "@/lib/social-proof";
 
 function FooterLink({
   href,
@@ -47,60 +46,9 @@ function FooterColumn({
   );
 }
 
-function NewsletterStrip({ signups }: { signups: number }) {
-  const [email, setEmail] = useState("");
-  const [submitted, setSubmitted] = useState(false);
-  const subscribers = displayCount(signups);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.trim()) return;
-    // Ready for newsletter service integration
-    console.log("[newsletter] Subscribe:", email.trim());
-    setSubmitted(true);
-    setEmail("");
-  };
-
-  return (
-    <div className="bg-brand px-4 py-10 md:px-6 min-[1025px]:px-8">
-      <div className="mx-auto flex max-w-[1280px] flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="font-heading text-xl font-bold text-accent-ink sm:text-2xl">
-            Stay ahead. Get the weekly hidden jobs digest.
-          </p>
-          <p className="mt-2 text-sm text-accent-ink/80">
-            No spam. Unsubscribe anytime.
-            {subscribers.showNumber ? ` ${subscribers.display} people have signed up` : null}
-          </p>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex w-full max-w-md flex-col gap-2 sm:flex-row">
-          <input
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="you@example.com"
-            required
-            aria-label="Email address"
-            className="flex-1 rounded-lg border-0 bg-surface/95 px-4 py-3 text-sm text-fg-primary outline-none placeholder:text-fg-tertiary focus:ring-2 focus:ring-surface-raised/50"
-          />
-          <button
-            type="submit"
-            className="inline-flex min-h-11 shrink-0 items-center rounded-lg bg-surface px-6 py-3 text-sm font-semibold text-brand transition-colors duration-base hover:bg-brand-50"
-          >
-            {submitted ? "Subscribed!" : "Subscribe"}
-          </button>
-        </form>
-      </div>
-    </div>
-  );
-}
-
-export default function Footer({ signups = 0 }: { signups?: number }) {
+export default function Footer() {
   return (
     <footer aria-label="Site footer">
-      <NewsletterStrip signups={signups} />
-
       <div className="bg-ink px-4 py-14 md:px-6 min-[1025px]:px-8">
         <div className="mx-auto max-w-[1280px]">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">

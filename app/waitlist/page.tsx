@@ -20,7 +20,7 @@ export default async function WaitlistPage() {
       >
         <WaitlistClient signups={counts.signups} />
       </Suspense>
-      <Footer signups={counts.signups} />
+      <Footer />
     </>
   );
 }
