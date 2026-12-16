@@ -50,6 +50,7 @@ class WgProfile(Base):
     location: Mapped[str | None] = mapped_column(Text, nullable=True)
     headline: Mapped[str | None] = mapped_column(Text, nullable=True)
     summary: Mapped[str | None] = mapped_column(Text, nullable=True)
+    industry: Mapped[str | None] = mapped_column(Text, nullable=True)
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     years_of_experience: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     skills: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
@@ -60,6 +61,11 @@ class WgProfile(Base):
     linkedin_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     github_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     website_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    contribution_types: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    contributor_acknowledged: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    contributor_acknowledged_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     resume_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     resume_raw_text: Mapped[str | None] = mapped_column(Text, nullable=True)
     ats_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
