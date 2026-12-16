@@ -4,11 +4,13 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BillingPeriodToggle } from "@/components/marketing/BillingPeriodToggle";
 import { PassCheckout, type PassCheckoutOption } from "@/components/marketing/PassCheckout";
+import type { ChargeCurrency } from "@/lib/billing/currency";
+import { chargeAmount } from "@/lib/billing/plans";
 import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingFaq";
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
 import { repeatSavings, type SeekerBillingPeriod } from "@/lib/billing/pricing-display";
-import { formatUsdCents } from "@/lib/billing/usd";
+import { formatPaymentAmount, formatUsdCents } from "@/lib/billing/usd";
 import type { PricingPass, PricingView } from "@/lib/plans/pricing-types";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +20,8 @@ export type SeekerPricingProps = {
   /** Plans, prices and limits. They come from the server (plan table, or the built-in plans). */
   pricing: PricingView;
   faqItems?: PricingFaqItem[];
+  /** What this visitor is charged in. Rupees unless the server saw a country outside India. */
+  currency?: ChargeCurrency;
   /** Gallery / storybook state overrides */
   state?: "populated" | "loading" | "empty" | "error";
   className?: string;
@@ -65,6 +69,7 @@ export function SeekerPricing({
   pricing,
   faqItems,
   state = "populated",
+  currency = "INR",
   className,
 }: SeekerPricingProps) {
   const [period, setPeriod] = useState<SeekerBillingPeriod>("monthly");
@@ -87,12 +92,12 @@ export function SeekerPricing({
               id: selected.id,
               label: selected.label,
               priceLabel: formatUsdCents(selected.usdCents),
-              amountPaise: selected.amountPaise,
-              currency: "USD",
+              amountPaise: chargeAmount(selected, currency),
+              currency,
             },
           ]
         : [],
-    [selected],
+    [selected, currency],
   );
 
   if (state === "loading") {
@@ -185,7 +190,7 @@ export function SeekerPricing({
               {formatUsdCents(selected.usdCents)}
             </Text>
             <Text role="caption" className="text-ink-subtle">
-              Charged as {formatUsdCents(selected.amountPaise)}.
+              Charged as {formatPaymentAmount(chargeAmount(selected, currency), currency)}.
             </Text>
           </div>
           <PassIncludes pass={selected} />

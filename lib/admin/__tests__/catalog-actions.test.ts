@@ -121,6 +121,7 @@ describe("plan edits", () => {
     const plan = state.plans.get("pass_30");
     assert.equal(plan?.priceUsdCents, 599);
     assert.ok(plan?.previousAmountsPaise.includes(chargeForCents(399)));
+    assert.ok(plan?.previousAmountsPaise.includes(399), "the old dollar charge stays accepted too");
     assert.deepEqual(state.audit[0].details, { key: "pass_30", changes: { priceUsdCents: { from: 399, to: 599 } } });
     assert.equal(state.profileWrites, 0);
   });

@@ -1,11 +1,12 @@
+import type { ChargeCurrency } from "./currency";
 import { BillingError } from "./errors";
 
 const ORDERS_URL = "https://api.razorpay.com/v1/orders";
 
 export type RazorpayOrderInput = {
-  /** Smallest currency unit: US cents. */
+  /** Smallest unit of the currency: paise or US cents. */
   amountPaise: number;
-  currency: "USD";
+  currency: ChargeCurrency;
   receipt: string;
   notes: { user_id: string; plan_id: string };
 };

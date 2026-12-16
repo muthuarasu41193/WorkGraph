@@ -34,7 +34,6 @@ export function toPassPlan(plan: PlanRecord): PassPlan | null {
     usdCents: plan.priceUsdCents,
     amountPaise,
     legacyAmountsPaise: [...earlier],
-    currency: "USD",
     days: plan.durationDays,
     tier: "premium",
   };

@@ -1,6 +1,6 @@
 /**
- * Prices are shown in US dollars. Razorpay still charges rupees, so every
- * dollar price is converted at one rate, and checkout states the rupee amount.
+ * Prices are shown in US dollars. Buyers in India are charged in rupees, converted
+ * at one rate, and everyone else in dollars (see ./currency). Checkout states the amount.
  * Set NEXT_PUBLIC_USD_INR_RATE to change the rate; it is read at build time.
  */
 
@@ -44,21 +44,18 @@ export function formatUsdFromRupees(rupees: number): string {
   return formatUsdFromPaise(rupees * 100);
 }
 
-/** Currency every new charge is made in. */
-export const CHARGE_CURRENCY = "USD" as const;
-
-/** Vault listings are priced in rupees; this is the USD cents charged for one. */
+/** Vault listings are priced in rupees; this is the USD cents charged for one outside India. */
 export function rupeesToChargeCents(priceInr: number): number {
   if (!Number.isFinite(priceInr) || priceInr <= 0) return 0;
   return paiseToUsdCents(Math.round(priceInr * 100));
 }
 
-/** The exact amount taken at checkout, in US dollars. Shown wherever money changes hands. */
+/** The exact dollar amount taken at checkout. Shown wherever money changes hands. */
 export function formatUsdCharge(cents: number): string {
   return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Math.max(0, cents) / 100);
 }
 
-/** Money from a payment row, in its own currency. Older rows are rupees. */
+/** Money from a payment or a checkout, in its own currency. */
 export function formatPaymentAmount(minorUnits: number, currency: string): string {
   return currency === "INR" ? formatRupeeCharge(minorUnits) : formatUsdCharge(minorUnits);
 }
@@ -71,7 +68,7 @@ export function toRupeePaise(minorUnits: number, currency: unknown): number {
   return currency === "USD" ? Math.round(minorUnits * USD_INR_RATE) : minorUnits;
 }
 
-/** Legacy rupee amount. Only for payments made before checkout moved to dollars. */
+/** The exact rupee amount taken at checkout in India. */
 export function formatRupeeCharge(paise: number): string {
   return new Intl.NumberFormat("en-IN", {
     style: "currency",

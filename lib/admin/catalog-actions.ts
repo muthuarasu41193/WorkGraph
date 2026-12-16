@@ -139,11 +139,12 @@ async function preparePlanUpdate(store: CatalogStore, actor: Actor, action: Extr
     return refuse(fail("invalid", `A Pass that is for sale needs a price of at least $${MIN_PASS_PRICE_CENTS / 100} and a length in days.`));
   }
   if (patch.priceUsdCents !== undefined && plan.priceUsdCents > 0) {
-    // Remember what the old price charged so orders opened before the edit still verify.
-    const oldAmount = chargeForCents(plan.priceUsdCents);
-    const newAmount = chargeForCents(patch.priceUsdCents);
-    const kept = plan.previousAmountsPaise.filter((amount) => amount !== newAmount);
-    patch.previousAmountsPaise = (kept.includes(oldAmount) || oldAmount === newAmount ? kept : [...kept, oldAmount]).slice(-MAX_PREVIOUS_AMOUNTS);
+    // Remember what the old price charged, in both currencies, so orders opened before the edit still verify.
+    const olds = [chargeForCents(plan.priceUsdCents), plan.priceUsdCents];
+    const news = [chargeForCents(patch.priceUsdCents), patch.priceUsdCents];
+    const kept = plan.previousAmountsPaise.filter((amount) => !news.includes(amount));
+    const added = olds.filter((amount) => !news.includes(amount) && !kept.includes(amount));
+    patch.previousAmountsPaise = [...kept, ...added].slice(-MAX_PREVIOUS_AMOUNTS);
   }
 
   return ok({
