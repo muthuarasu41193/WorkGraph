@@ -1,0 +1,70 @@
+.growUp {
+  transform-origin: bottom;
+  animation: grow-up var(--wg-time-600) var(--ease-standard) both;
+}
+
+.growAcross {
+  transform-origin: left;
+  animation: grow-across var(--wg-time-600) var(--ease-standard) both;
+}
+
+.reveal {
+  animation: reveal var(--wg-time-1500) ease-out both;
+}
+
+.slideIn {
+  animation: slide-in var(--wg-time-300) ease-out both;
+}
+
+.pulse {
+  animation: pulse var(--wg-time-1500) ease-out infinite;
+}
+
+@keyframes grow-up {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-across {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes reveal {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes pulse {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .growUp,
+  .growAcross,
+  .reveal,
+  .slideIn,
+  .pulse {
+    animation: none;
+  }
+}
