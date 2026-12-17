@@ -6,7 +6,7 @@ import Script from "next/script";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { activePassSentence, formatPassUntil } from "@/lib/billing/display";
-import { formatUsdCharge } from "@/lib/billing/usd";
+import { formatChargeLine } from "@/lib/billing/inr";
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -14,8 +14,11 @@ export type PassCheckoutOption = {
   id: string;
   label: string;
   priceLabel: string;
+  /** Listed price in paise, before GST. */
+  basePaise: number;
+  /** What Razorpay charges, in paise: price plus GST. */
   amountPaise: number;
-  currency: "USD";
+  currency: "INR";
 };
 
 type OrderResponse = {
@@ -166,7 +169,7 @@ export function PassCheckout({
           <li key={option.id} className="space-y-2">
             <Text role="body">{option.label}</Text>
             <Text role="subheading">{option.priceLabel}</Text>
-            <Text role="body-small">You will be charged {formatUsdCharge(option.amountPaise)}.</Text>
+            <Text role="body-small">You will be charged {formatChargeLine(option.basePaise)}.</Text>
             <Text role="caption" className="text-ink-muted">{taxWording}</Text>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               {signedIn ? (

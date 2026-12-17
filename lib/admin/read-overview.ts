@@ -1,6 +1,6 @@
 /** Server-only counts for /admin. Head counts and one capped payments read. */
 import { getAiSpendSummary, type AiSpendSummary } from "@/lib/ai";
-import { toRupeePaise } from "@/lib/billing/usd";
+import { toRupeePaise } from "@/lib/billing/inr";
 
 import { failureOf, run } from "./store-supabase";
 import type { Result } from "./store";

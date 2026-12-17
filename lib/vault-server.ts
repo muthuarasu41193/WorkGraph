@@ -1,5 +1,5 @@
-import { usdToRupees } from "@/lib/billing/usd";
 import { cookies } from "next/headers";
+import { DEFAULT_GUIDE_PRICE_INR } from "@/lib/billing/inr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
@@ -424,9 +424,9 @@ export type VaultCheckoutPayload = {
   kind: "vault";
   experienceId: string;
   orderId: string;
-  /** US cents. */
+  /** Paise: the listing price plus GST. */
   amount: number;
-  currency: "USD";
+  currency: "INR";
   keyId: string;
 };
 
@@ -462,7 +462,7 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
       rounds_data: input.rounds_data ?? [],
       questions_html: input.questions_html ?? "",
       tips_html: input.tips_html ?? "",
-      price_inr: input.price_inr ?? usdToRupees(6),
+      price_inr: input.price_inr ?? DEFAULT_GUIDE_PRICE_INR,
       status: "draft",
       draft_step: input.draft_step ?? 0,
     })
@@ -1219,9 +1219,6 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
     platform_fee_rate: fee.feeRate,
     platform_fee_inr: fee.feeInr,
     net_earnings_inr: fee.netInr,
-    gross_earnings_usd: fee.grossUsd,
-    platform_fee_usd: fee.feeUsd,
-    net_earnings_usd: fee.netUsd,
     fee_rate_percent_label: fee.feeRatePercentLabel,
     fee_policy_note: fee.feePolicyNote,
     total_views,

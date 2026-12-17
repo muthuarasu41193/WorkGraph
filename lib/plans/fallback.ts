@@ -1,5 +1,6 @@
 /** The built-in catalog, used when the plan tables do not exist yet. Mirrors the SQL seed. */
 import { builtInPaidLimit, freeMonthlyLimit } from "@/lib/access/limits";
+import { chargeBreakdownFromRupees } from "@/lib/billing/inr";
 import { PASS_PLANS } from "@/lib/billing/plans";
 import { PAID_FEATURES } from "@/lib/subscription/features";
 
@@ -15,7 +16,7 @@ function passPlan(id: "pass_30" | "pass_90", sort: number): PlanRecord {
     name: plan.label,
     description: `${plan.days}-day Pass, paid once.`,
     tier: "premium",
-    priceUsdCents: plan.usdCents,
+    priceInr: plan.basePaise / 100,
     durationDays: plan.days,
     visible: true,
     active: true,
@@ -26,10 +27,10 @@ function passPlan(id: "pass_30" | "pass_90", sort: number): PlanRecord {
 
 export function fallbackPlans(): PlanRecord[] {
   return [
-    { key: "free", name: "Free", description: FREE_DESCRIPTION, tier: "free", priceUsdCents: 0, durationDays: null, visible: true, active: false, sort: 0, previousAmountsPaise: [] },
+    { key: "free", name: "Free", description: FREE_DESCRIPTION, tier: "free", priceInr: 0, durationDays: null, visible: true, active: false, sort: 0, previousAmountsPaise: [] },
     passPlan("pass_30", 10),
     passPlan("pass_90", 20),
-    { key: "pro", name: "Pro", description: PRO_DESCRIPTION, tier: "pro", priceUsdCents: 0, durationDays: null, visible: true, active: false, sort: 30, previousAmountsPaise: [] },
+    { key: "pro", name: "Pro", description: PRO_DESCRIPTION, tier: "pro", priceInr: 0, durationDays: null, visible: true, active: false, sort: 30, previousAmountsPaise: [] },
   ];
 }
 
@@ -48,7 +49,7 @@ export function fallbackCatalog(): Catalog {
   return { source: "constants", plans: fallbackPlans(), limits: fallbackLimits() };
 }
 
-/** Amount charged for a dollar price in cents. Checkout is in dollars, so it is the price itself. */
-export function chargeForCents(priceUsdCents: number): number {
-  return Math.round(priceUsdCents);
+/** Paise Razorpay charges for a plan listed at this many rupees: the price plus GST. */
+export function chargeForPrice(priceInr: number): number {
+  return chargeBreakdownFromRupees(priceInr).totalPaise;
 }

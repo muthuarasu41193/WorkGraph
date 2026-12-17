@@ -42,13 +42,13 @@ describe("plans migration", () => {
     for (const plan of fallbackPlans()) {
       const row = byKey.get(plan.key);
       assert.ok(row, plan.key);
-      assert.equal(row.price_usd_cents, plan.priceUsdCents);
+      assert.equal(row.price_inr, plan.priceInr);
       assert.equal(row.duration_days, plan.durationDays);
       assert.equal(row.tier, plan.tier);
       assert.equal(row.active, plan.active);
       assert.equal(row.name, plan.name);
     }
-    assert.equal(byKey.get("pass_30")?.price_usd_cents, PASS_PLANS.pass_30.usdCents);
+    assert.equal(byKey.get("pass_30")?.price_inr, PASS_PLANS.pass_30.basePaise / 100);
     // The seed holds the rupee amounts from before checkout moved to dollars. The code also keeps the rate-era ones.
     const seededPrevious = (byKey.get("pass_90")?.previous_amounts_paise ?? []) as number[];
     for (const amount of seededPrevious) assert.ok(PASS_PLANS.pass_90.legacyAmountsPaise.includes(amount), String(amount));
@@ -67,7 +67,7 @@ describe("plans migration", () => {
       for (const sql of [
         "select * from public.plans",
         "select * from public.plan_features",
-        "update public.plans set price_usd_cents = 1",
+        "update public.plans set price_inr = 1",
         "insert into public.plans (key, name, tier) values ('hack', 'x', 'free')",
         "update public.plan_features set limit_value = -1",
       ]) {
@@ -86,7 +86,7 @@ describe("plans migration", () => {
 
   it("refuses bad keys, negative or huge prices, bad limits and a purchasable plan with no price", async () => {
     const db = await plansDb();
-    const insert = (values: string) => `insert into public.plans (key, name, tier, price_usd_cents, duration_days, active) values ${values}`;
+    const insert = (values: string) => `insert into public.plans (key, name, tier, price_inr, duration_days, active) values ${values}`;
     for (const sql of [
       insert("('Bad Key', 'x', 'premium', 500, 30, false)"),
       insert("('neg', 'x', 'premium', -1, 30, false)"),
@@ -96,7 +96,7 @@ describe("plans migration", () => {
       insert("('weird', 'x', 'gold', 500, 30, false)"),
       "update public.plan_features set limit_value = -2 where plan_key = 'free'",
       "update public.plan_features set limit_value = 1000001 where plan_key = 'free'",
-      "update public.plans set active = true, price_usd_cents = 0 where key = 'pass_30'",
+      "update public.plans set active = true, price_inr = 0, price_usd_cents = 0 where key = 'pass_30'",
     ]) {
       assert.match((await failureAs(db, "service_role", sql)) ?? "", /violates check constraint/i, sql);
     }

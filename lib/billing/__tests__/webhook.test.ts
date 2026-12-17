@@ -22,7 +22,7 @@ function row(overrides: Partial<RefundPayment> = {}): RefundPayment {
     userId: USER,
     planId: "pass_30",
     amountPaise: FULL,
-    currency: "USD",
+    currency: "INR",
     providerOrderId: "order_1",
     providerPaymentId: null,
     status: "created",

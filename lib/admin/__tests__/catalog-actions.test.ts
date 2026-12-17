@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { chargeForCents, fallbackPlans } from "../../plans/fallback.ts";
+import { chargeForPrice, fallbackPlans } from "../../plans/fallback.ts";
 import type { PlanRecord } from "../../plans/types.ts";
 import { handleFeatureAction, handlePlanAction } from "../catalog-actions.ts";
 import type { CatalogStore, FeatureRecord } from "../catalog-store.ts";
@@ -77,12 +77,12 @@ function setup() {
   return { state, deps, changed: () => changed };
 }
 
-const price = (key: string, priceUsdCents: number, extra: Record<string, unknown> = {}) => ({ action: "update", key, priceUsdCents, ...extra });
+const price = (key: string, priceInr: number, extra: Record<string, unknown> = {}) => ({ action: "update", key, priceInr, ...extra });
 
 describe("who can edit", () => {
   const bodies: [string, unknown][] = [
     ["plan", { action: "update", key: "pass_30", name: "New name" }],
-    ["plan", { action: "create", key: "pass_14", name: "Pass 14", priceUsdCents: 299, durationDays: 14 }],
+    ["plan", { action: "create", key: "pass_14", name: "Pass 14", priceInr: 299, durationDays: 14 }],
     ["feature", { action: "set_enabled", key: "tailoring", enabled: false }],
     ["feature", { action: "register", key: "interview_coach", name: "Interview coach" }],
     ["feature", { action: "set_limit", planKey: "free", featureKey: "cover_letter", limit: 4 }],
@@ -116,27 +116,27 @@ describe("who can edit", () => {
 describe("plan edits", () => {
   it("a price change is recorded, remembers the old rupee amount, and never writes to profiles", async () => {
     const { state, deps } = setup();
-    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 599));
+    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 799));
     assert.equal(result.ok, true);
     const plan = state.plans.get("pass_30");
-    assert.equal(plan?.priceUsdCents, 599);
-    assert.ok(plan?.previousAmountsPaise.includes(chargeForCents(399)));
-    assert.deepEqual(state.audit[0].details, { key: "pass_30", changes: { priceUsdCents: { from: 399, to: 599 } } });
+    assert.equal(plan?.priceInr, 799);
+    assert.ok(plan?.previousAmountsPaise.includes(chargeForPrice(499)));
+    assert.deepEqual(state.audit[0].details, { key: "pass_30", changes: { priceInr: { from: 499, to: 799 } } });
     assert.equal(state.profileWrites, 0);
   });
 
   it("an audit failure means no change", async () => {
     const { state, deps } = setup();
     state.missing.add("audit");
-    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 599));
+    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 799));
     assert.equal(!result.ok && result.code, "setup_required");
-    assert.equal(state.plans.get("pass_30")?.priceUsdCents, 399);
+    assert.equal(state.plans.get("pass_30")?.priceInr, 499);
   });
 
   it("a failed write adds a .failed audit entry and reports an error", async () => {
     const { state, deps, changed } = setup();
     state.failWrites = true;
-    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 599));
+    const result = await handlePlanAction(deps, ADMIN, price("pass_30", 799));
     assert.equal(!result.ok && result.status, 500);
     assert.deepEqual(state.audit.map((a) => a.action), ["plan.update", "plan.update.failed"]);
     assert.equal(changed(), 0);
@@ -152,8 +152,8 @@ describe("plan edits", () => {
       { action: "update", key: "pass_30", tier: "free" },
       { action: "update", key: "pass_30", name: "" },
       { action: "update", key: "pass_30", durationDays: 0 },
-      { action: "create", key: "bad key", name: "x", priceUsdCents: 500, durationDays: 10 },
-      { action: "create", key: "cheap", name: "x", priceUsdCents: 0, durationDays: 10 },
+      { action: "create", key: "bad key", name: "x", priceInr: 500, durationDays: 10 },
+      { action: "create", key: "cheap", name: "x", priceInr: 0, durationDays: 10 },
       { action: "delete", key: "pass_30" },
       null,
     ]) {
@@ -167,19 +167,19 @@ describe("plan edits", () => {
     const { state, deps } = setup();
     const refused = await handlePlanAction(deps, ADMIN, price("pass_30", 20_000));
     assert.equal(!refused.ok && refused.status, 400);
-    assert.equal(state.plans.get("pass_30")?.priceUsdCents, 399);
+    assert.equal(state.plans.get("pass_30")?.priceInr, 499);
     const accepted = await handlePlanAction(deps, ADMIN, price("pass_30", 20_000, { confirmHighPrice: true }));
     assert.equal(accepted.ok, true);
-    assert.equal(state.plans.get("pass_30")?.priceUsdCents, 20_000);
+    assert.equal(state.plans.get("pass_30")?.priceInr, 20_000);
   });
 
   it("creating a plan starts it switched off and refuses a key that exists", async () => {
     const { state, deps } = setup();
-    const created = await handlePlanAction(deps, ADMIN, { action: "create", key: "pass_14", name: "Pass 14", priceUsdCents: 299, durationDays: 14 });
+    const created = await handlePlanAction(deps, ADMIN, { action: "create", key: "pass_14", name: "Pass 14", priceInr: 299, durationDays: 14 });
     assert.equal(created.ok, true);
     const plan = state.plans.get("pass_14");
     assert.deepEqual([plan?.tier, plan?.active, plan?.durationDays], ["premium", false, 14]);
-    const again = await handlePlanAction(deps, ADMIN, { action: "create", key: "pass_14", name: "x", priceUsdCents: 299, durationDays: 14 });
+    const again = await handlePlanAction(deps, ADMIN, { action: "create", key: "pass_14", name: "x", priceInr: 299, durationDays: 14 });
     assert.equal(!again.ok && again.status, 409);
   });
 
@@ -196,8 +196,8 @@ describe("plan edits", () => {
 
   it("a Pass cannot be put on sale without a real price", async () => {
     const { state, deps } = setup();
-    state.plans.set("pass_x", { ...fallbackPlans()[1], key: "pass_x", priceUsdCents: 100, active: false });
-    const result = await handlePlanAction(deps, ADMIN, { action: "update", key: "pass_x", priceUsdCents: 50, active: true });
+    state.plans.set("pass_x", { ...fallbackPlans()[1], key: "pass_x", priceInr: 100, active: false });
+    const result = await handlePlanAction(deps, ADMIN, { action: "update", key: "pass_x", priceInr: 49, active: true });
     assert.equal(!result.ok && result.status, 400);
   });
 
@@ -206,7 +206,7 @@ describe("plan edits", () => {
     assert.equal(((await handlePlanAction(deps, ADMIN, { action: "update", key: "nope", name: "x" })) as { status?: number }).status, 404);
     assert.equal(((await handlePlanAction(deps, ADMIN, { action: "update", key: "pass_30" })) as { status?: number }).status, 400);
     state.missing.add("plans");
-    const legacy = await handlePlanAction(deps, ADMIN, price("pass_30", 599));
+    const legacy = await handlePlanAction(deps, ADMIN, price("pass_30", 799));
     assert.equal(!legacy.ok && legacy.code, "setup_required");
     assert.equal(!legacy.ok && legacy.status, 503);
     assert.equal(state.audit.length, 0);

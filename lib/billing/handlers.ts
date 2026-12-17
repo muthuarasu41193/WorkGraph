@@ -36,7 +36,7 @@ export type CreateOrderDeps = {
   keyId: () => string;
   createOrder: (input: {
     amountPaise: number;
-    currency: "USD";
+    currency: "INR";
     receipt: string;
     notes: { user_id: string; plan_id: string };
   }) => Promise<{ id: string; amount: number; currency: string }>;
@@ -153,7 +153,7 @@ export type VaultCheckoutSession = {
   experienceId: string;
   orderId: string;
   amount: number;
-  currency: "USD";
+  currency: "INR";
   keyId: string;
 };
 
@@ -187,7 +187,7 @@ export async function createVaultCheckoutSession(
   const purchaseId = await deps.ensurePendingVaultPurchase({
     experienceId: resolved.experienceId,
     buyerId: userId,
-    // The purchase row records the listing's rupee price; the charge itself is in dollars.
+    // The purchase row records the listing's rupee price; the charge adds GST on top.
     amountInr: Math.round(listing?.priceInr ?? 0),
     existingPurchaseId: resolved.existingPurchaseId,
   });

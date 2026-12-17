@@ -1,21 +1,21 @@
 /** Request bodies for plan and feature edits. Strict: unknown keys are rejected. */
 import { z } from "zod";
 
+import { MIN_PASS_PRICE_INR } from "@/lib/billing/plans";
 import { FEATURE_KEY_PATTERN, PLAN_KEY_PATTERN } from "@/lib/plans/types";
 
-/** A Pass price above this needs `confirmHighPrice: true`. */
-export const SANE_MAX_PRICE_CENTS = 10_000;
+/** A Pass price above this many rupees (before GST) needs `confirmHighPrice: true`. */
+export const SANE_MAX_PRICE_INR = 5_000;
 /** Hard ceiling, also enforced by the database. */
-export const MAX_PRICE_CENTS = 100_000;
-/** The cheapest Pass that can be sold (Razorpay needs a real amount). */
-export const MIN_PASS_PRICE_CENTS = 100;
+export const MAX_PRICE_INR = 100_000;
+export { MIN_PASS_PRICE_INR };
 export const MAX_LIMIT = 1_000_000;
 
 const planKey = z.string().regex(PLAN_KEY_PATTERN, "Use lowercase letters, numbers and underscores, starting with a letter.");
 const featureKey = z.string().regex(FEATURE_KEY_PATTERN, "Use lowercase letters, numbers and underscores, starting with a letter.");
 const name = z.string().trim().min(1).max(80);
 const description = z.string().trim().max(500);
-const price = z.number().int().min(0).max(MAX_PRICE_CENTS);
+const price = z.number().int().min(0).max(MAX_PRICE_INR);
 const days = z.number().int().min(1).max(3650);
 const sort = z.number().int().min(-1000).max(1000);
 const confirmHighPrice = z.boolean().optional();
@@ -27,7 +27,7 @@ export const planActionSchema = z.discriminatedUnion("action", [
       key: planKey,
       name,
       description: description.default(""),
-      priceUsdCents: price.min(MIN_PASS_PRICE_CENTS),
+      priceInr: price.min(MIN_PASS_PRICE_INR),
       durationDays: days,
       visible: z.boolean().default(true),
       sort: sort.default(0),
@@ -40,7 +40,7 @@ export const planActionSchema = z.discriminatedUnion("action", [
       key: planKey,
       name: name.optional(),
       description: description.optional(),
-      priceUsdCents: price.optional(),
+      priceInr: price.optional(),
       durationDays: days.optional(),
       visible: z.boolean().optional(),
       active: z.boolean().optional(),

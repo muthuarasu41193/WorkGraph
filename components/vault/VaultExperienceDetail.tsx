@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsdCharge, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
+import { chargeBreakdownFromRupees, formatChargeLine, formatInr } from "@/lib/billing/inr";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -188,8 +188,8 @@ export default function VaultExperienceDetail({
     if (!Ctor || !checkout.orderId || !checkout.keyId || checkout.amount == null || !checkout.currency) {
       throw new Error("Checkout could not load. Try again.");
     }
-    const expectedCents = rupeesToChargeCents(experience.price_inr);
-    if (checkout.amount !== expectedCents || checkout.currency !== "USD") {
+    const expectedPaise = chargeBreakdownFromRupees(experience.price_inr).totalPaise;
+    if (checkout.amount !== expectedPaise || checkout.currency !== "INR") {
       throw new Error("Checkout could not be started.");
     }
     const instance = new Ctor({
@@ -380,7 +380,7 @@ export default function VaultExperienceDetail({
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>
-          <Badge className="px-3 py-1 text-base">{formatUsdFromRupees(experience.price_inr)}</Badge>
+          <Badge className="px-3 py-1 text-base">{formatInr(experience.price_inr)} + GST</Badge>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -477,10 +477,10 @@ export default function VaultExperienceDetail({
                 {!isOwner ? (
                   <>
                     <Button onClick={() => void handleUnlock()} disabled={purchasing}>
-                      {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}
+                      {purchasing ? "Processing…" : `Unlock for ${formatInr(experience.price_inr)} + GST`}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      You will be charged {formatUsdCharge(rupeesToChargeCents(experience.price_inr))}.
+                      You will be charged {formatChargeLine(experience.price_inr * 100)}.
                     </p>
                     <p className="max-w-xs text-center text-xs text-muted-foreground">
                       Refunds follow the{" "}

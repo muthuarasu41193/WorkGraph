@@ -1,6 +1,6 @@
 /**
  * Client-safe seeker pricing display helpers.
- * Prices are shown in US dollars; see ./usd for the rupee charge.
+ * Prices are listed in rupees before GST; see ./inr for the charge.
  */
 
 import type { PassPlanId } from "@/lib/billing/plans";
@@ -19,14 +19,14 @@ export function pass90Savings(pass30Price: number, pass90Price: number): number 
 
 const NUMBER_WORDS = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-/** "Save $2.98 vs three 30-day Passes" data: the longer Pass against repeating the shorter one. */
+/** "Save ₹498 vs three 30-day Passes" data: the longer Pass against repeating the shorter one. */
 export function repeatSavings(
-  shorter: { days: number; usdCents: number },
-  longer: { days: number; usdCents: number },
-): { cents: number; timesLabel: string } | null {
+  shorter: { days: number; basePaise: number },
+  longer: { days: number; basePaise: number },
+): { paise: number; timesLabel: string } | null {
   if (shorter.days < 1 || longer.days <= shorter.days || longer.days % shorter.days !== 0) return null;
   const times = longer.days / shorter.days;
-  const cents = shorter.usdCents * times - longer.usdCents;
-  if (cents <= 0) return null;
-  return { cents, timesLabel: NUMBER_WORDS[times] || String(times) };
+  const paise = shorter.basePaise * times - longer.basePaise;
+  if (paise <= 0) return null;
+  return { paise, timesLabel: NUMBER_WORDS[times] || String(times) };
 }

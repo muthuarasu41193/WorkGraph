@@ -8,7 +8,7 @@ import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingF
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
 import { repeatSavings, type SeekerBillingPeriod } from "@/lib/billing/pricing-display";
-import { formatUsdCents } from "@/lib/billing/usd";
+import { formatInrPaise, formatListedPrice } from "@/lib/billing/inr";
 import type { PricingPass, PricingView } from "@/lib/plans/pricing-types";
 import { cn } from "@/lib/utils";
 
@@ -76,7 +76,7 @@ export function SeekerPricing({
   const selected = period === "annual" && passes.length > 1 ? longest : shortest;
   const savings = shortest && longest && passes.length > 1 ? repeatSavings(shortest, longest) : null;
   const annualSavingsLabel = savings
-    ? `Save ${formatUsdCents(savings.cents)} vs ${savings.timesLabel} ${shortest.days}-day Passes`
+    ? `Save ${formatInrPaise(savings.paise)} vs ${savings.timesLabel} ${shortest.days}-day Passes`
     : null;
 
   const checkoutOptions: PassCheckoutOption[] = useMemo(
@@ -86,9 +86,10 @@ export function SeekerPricing({
             {
               id: selected.id,
               label: selected.label,
-              priceLabel: formatUsdCents(selected.usdCents),
+              priceLabel: formatListedPrice(selected.basePaise),
+              basePaise: selected.basePaise,
               amountPaise: selected.amountPaise,
-              currency: "USD",
+              currency: "INR",
             },
           ]
         : [],
@@ -157,7 +158,7 @@ export function SeekerPricing({
             {free.description}
           </Text>
           <Text role="heading" className="mt-4 font-numeric">
-            {formatUsdCents(0)}
+            {formatInrPaise(0)}
           </Text>
           <FreeIncludes free={free} />
           <Link
@@ -182,10 +183,10 @@ export function SeekerPricing({
           </Text>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Text role="heading" className="font-numeric">
-              {formatUsdCents(selected.usdCents)}
+              {formatListedPrice(selected.basePaise)}
             </Text>
             <Text role="caption" className="text-ink-subtle">
-              Charged as {formatUsdCents(selected.amountPaise)}.
+              Charged as {formatInrPaise(selected.amountPaise)} with GST.
             </Text>
           </div>
           <PassIncludes pass={selected} />

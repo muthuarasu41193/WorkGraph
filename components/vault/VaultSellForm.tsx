@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsdCharge, rupeesToChargeCents, sellerPriceField, sellerPriceRupees } from "@/lib/billing/usd";
+import { DEFAULT_GUIDE_PRICE_INR, formatChargeLine } from "@/lib/billing/inr";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
@@ -68,8 +68,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
   );
   const [questionsHtml, setQuestionsHtml] = useState(initialDraft?.questions_html ?? "");
   const [tipsHtml, setTipsHtml] = useState(initialDraft?.tips_html ?? "");
-  const savedPriceRupees = initialDraft?.price_inr;
-  const [priceUsd, setPriceUsd] = useState(() => sellerPriceField(initialDraft?.price_inr));
+  const [priceInr, setPriceInr] = useState(String(initialDraft?.price_inr ?? DEFAULT_GUIDE_PRICE_INR));
   const [attestationAccepted, setAttestationAccepted] = useState(false);
 
   const parseSkills = useCallback((): string[] => {
@@ -109,7 +108,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
           rounds_data: roundsData,
           questions_html: questionsHtml,
           tips_html: tipsHtml,
-          price_inr: sellerPriceRupees(priceUsd, savedPriceRupees),
+          price_inr: Math.round(Number(priceInr)) || DEFAULT_GUIDE_PRICE_INR,
           draft_step: step,
         }),
       });
@@ -139,8 +138,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
     roundsData,
     questionsHtml,
     tipsHtml,
-    priceUsd,
-    savedPriceRupees,
+    priceInr,
     step,
   ]);
 
@@ -266,7 +264,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
             {step === 2 && "Describe each round of the process."}
             {step === 3 && "List the questions you were asked."}
             {step === 4 && "Share preparation tips and advice."}
-            {step === 5 && "Set your price in US dollars."}
+            {step === 5 && "Set your price in rupees, before GST."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -410,17 +408,17 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
           {step === 5 ? (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="price">Price (USD)</Label>
+                <Label htmlFor="price">Price (INR, before GST)</Label>
                 <Input
                   id="price"
                   type="number"
-                  min={1}
-                  max={100}
+                  min={99}
+                  max={9999}
                   step={1}
-                  value={priceUsd}
-                  onChange={(e) => setPriceUsd(e.target.value)}
+                  value={priceInr}
+                  onChange={(e) => setPriceInr(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">Whole dollars, $3 to $12 recommended. Buyers pay {formatUsdCharge(rupeesToChargeCents(sellerPriceRupees(priceUsd, savedPriceRupees)))}. The platform fee is not final.</p>
+                <p className="text-xs text-muted-foreground">Whole rupees, ₹299–₹999 recommended. Buyers pay {formatChargeLine((Math.round(Number(priceInr)) || DEFAULT_GUIDE_PRICE_INR) * 100)}; you earn on the price before GST. The platform fee is not final.</p>
               </div>
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">Contributor attestation</legend>

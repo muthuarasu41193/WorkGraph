@@ -8,7 +8,7 @@ import { handleCreateOrder, handleVerifyPayment } from "../handlers";
 import type { PaymentRecord } from "../grant";
 import { inrToPaise, parseVaultExperienceId, vaultPlanId } from "../vault-plan";
 import { resolveVaultOrderAmount } from "../vault-order";
-import { rupeesToChargeCents } from "../usd";
+import { chargeBreakdownFromRupees } from "../inr";
 import { hmacSha256Hex } from "../signature";
 
 const BUYER = "11111111-1111-4111-8111-111111111111";
@@ -68,8 +68,8 @@ describe("resolveVaultOrderAmount", () => {
       listing: { ...listing, priceInr: 799 },
       purchase: null,
     });
-    assert.equal(resolved.amountPaise, rupeesToChargeCents(799));
-    assert.equal(resolved.currency, "USD");
+    assert.equal(resolved.amountPaise, chargeBreakdownFromRupees(799).totalPaise);
+    assert.equal(resolved.currency, "INR");
     assert.equal(resolved.planId, vaultPlanId(EXPERIENCE));
   });
 
@@ -164,7 +164,7 @@ describe("vault order route", () => {
     let notes: Record<string, string> = {};
     let attachedOrderId = "";
     const response = await handleCreateOrder(
-      orderRequest({ kind: "vault", experienceId: EXPERIENCE, amount: 100, currency: "USD" }),
+      orderRequest({ kind: "vault", experienceId: EXPERIENCE, amount: 100, currency: "INR" }),
       {
         getSessionUser: async () => ({ id: BUYER }),
         keyId: () => "rzp_test_public",
@@ -175,8 +175,8 @@ describe("vault order route", () => {
           return { id: "order_vault", amount: input.amountPaise, currency: input.currency };
         },
         insertPayment: async (row) => {
-          assert.equal(row.amountPaise, rupeesToChargeCents(499));
-          assert.equal(row.currency, "USD");
+          assert.equal(row.amountPaise, chargeBreakdownFromRupees(499).totalPaise);
+          assert.equal(row.currency, "INR");
           assert.equal(row.planId, vaultPlanId(EXPERIENCE));
           assert.equal(row.userId, BUYER);
         },
@@ -204,10 +204,10 @@ describe("vault order route", () => {
       orderId: string;
       experienceId: string;
     };
-    assert.equal(seenAmount, rupeesToChargeCents(499));
+    assert.equal(seenAmount, chargeBreakdownFromRupees(499).totalPaise);
     assert.equal(body.kind, "vault");
-    assert.equal(body.amount, rupeesToChargeCents(499));
-    assert.equal(body.currency, "USD");
+    assert.equal(body.amount, chargeBreakdownFromRupees(499).totalPaise);
+    assert.equal(body.currency, "INR");
     assert.equal(body.orderId, "order_vault");
     assert.equal(body.experienceId, EXPERIENCE);
     assert.equal(attachedOrderId, "order_vault");
@@ -312,8 +312,8 @@ describe("grantVault idempotency", () => {
       id: "payrow-vault",
       userId: BUYER,
       planId: vaultPlanId(EXPERIENCE),
-      amountPaise: rupeesToChargeCents(499),
-      currency: "USD",
+      amountPaise: chargeBreakdownFromRupees(499).totalPaise,
+      currency: "INR",
       providerOrderId: "order_vault",
       providerPaymentId: null,
       status: "created",

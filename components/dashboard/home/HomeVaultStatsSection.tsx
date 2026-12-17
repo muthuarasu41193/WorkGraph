@@ -1,4 +1,4 @@
-import { formatUsdFromRupees } from "@/lib/billing/usd";
+import { formatInr } from "@/lib/billing/inr";
 import { Eye, Star, Wallet } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import Link from "next/link";
@@ -48,7 +48,7 @@ export default async function HomeVaultStatsSection() {
                 Earnings
               </dt>
               <dd className="mt-2 font-sans text-role-subheading tabular-nums text-[var(--dash-accent)]">
-                {formatUsdFromRupees(vault.earningsInr)}
+                {formatInr(vault.earningsInr)}
               </dd>
             </div>
             <div className="rounded-lg border border-border bg-muted/30 p-4">

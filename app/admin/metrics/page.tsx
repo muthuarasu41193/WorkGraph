@@ -1,4 +1,4 @@
-import { formatUsdFromRupees } from "@/lib/billing/usd";
+import { formatInr } from "@/lib/billing/inr";
 import type { Metadata } from "next";
 
 import { MetricsFunnelChart } from "@/components/admin/MetricsFunnelChart";
@@ -38,9 +38,9 @@ export default async function AdminMetricsPage() {
       </header>
 
       <section className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Revenue and passes">
-        <MetricTile label="Revenue · 7 days" value={formatUsdFromRupees(snapshot.revenueInr7)} />
-        <MetricTile label="Revenue · 30 days" value={formatUsdFromRupees(snapshot.revenueInr30)} />
-        <MetricTile label="Revenue · all paid" value={formatUsdFromRupees(snapshot.revenueInrAll)} />
+        <MetricTile label="Revenue · 7 days" value={formatInr(snapshot.revenueInr7)} />
+        <MetricTile label="Revenue · 30 days" value={formatInr(snapshot.revenueInr30)} />
+        <MetricTile label="Revenue · all paid" value={formatInr(snapshot.revenueInrAll)} />
         <MetricTile label="Active passes" value={String(snapshot.activePasses)} />
       </section>
 

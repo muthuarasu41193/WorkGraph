@@ -7,7 +7,7 @@ import { getSessionUser } from "@/lib/auth/session-server"
 import { loadAccountView } from "@/lib/billing/account-load"
 import { razorpayKeyId, razorpayKeySecret } from "@/lib/billing/env"
 import { passPriceNote } from "@/lib/billing/plans"
-import { formatUsdCents } from "@/lib/billing/usd"
+import { formatListedPrice } from "@/lib/billing/inr"
 import { getPricingView } from "@/lib/plans/pricing-view"
 
 export const metadata: Metadata = { title: "Subscription", robots: { index: false, follow: false } }
@@ -22,9 +22,10 @@ export default async function SubscriptionPage() {
   const options: PassCheckoutOption[] = pricing.passes.map((pass) => ({
     id: pass.id,
     label: pass.label,
-    priceLabel: formatUsdCents(pass.usdCents),
+    priceLabel: formatListedPrice(pass.basePaise),
+    basePaise: pass.basePaise,
     amountPaise: pass.amountPaise,
-    currency: "USD",
+    currency: "INR",
   }))
   const checkoutAvailable = Boolean(razorpayKeyId() && razorpayKeySecret())
 

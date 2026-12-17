@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
-import { Check, MapPin, Briefcase, DollarSign, TrendingUp } from "lucide-react";
+import { Check, MapPin, Briefcase, IndianRupee, TrendingUp } from "lucide-react";
 import { BrandLogo } from "@/components/brand/BrandLogo";
 import { SourceBadge } from "@/components/brand/SourceBadge";
 import type { CompanyBrand } from "@/lib/brands";
@@ -193,7 +193,7 @@ function EarningsMockup() {
           <p className="text-xs font-semibold uppercase tracking-widest text-fg-tertiary">
             Guide earnings
           </p>
-          <p className="mt-1 font-numeric text-3xl font-bold text-fg-primary">$1,248</p>
+          <p className="mt-1 font-numeric text-3xl font-bold text-fg-primary">₹10,490</p>
           <p className="text-xs text-success">+18% this month</p>
         </div>
         <div className="flex size-12 items-center justify-center rounded-xl bg-success-50 text-success">
@@ -203,7 +203,7 @@ function EarningsMockup() {
       <div className="mt-5 space-y-2">
         {[
           { label: "Applications sent", value: "24", icon: Briefcase },
-          { label: "Guides sold", value: "37", icon: DollarSign },
+          { label: "Guides sold", value: "37", icon: IndianRupee },
         ].map(({ label, value, icon: Icon }) => (
           <div
             key={label}

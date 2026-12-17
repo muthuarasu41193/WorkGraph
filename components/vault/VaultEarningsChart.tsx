@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsdCents, paiseToUsdCents } from "@/lib/billing/usd";
+import { formatInr } from "@/lib/billing/inr";
 import {
   CartesianGrid,
   Line,
@@ -28,7 +28,7 @@ export default function VaultEarningsChart({ salesByDay }: Props) {
 
   const data = salesByDay.map((d) => ({
     ...d,
-    earnings_display: paiseToUsdCents(d.earnings_inr * 100) / 100,
+    earnings_display: d.earnings_inr,
     label: new Date(d.date).toLocaleDateString(undefined, { month: "short", day: "numeric" }),
   }));
 
@@ -43,7 +43,7 @@ export default function VaultEarningsChart({ salesByDay }: Props) {
           <Tooltip
             formatter={(value, name) => [
               name === "earnings_display"
-                ? formatUsdCents(Math.round(Number(value) * 100))
+                ? formatInr(Number(value))
                 : value,
               name === "earnings_display" ? "Earnings" : "Sales",
             ]}
