@@ -56,6 +56,7 @@ Nothing in CI applies SQL. For each new file under `supabase/migrations/`, run i
 
 Required for launch (if not already applied), including:
 
+- [ ] `20261226120000_contributor_signup_intake.sql` — contributor industry, chosen contribution types, and integrity acknowledgement.
 - [ ] `…_payments.sql` — WorkGraph Pass rows
 - [ ] `…_job_alerts.sql` — saved alerts
 - [ ] `20261103210000_product_events.sql` — founder metrics events  

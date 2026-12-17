@@ -3,6 +3,7 @@ export interface Profile {
   full_name: string | null;
   email: string | null;
   headline: string | null;
+  industry?: string | null;
   phone: string | null;
   location: string | null;
   summary: string | null;
@@ -15,6 +16,9 @@ export interface Profile {
   linkedin_url: string | null;
   github_url: string | null;
   website_url: string | null;
+  contribution_types?: string[];
+  contributor_acknowledged?: boolean;
+  contributor_acknowledged_at?: string | null;
   stackoverflow_url: string | null;
   resume_url: string | null;
   resume_raw_text: string | null;

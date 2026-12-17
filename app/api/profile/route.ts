@@ -6,7 +6,8 @@ import { supabaseServiceRoleConfigured } from "../../../lib/supabase-enabled";
 import {
   isValidationError,
   parseJsonBody,
-  profileManualInputSchema,
+  profileContributorInputSchema,
+  profileContributorIntakeSchema,
   publicErrorResponse,
 } from "../../../lib/validation";
 import { workgraphApiEnabled } from "../../../lib/workgraph-api";
@@ -22,6 +23,7 @@ type ManualProfilePayload = {
   email?: string;
   full_name?: string;
   headline?: string;
+  industry?: string;
   summary?: string;
   location?: string;
   linkedin_url?: string;
@@ -30,17 +32,23 @@ type ManualProfilePayload = {
   skills?: string[];
   experience?: string[];
   education?: string[];
+  years_of_experience?: number;
+  contribution_types?: string[];
+  contributor_acknowledged?: boolean;
 };
 
 function calculateCompleteness(payload: ManualProfilePayload): number {
   let score = 0;
   if (payload.full_name?.trim()) score += 15;
-  if (payload.email?.trim()) score += 20;
+  if (payload.email?.trim()) score += 15;
   if (payload.headline?.trim()) score += 10;
-  if ((payload.skills ?? []).length > 0) score += 20;
+  if ((payload.skills ?? []).length > 0) score += 15;
   if ((payload.experience ?? []).length > 0) score += 15;
-  if ((payload.education ?? []).length > 0) score += 10;
-  if (payload.linkedin_url?.trim() || payload.github_url?.trim()) score += 10;
+  if ((payload.education ?? []).length > 0) score += 5;
+  if (payload.linkedin_url?.trim() && payload.github_url?.trim()) score += 15;
+  if (payload.industry?.trim()) score += 5;
+  if (payload.years_of_experience !== undefined) score += 5;
+  if ((payload.contribution_types ?? []).length > 0) score += 5;
   return Math.min(100, score);
 }
 
@@ -51,7 +59,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Not authenticated. Please sign in and try again." }, { status: 401 });
     }
 
-    const body = await parseJsonBody(request, profileManualInputSchema);
+    const body = await parseJsonBody(request, profileContributorInputSchema);
     const email = body.email?.trim() || sessionUser.email || "";
     if (!email) {
       return NextResponse.json({ error: "Email is required." }, { status: 400 });
@@ -61,6 +69,7 @@ export async function POST(request: Request) {
       email,
       full_name: body.full_name?.trim() || "",
       headline: body.headline?.trim() || "",
+      industry: body.industry?.trim() || "",
       summary: body.summary?.trim() || "",
       location: body.location?.trim() || "",
       linkedin_url: body.linkedin_url?.trim() || "",
@@ -69,6 +78,9 @@ export async function POST(request: Request) {
       skills: body.skills ?? [],
       experience: body.experience ?? [],
       education: body.education ?? [],
+      years_of_experience: body.years_of_experience,
+      contribution_types: body.contribution_types,
+      contributor_acknowledged: body.contributor_acknowledged,
     };
 
     const profile_completeness = calculateCompleteness(payload);
@@ -95,6 +107,7 @@ export async function POST(request: Request) {
         email,
         full_name: payload.full_name || "",
         headline: payload.headline || "",
+        industry: payload.industry || "",
         summary: payload.summary || "",
         location: payload.location || "",
         linkedin_url: payload.linkedin_url || "",
@@ -103,6 +116,9 @@ export async function POST(request: Request) {
         skills: payload.skills,
         work_experience,
         education,
+        years_of_experience: payload.years_of_experience,
+        contribution_types: payload.contribution_types,
+        contributor_acknowledged: payload.contributor_acknowledged,
         resume_raw_text: [
           payload.full_name ? `Name: ${payload.full_name}` : "",
           payload.headline ? `Headline: ${payload.headline}` : "",
@@ -139,6 +155,7 @@ export async function POST(request: Request) {
           email: payload.email,
           full_name: payload.full_name || null,
           headline: payload.headline || null,
+          industry: payload.industry || null,
           summary: payload.summary || null,
           location: payload.location || null,
           linkedin_url: payload.linkedin_url || null,
@@ -147,6 +164,12 @@ export async function POST(request: Request) {
           skills: payload.skills,
           work_experience,
           education,
+          years_of_experience: payload.years_of_experience,
+          contribution_types: payload.contribution_types,
+          contributor_acknowledged: payload.contributor_acknowledged,
+          contributor_acknowledged_at: payload.contributor_acknowledged
+            ? new Date().toISOString()
+            : null,
           resume_raw_text: [
             payload.full_name ? `Name: ${payload.full_name}` : "",
             payload.headline ? `Headline: ${payload.headline}` : "",
@@ -174,5 +197,75 @@ export async function POST(request: Request) {
       return publicErrorResponse(error, { fallback: "Invalid profile data." });
     }
     return publicErrorResponse(error, { fallback: "Could not save your profile. Please try again." });
+  }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const sessionUser = await getSessionUser(request);
+    if (!sessionUser) {
+      return NextResponse.json({ error: "Not authenticated. Please sign in and try again." }, { status: 401 });
+    }
+
+    const body = await parseJsonBody(request, profileContributorIntakeSchema);
+    const updates: Record<string, unknown> = {
+      linkedin_url: body.linkedin_url,
+      github_url: body.github_url,
+      contribution_types: body.contribution_types,
+      contributor_acknowledged: true,
+      contributor_acknowledged_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+
+    for (const field of ["full_name", "headline", "location", "summary", "industry"] as const) {
+      const value = body[field]?.trim();
+      if (value) updates[field] = value;
+    }
+    if (body.years_of_experience !== undefined && body.years_of_experience !== null) {
+      updates.years_of_experience = body.years_of_experience;
+    }
+
+    if (!supabaseServiceRoleConfigured()) {
+      if (!workgraphApiEnabled()) {
+        return NextResponse.json(
+          { error: "Configure NEXT_PUBLIC_SUPABASE_* and SUPABASE_SERVICE_ROLE_KEY, or WORKGRAPH_API_URL." },
+          { status: 503 },
+        );
+      }
+      const data = await workgraphBffFetch<{ profile: Record<string, unknown> }>("/profile/me", {
+        method: "PATCH",
+        request,
+        body: JSON.stringify(updates),
+      });
+      return NextResponse.json({ success: true, profile: data.profile });
+    }
+
+    const supabase = createClient(
+      getRequiredEnv("NEXT_PUBLIC_SUPABASE_URL"),
+      getRequiredEnv("SUPABASE_SERVICE_ROLE_KEY"),
+    );
+    const { data, error } = await supabase
+      .from("profiles")
+      .update(updates)
+      .eq("id", sessionUser.id)
+      .select()
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json({ error: "Could not save contributor details. Please try again." }, { status: 500 });
+    }
+    if (!data) {
+      return NextResponse.json(
+        { error: "Your profile was not found. Try manual entry or upload your resume again." },
+        { status: 404 },
+      );
+    }
+
+    return NextResponse.json({ success: true, profile: data });
+  } catch (error) {
+    if (isValidationError(error)) {
+      return publicErrorResponse(error, { fallback: "Invalid contributor details." });
+    }
+    return publicErrorResponse(error, { fallback: "Could not save contributor details. Please try again." });
   }
 }

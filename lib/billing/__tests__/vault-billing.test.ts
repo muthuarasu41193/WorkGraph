@@ -8,6 +8,7 @@ import { handleCreateOrder, handleVerifyPayment } from "../handlers";
 import type { PaymentRecord } from "../grant";
 import { inrToPaise, parseVaultExperienceId, vaultPlanId } from "../vault-plan";
 import { resolveVaultOrderAmount } from "../vault-order";
+import { rupeesToChargeCents } from "../usd";
 import { hmacSha256Hex } from "../signature";
 
 const BUYER = "11111111-1111-4111-8111-111111111111";
@@ -67,7 +68,8 @@ describe("resolveVaultOrderAmount", () => {
       listing: { ...listing, priceInr: 799 },
       purchase: null,
     });
-    assert.equal(resolved.amountPaise, 79900);
+    assert.equal(resolved.amountPaise, rupeesToChargeCents(799));
+    assert.equal(resolved.currency, "USD");
     assert.equal(resolved.planId, vaultPlanId(EXPERIENCE));
   });
 
@@ -173,7 +175,8 @@ describe("vault order route", () => {
           return { id: "order_vault", amount: input.amountPaise, currency: input.currency };
         },
         insertPayment: async (row) => {
-          assert.equal(row.amountPaise, 49900);
+          assert.equal(row.amountPaise, rupeesToChargeCents(499));
+          assert.equal(row.currency, "USD");
           assert.equal(row.planId, vaultPlanId(EXPERIENCE));
           assert.equal(row.userId, BUYER);
         },
@@ -201,9 +204,10 @@ describe("vault order route", () => {
       orderId: string;
       experienceId: string;
     };
-    assert.equal(seenAmount, 49900);
+    assert.equal(seenAmount, rupeesToChargeCents(499));
     assert.equal(body.kind, "vault");
-    assert.equal(body.amount, 49900);
+    assert.equal(body.amount, rupeesToChargeCents(499));
+    assert.equal(body.currency, "USD");
     assert.equal(body.orderId, "order_vault");
     assert.equal(body.experienceId, EXPERIENCE);
     assert.equal(attachedOrderId, "order_vault");
@@ -273,6 +277,7 @@ describe("grantVault idempotency", () => {
     };
   }
 
+  // This order was opened in rupees before checkout moved to dollars, and must still be honored.
   it("double verify does not double-apply the vault unlock", async () => {
     const store = memoryVault();
     store.seed({
@@ -307,8 +312,8 @@ describe("grantVault idempotency", () => {
       id: "payrow-vault",
       userId: BUYER,
       planId: vaultPlanId(EXPERIENCE),
-      amountPaise: 49900,
-      currency: "INR",
+      amountPaise: rupeesToChargeCents(499),
+      currency: "USD",
       providerOrderId: "order_vault",
       providerPaymentId: null,
       status: "created",

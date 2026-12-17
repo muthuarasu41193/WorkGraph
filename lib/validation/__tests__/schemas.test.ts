@@ -17,6 +17,8 @@ import {
   parseJobSearchQuery,
   parseSavedJobIds,
   parseWithSchema,
+  profileContributorInputSchema,
+  profileContributorIntakeSchema,
   profileManualInputSchema,
   skillsInputSchema,
   talentIntelligenceAnalyzeSchema,
@@ -26,6 +28,51 @@ import {
 import { parseResumeUploadFile } from "../resume";
 
 describe("profile schemas", () => {
+  it("accepts a complete contributor profile with required LinkedIn and GitHub URLs", () => {
+    const data = parseWithSchema(profileContributorInputSchema, {
+      email: "ada@example.com",
+      full_name: "Ada Lovelace",
+      headline: "Software Engineer",
+      industry: "Technology",
+      years_of_experience: 5,
+      linkedin_url: "https://www.linkedin.com/in/ada-lovelace",
+      github_url: "https://github.com/ada",
+      skills: ["TypeScript"],
+      experience: ["Software Engineer at Analytical Engines"],
+      contribution_types: ["interview_experience", "preparation_guide"],
+      contributor_acknowledged: true,
+    });
+
+    assert.deepEqual(data.contribution_types, ["interview_experience", "preparation_guide"]);
+    assert.equal(data.contributor_acknowledged, true);
+  });
+
+  it("rejects links from the wrong provider and missing contributor acknowledgement", () => {
+    const payload = {
+      full_name: "Ada Lovelace",
+      headline: "Software Engineer",
+      industry: "Technology",
+      years_of_experience: 5,
+      linkedin_url: "https://example.com/ada",
+      github_url: "https://github.com/ada",
+      skills: ["TypeScript"],
+      experience: ["Software Engineer at Analytical Engines"],
+      contribution_types: ["interview_experience"],
+      contributor_acknowledged: false,
+    };
+
+    assert.equal(profileContributorInputSchema.safeParse(payload).success, false);
+    assert.equal(
+      profileContributorIntakeSchema.safeParse({
+        linkedin_url: "https://linkedin.com/in/ada",
+        github_url: "https://github.com/ada",
+        contribution_types: ["preparation_guide"],
+        contributor_acknowledged: false,
+      }).success,
+      false,
+    );
+  });
+
   it("accepts a valid manual profile", () => {
     const data = parseWithSchema(profileManualInputSchema, {
       email: "ada@example.com",

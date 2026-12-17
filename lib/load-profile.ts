@@ -22,6 +22,7 @@ function mapRow(data: Record<string, unknown>): Profile {
     phone: typeof data.phone === "string" ? data.phone : null,
     location: typeof data.location === "string" ? data.location : null,
     headline: typeof data.headline === "string" ? data.headline : null,
+    industry: typeof data.industry === "string" ? data.industry : null,
     summary: typeof data.summary === "string" ? data.summary : null,
     photo_url: typeof data.photo_url === "string" ? data.photo_url : null,
     years_of_experience: typeof data.years_of_experience === "number" ? data.years_of_experience : 0,
@@ -32,6 +33,10 @@ function mapRow(data: Record<string, unknown>): Profile {
     linkedin_url: typeof data.linkedin_url === "string" ? data.linkedin_url : null,
     github_url: typeof data.github_url === "string" ? data.github_url : null,
     website_url: typeof data.website_url === "string" ? data.website_url : null,
+    contribution_types: asStringArray(data.contribution_types),
+    contributor_acknowledged: data.contributor_acknowledged === true,
+    contributor_acknowledged_at:
+      typeof data.contributor_acknowledged_at === "string" ? data.contributor_acknowledged_at : null,
     stackoverflow_url: typeof data.stackoverflow_url === "string" ? data.stackoverflow_url : null,
     resume_url: typeof data.resume_url === "string" ? data.resume_url : null,
     resume_raw_text: typeof data.resume_raw_text === "string" ? data.resume_raw_text : null,

@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { Lock, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Lock, Mail } from "lucide-react";
 import { AuthSplitShell } from "../../components/auth/AuthSplitShell";
 import { describeAuthError, humanizeSupabaseAuthMessage } from "../../lib/auth-errors";
 import { signUpWithPassword } from "../../lib/auth/client";
@@ -79,7 +79,7 @@ export default function SignupPage() {
       }
 
       setMessage(
-        "Account created. Before you can sign in, Supabase may require you to confirm your email — open the message we sent (check spam), then use Sign in below."
+        "Account created. Before you can sign in, Supabase may require you to confirm your email — open the message we sent (check spam), then sign in to finish your profile."
       );
     } catch (err) {
       setError(describeAuthError(err));
@@ -91,19 +91,19 @@ export default function SignupPage() {
   return (
     <AuthSplitShell
       panelEyebrow="Create account"
-      panelHeadline="Upload your resume and launch your profile in minutes."
-      panelDescription="Create your account with email and password, then start building your profile."
+      panelHeadline="Make good interview advice easier to trust."
+      panelDescription="Create your account, then add your experience by resume or manual profile. Share guidance that is useful, genuine, and respectful of privacy."
       highlights={[
         "Secure email + password account",
-        "Auto profile generation from resume",
-        "Get redirected straight into profile setup",
+        "Resume upload or manual experience entry",
+        "LinkedIn and GitHub links required for profile context",
       ]}
     >
       <div className="wg-auth-enter space-y-8">
         <div>
           <h2 className="text-2xl font-semibold tracking-tight text-foreground">Sign up</h2>
           <p className="mt-2 text-md leading-relaxed text-muted-foreground">
-            Enter your email and password to create your WorkGraph account.
+            Start with your account details. Next, add your career context and contributor information.
           </p>
         </div>
 
@@ -178,7 +178,7 @@ export default function SignupPage() {
 
           <Button type="submit" disabled={isSubmitting} className="h-12 w-full rounded-control text-md">
             {isSubmitting ? "Creating account…" : "Create account"}
-            {!isSubmitting ? <Sparkles className="h-4 w-4" aria-hidden /> : null}
+            {!isSubmitting ? <ArrowRight className="h-4 w-4" aria-hidden /> : null}
           </Button>
         </form>
 
@@ -187,7 +187,7 @@ export default function SignupPage() {
             <AlertDescription className="space-y-3 text-center">
               <p>{message}</p>
               <p className="text-xs leading-relaxed text-positive/90">
-                After you confirm your email, sign in with the same password to upload your resume.
+                After you confirm your email, sign in to upload a resume or complete your profile manually, then add your LinkedIn and GitHub links.
               </p>
               <Button asChild variant="outline" className="w-full rounded-control border-positive bg-surface text-positive hover:bg-positive-wash">
                 <Link href="/login?next=/create-profile">Go to sign in</Link>
