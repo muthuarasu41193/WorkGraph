@@ -204,7 +204,7 @@ describe("billing routes", () => {
       keyId: () => "rzp_test_public",
       createOrder: async () => {
         called = true;
-        return { id: "order_x", amount: 1, currency: "USD" };
+        return { id: "order_x", amount: 1, currency: "INR" };
       },
       insertPayment: async () => {
         called = true;
@@ -231,7 +231,7 @@ describe("billing routes", () => {
         },
         insertPayment: async (row) => {
           assert.equal(row.amountPaise, PASS_PLANS.pass_90.amountPaise);
-          assert.equal(row.currency, "USD");
+          assert.equal(row.currency, "INR");
           assert.equal(row.userId, USER);
           assert.equal(row.planId, "pass_90");
         },
@@ -242,7 +242,7 @@ describe("billing routes", () => {
     const body = (await response.json()) as { amount: number; currency: string; keyId: string; orderId: string };
     assert.equal(seenAmount, PASS_PLANS.pass_90.amountPaise);
     assert.equal(body.amount, PASS_PLANS.pass_90.amountPaise);
-    assert.equal(body.currency, "USD");
+    assert.equal(body.currency, "INR");
     assert.equal(body.keyId, "rzp_test_public");
     assert.equal(body.orderId, "order_catalog");
     assert.deepEqual(notes, { user_id: USER, plan_id: "pass_90" });
@@ -256,7 +256,7 @@ describe("billing routes", () => {
       keyId: () => "rzp_test_public",
       createOrder: async () => {
         called = true;
-        return { id: "order_x", amount: 1, currency: "USD" };
+        return { id: "order_x", amount: 1, currency: "INR" };
       },
       insertPayment: async () => {
         called = true;
@@ -378,14 +378,14 @@ describe("razorpay order request", () => {
         keyId: "rzp_test_public",
         keySecret: KEY_SECRET,
         amountPaise: PASS_PLANS.pass_30.amountPaise,
-        currency: "USD",
+        currency: "INR",
         receipt: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         notes: { user_id: USER, plan_id: "pass_30" },
       },
       async (_url, init) => {
         sent = String(init?.body ?? "");
         return new Response(
-          JSON.stringify({ id: "order_1", amount: PASS_PLANS.pass_30.amountPaise, currency: "USD" }),
+          JSON.stringify({ id: "order_1", amount: PASS_PLANS.pass_30.amountPaise, currency: "INR" }),
           { status: 200 },
         );
       },
@@ -405,7 +405,7 @@ describe("razorpay order request", () => {
             keyId: "rzp_test_public",
             keySecret: KEY_SECRET,
             amountPaise: PASS_PLANS.pass_30.amountPaise,
-            currency: "USD",
+            currency: "INR",
             receipt: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
             notes: { user_id: USER, plan_id: "pass_30" },
           },
