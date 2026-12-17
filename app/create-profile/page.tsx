@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useDropzone } from "react-dropzone";
 import {
@@ -94,6 +94,7 @@ export default function CreateProfilePage() {
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [authReady, setAuthReady] = useState(false);
+  const uploadSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function bootstrap() {
@@ -156,7 +157,11 @@ export default function CreateProfilePage() {
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file) return;
+    if (!file) {
+      setError("Add your resume (PDF or DOCX) to continue.");
+      uploadSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
 
     setIsLoading(true);
     setLoadingPhase("parse");
@@ -355,27 +360,12 @@ export default function CreateProfilePage() {
                   </Alert>
                 ) : null}
 
-                <form className="space-y-6" onSubmit={handleUpload}>
-                  <div className="space-y-2">
-                    <Label htmlFor="profile-email-fallback">
-                      Contact email <span className="font-normal text-muted-foreground">(optional)</span>
+                <form className="space-y-6" onSubmit={handleUpload} noValidate>
+                  <div ref={uploadSectionRef} className="scroll-mt-24 space-y-2">
+                    <Label>
+                      Resume file <span className="text-destructive">*</span>
                     </Label>
-                    <p className="text-xs text-muted-foreground">If your file doesn&apos;t include a readable email.</p>
-                    <Input
-                      id="profile-email-fallback"
-                      type="email"
-                      autoComplete="email"
-                      placeholder="you@company.com"
-                      value={uploadEmail}
-                      onChange={(e) => setUploadEmail(e.target.value)}
-                      disabled={isLoading}
-                      className="h-11"
-                    />
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>Resume file</Label>
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-sm text-muted-foreground">
                       PDF or DOCX · up to {MAX_RESUME_UPLOAD_LABEL} ({formatBytes(MAX_RESUME_UPLOAD_BYTES)})
                     </p>
 
@@ -383,7 +373,7 @@ export default function CreateProfilePage() {
                       <div
                         {...getRootProps()}
                         className={cn(
-                          "group mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-14 text-center transition-all duration-base",
+                          "group mt-1 flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-10 text-center transition-all duration-base sm:py-14",
                           isDragActive
                             ? "scale-[1.01] border-primary bg-primary/5"
                             : "border-border bg-gradient-to-b from-muted/40 via-background to-background hover:border-primary/40 hover:shadow-md",
@@ -413,19 +403,48 @@ export default function CreateProfilePage() {
                     )}
                   </div>
 
-                  <Button type="submit" disabled={isLoading || !file} className="h-12 w-full rounded-control text-md">
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                        {loadingPhase === "score" ? "Finalizing…" : "Reading resume…"}
-                      </>
-                    ) : (
-                      <>
-                        Continue
-                        <ArrowRight className="h-4 w-4" aria-hidden />
-                      </>
-                    )}
-                  </Button>
+                  <div className="space-y-2">
+                    <Label htmlFor="profile-email-fallback">
+                      Contact email <span className="font-normal text-muted-foreground">(optional)</span>
+                    </Label>
+                    <p className="text-sm text-muted-foreground">If your file doesn&apos;t include a readable email.</p>
+                    <Input
+                      id="profile-email-fallback"
+                      type="email"
+                      autoComplete="email"
+                      placeholder="you@company.com"
+                      value={uploadEmail}
+                      onChange={(e) => setUploadEmail(e.target.value)}
+                      disabled={isLoading}
+                      className="h-11 text-base sm:text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Button
+                      type="submit"
+                      disabled={isLoading}
+                      aria-describedby={file ? undefined : "resume-continue-hint"}
+                      className="h-12 w-full rounded-control text-md"
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+                          {loadingPhase === "score" ? "Finalizing…" : "Reading resume…"}
+                        </>
+                      ) : (
+                        <>
+                          Continue
+                          <ArrowRight className="h-4 w-4" aria-hidden />
+                        </>
+                      )}
+                    </Button>
+                    {!file && !isLoading ? (
+                      <p id="resume-continue-hint" className="text-center text-sm text-muted-foreground">
+                        Add your resume above to continue.
+                      </p>
+                    ) : null}
+                  </div>
                 </form>
               </CardContent>
             </Card>
