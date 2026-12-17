@@ -4,10 +4,8 @@ import { SkipLink } from "@/components/a11y/SkipLink";
 import Footer from "@/components/layout/Footer";
 import { Logo } from "@/components/ui/Logo";
 import { LegalNav } from "@/components/legal/LegalDocument";
-import { getRealCounts } from "@/lib/social-proof";
 
-export default async function LegalLayout({ children }: { children: React.ReactNode }) {
-  const counts = await getRealCounts();
+export default function LegalLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh bg-background">
       <SkipLink />
@@ -18,7 +16,7 @@ export default async function LegalLayout({ children }: { children: React.ReactN
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="outline-none">{children}</main>
-      <Footer signups={counts.signups} />
+      <Footer />
     </div>
   );
 }

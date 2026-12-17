@@ -1,5 +1,6 @@
 import Link from "next/link"
 import { cn } from "@/lib/utils"
+import { EarningsDashboardDemo } from "./EarningsDashboardDemo"
 import { HOME_FAQ, SAMPLE_HIDDEN_JOBS } from "./sample-content"
 
 export const CONTAINER = "mx-auto w-full max-w-[75rem] px-4 md:px-8"
@@ -51,6 +52,9 @@ export function VaultSection() {
               </li>
             ))}
           </ol>
+        </div>
+        <div className="mt-16">
+          <EarningsDashboardDemo />
         </div>
         <p className="mt-16 max-w-[30ch] font-serif text-vault-ink text-[clamp(1.5rem,3.2vw,2.375rem)] font-semibold leading-snug">
           Electricians, welders, plumbers, drivers, nurses, chefs, accountants, teachers, engineers. If you were

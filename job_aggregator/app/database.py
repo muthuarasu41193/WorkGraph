@@ -37,33 +37,57 @@ _SQLITE_COLUMN_DDLS: tuple[tuple[str, str], ...] = (
     ("classification", "TEXT NOT NULL DEFAULT 'employer_hiring'"),
     ("is_community", "INTEGER NOT NULL DEFAULT 0"),
 )
+_POSTGRES_PROFILE_COLUMN_DDLS: tuple[tuple[str, str], ...] = (
+    ("industry", "TEXT"),
+    ("contribution_types", "JSONB NOT NULL DEFAULT '[]'::jsonb"),
+    ("contributor_acknowledged", "BOOLEAN NOT NULL DEFAULT false"),
+    ("contributor_acknowledged_at", "TIMESTAMPTZ"),
+)
+_SQLITE_PROFILE_COLUMN_DDLS: tuple[tuple[str, str], ...] = (
+    ("industry", "TEXT"),
+    ("contribution_types", "JSON NOT NULL DEFAULT '[]'"),
+    ("contributor_acknowledged", "INTEGER NOT NULL DEFAULT 0"),
+    ("contributor_acknowledged_at", "TEXT"),
+)
 
 
 def upgrade_schema(bind: Engine | None = None) -> None:
     """
-    Add community metadata columns to existing jobs tables.
+    Add newer metadata columns to existing jobs and profile tables.
 
-    SQLAlchemy create_all() does not ALTER existing tables; local jobs.db often
-    predates kind / classification / is_community.
+    SQLAlchemy create_all() does not ALTER existing tables.
     """
     bind = bind or engine
     insp = inspect(bind)
-    if not insp.has_table("jobs"):
-        return
-
-    existing = {col["name"] for col in insp.get_columns("jobs")}
     dialect = bind.dialect.name
-    patches = _POSTGRES_COLUMN_DDLS if dialect == "postgresql" else _SQLITE_COLUMN_DDLS
+    patches_by_table = (
+        (
+            "jobs",
+            _POSTGRES_COLUMN_DDLS if dialect == "postgresql" else _SQLITE_COLUMN_DDLS,
+        ),
+        (
+            "wg_profiles",
+            _POSTGRES_PROFILE_COLUMN_DDLS
+            if dialect == "postgresql"
+            else _SQLITE_PROFILE_COLUMN_DDLS,
+        ),
+    )
 
-    with bind.begin() as conn:
-        for col_name, ddl in patches:
-            if col_name in existing:
-                continue
-            if dialect == "postgresql":
-                conn.execute(text(f"ALTER TABLE jobs ADD COLUMN IF NOT EXISTS {col_name} {ddl}"))
-            else:
-                conn.execute(text(f"ALTER TABLE jobs ADD COLUMN {col_name} {ddl}"))
-            LOG.info("Added missing jobs.%s (%s)", col_name, dialect)
+    for table_name, patches in patches_by_table:
+        if not insp.has_table(table_name):
+            continue
+        existing = {col["name"] for col in inspect(bind).get_columns(table_name)}
+        with bind.begin() as conn:
+            for col_name, ddl in patches:
+                if col_name in existing:
+                    continue
+                if dialect == "postgresql":
+                    conn.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN IF NOT EXISTS {col_name} {ddl}")
+                    )
+                else:
+                    conn.execute(text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {ddl}"))
+                LOG.info("Added missing %s.%s (%s)", table_name, col_name, dialect)
 
 
 def format_database_target() -> str:
