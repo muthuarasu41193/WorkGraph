@@ -73,9 +73,9 @@ export function AuthSplitShell({
       </aside>
 
       <section
-        className={`flex min-h-0 flex-1 flex-col bg-card px-5 pb-12 pt-8 sm:px-10 lg:max-h-[100dvh] lg:overflow-y-auto lg:px-14 lg:pb-14 xl:px-20 ${wide ? "justify-start lg:pt-14 xl:pt-16" : "justify-center lg:pt-14"}`}
+        className={`flex min-h-0 flex-1 flex-col bg-card px-5 pb-12 pt-8 sm:px-10 lg:max-h-[100dvh] lg:overflow-y-auto lg:pb-14 ${wide ? "lg:px-10 xl:px-14" : "lg:px-14 xl:px-20"} ${wide ? "justify-start lg:pt-14 xl:pt-16" : "justify-center lg:pt-14"}`}
       >
-        <div className={`wg-auth-enter mx-auto w-full ${wide ? "max-w-xl" : "max-w-[400px]"}`}>
+        <div className={`wg-auth-enter mx-auto w-full ${wide ? "max-w-2xl" : "max-w-[400px]"}`}>
           {children}
           <p className="mt-8 text-center text-xs leading-relaxed text-muted-foreground">
             {LEGAL_NAV.map((item, index) => (
