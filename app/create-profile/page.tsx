@@ -20,7 +20,11 @@ import {
   withSupabaseAuthHeaders,
 } from "../../lib/api-fetch";
 import { describeFetchError } from "../../lib/auth-errors";
-import { profileManualInputSchema } from "../../lib/validation";
+import {
+  CONTRIBUTION_TYPES,
+  profileContributorInputSchema,
+  profileContributorIntakeSchema,
+} from "../../lib/validation";
 import { ensureClientSession } from "../../lib/auth/session-client";
 import { supertokensEnabled } from "../../lib/auth/config";
 import {
@@ -29,7 +33,6 @@ import {
   syncClientSession,
   syncServerAuthCookies,
 } from "../../lib/client-auth";
-import { createBrowserSupabaseClient } from "../../lib/supabase";
 import { atsScorePath, parseResumePath } from "../../lib/workgraph-api-routes";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -44,6 +47,8 @@ type ManualState = {
   email: string;
   full_name: string;
   headline: string;
+  industry: string;
+  years_of_experience: string;
   summary: string;
   location: string;
   linkedin_url: string;
@@ -52,12 +57,24 @@ type ManualState = {
   skills: string;
   experience: string;
   education: string;
+  contribution_types: ContributionType[];
+  contributor_acknowledged: boolean;
+};
+
+type ContributionType = (typeof CONTRIBUTION_TYPES)[number];
+
+const CONTRIBUTION_LABELS: Record<ContributionType, string> = {
+  interview_experience: "Firsthand interview experience",
+  preparation_guide: "Interview preparation guide",
+  candidate_advice: "Advice for candidates",
 };
 
 const initialManual: ManualState = {
   email: "",
   full_name: "",
   headline: "",
+  industry: "",
+  years_of_experience: "",
   summary: "",
   location: "",
   linkedin_url: "",
@@ -66,6 +83,8 @@ const initialManual: ManualState = {
   skills: "",
   experience: "",
   education: "",
+  contribution_types: [],
+  contributor_acknowledged: false,
 };
 
 function splitLines(value: string): string[] {
@@ -84,13 +103,195 @@ function formatBytes(n: number) {
 
 type Mode = "resume" | "manual";
 
+function ContributorTrustFields({
+  mode,
+  manual,
+  disabled,
+  onChange,
+  onContributionChange,
+}: {
+  mode: Mode;
+  manual: ManualState;
+  disabled: boolean;
+  onChange: (patch: Partial<ManualState>) => void;
+  onContributionChange: (type: ContributionType, checked: boolean) => void;
+}) {
+  const manualEntry = mode === "manual";
+  const required = manualEntry;
+  const suffix = manualEntry ? "manual" : "resume";
+
+  return (
+    <div className="space-y-5 rounded-xl border border-hairline bg-surface-raised p-4 sm:p-5">
+      <div>
+        <h3 className="text-sm font-semibold text-fg-primary">Career context and credibility</h3>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+          {manualEntry
+            ? "Add enough context for others to understand the experience behind your guidance."
+            : "Your resume supplies career details. Add any corrections, then provide the same required trust and contribution details."}
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-full-name`}>
+            Full name {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+          </Label>
+          <Input
+            id={`${suffix}-full-name`}
+            autoComplete="name"
+            placeholder="The name you use professionally"
+            value={manual.full_name}
+            onChange={(event) => onChange({ full_name: event.target.value })}
+            disabled={disabled}
+            required={required}
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-headline`}>
+            Current or most recent role {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+          </Label>
+          <Input
+            id={`${suffix}-headline`}
+            placeholder="e.g. Product Designer"
+            value={manual.headline}
+            onChange={(event) => onChange({ headline: event.target.value })}
+            disabled={disabled}
+            required={required}
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-industry`}>
+            Industry or area of practice {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+          </Label>
+          <Input
+            id={`${suffix}-industry`}
+            placeholder="e.g. Product design, finance"
+            value={manual.industry}
+            onChange={(event) => onChange({ industry: event.target.value })}
+            disabled={disabled}
+            required={required}
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-years`}>
+            Years of relevant experience {required ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}
+          </Label>
+          <Input
+            id={`${suffix}-years`}
+            type="number"
+            min={0}
+            max={60}
+            step={1}
+            inputMode="numeric"
+            placeholder="e.g. 5"
+            value={manual.years_of_experience}
+            onChange={(event) => onChange({ years_of_experience: event.target.value })}
+            disabled={disabled}
+            required={required}
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-linkedin`}>
+            LinkedIn profile <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id={`${suffix}-linkedin`}
+            type="url"
+            autoComplete="url"
+            placeholder="https://www.linkedin.com/in/your-name"
+            value={manual.linkedin_url}
+            onChange={(event) => onChange({ linkedin_url: event.target.value })}
+            disabled={disabled}
+            required
+            className="h-11"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor={`${suffix}-github`}>
+            GitHub profile <span className="text-destructive">*</span>
+          </Label>
+          <Input
+            id={`${suffix}-github`}
+            type="url"
+            autoComplete="url"
+            placeholder="https://github.com/your-handle"
+            value={manual.github_url}
+            onChange={(event) => onChange({ github_url: event.target.value })}
+            disabled={disabled}
+            required
+            className="h-11"
+          />
+        </div>
+      </div>
+
+      <p className="text-xs leading-relaxed text-muted-foreground">
+        Both public links are required for context. A link alone does not prove identity or guarantee approval.
+      </p>
+
+      <fieldset className="space-y-3">
+        <legend className="text-sm font-medium text-foreground">
+          What would you like to contribute? <span className="text-destructive">*</span>
+        </legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {CONTRIBUTION_TYPES.map((type) => (
+            <label
+              key={type}
+              className="flex min-h-11 cursor-pointer items-start gap-2 rounded-lg border border-border bg-background px-3 py-2.5 text-sm transition-colors hover:border-primary/50"
+            >
+              <input
+                type="checkbox"
+                checked={manual.contribution_types.includes(type)}
+                onChange={(event) => onContributionChange(type, event.target.checked)}
+                disabled={disabled}
+                className="mt-0.5 size-4 accent-primary"
+              />
+              <span>{CONTRIBUTION_LABELS[type]}</span>
+            </label>
+          ))}
+        </div>
+        <p className="text-xs text-muted-foreground">Select at least one.</p>
+      </fieldset>
+
+      <div className="rounded-lg border border-border bg-background px-4 py-3">
+        <p className="text-xs font-medium text-foreground">Write for clarity and protect people&apos;s privacy</p>
+        <ul className="mt-2 grid gap-1.5 text-xs leading-relaxed text-muted-foreground sm:grid-cols-2">
+          <li>Include the role, level, and interview stage.</li>
+          <li>Explain what happened and what you learned.</li>
+          <li>Use clear headings and specific details.</li>
+          <li>Remove names, personal data, and confidential material.</li>
+        </ul>
+      </div>
+
+      <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border bg-muted/30 p-3 text-xs leading-relaxed text-foreground">
+        <input
+          type="checkbox"
+          checked={manual.contributor_acknowledged}
+          onChange={(event) => onChange({ contributor_acknowledged: event.target.checked })}
+          disabled={disabled}
+          required
+          className="mt-0.5 size-4 shrink-0 accent-primary"
+        />
+        <span>
+          I confirm this profile represents me. I will share genuine experience or clearly identify other sources, and will not fabricate, copy, or sell someone else&apos;s content.
+        </span>
+      </label>
+    </div>
+  );
+}
+
 export default function CreateProfilePage() {
   const [mode, setMode] = useState<Mode>("resume");
   const [file, setFile] = useState<File | null>(null);
+  const [resumeProfileSaved, setResumeProfileSaved] = useState(false);
+  const [resumeProfileEmail, setResumeProfileEmail] = useState("");
   const [uploadEmail, setUploadEmail] = useState("");
   const [manual, setManual] = useState<ManualState>(initialManual);
   const [isLoading, setIsLoading] = useState(false);
-  const [loadingPhase, setLoadingPhase] = useState<"parse" | "score" | null>(null);
+  const [loadingPhase, setLoadingPhase] = useState<"parse" | "save" | "score" | null>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [authReady, setAuthReady] = useState(false);
@@ -133,15 +334,32 @@ export default function CreateProfilePage() {
     []
   );
 
+  function updateManual(patch: Partial<ManualState>) {
+    setManual((current) => ({ ...current, ...patch }));
+  }
+
+  function updateContribution(type: ContributionType, checked: boolean) {
+    setManual((current) => ({
+      ...current,
+      contribution_types: checked
+        ? Array.from(new Set([...current.contribution_types, type]))
+        : current.contribution_types.filter((item) => item !== type),
+    }));
+  }
+
   const onDrop = useCallback((files: File[]) => {
     const next = files[0];
     if (!next) return;
     setFile(next);
+    setResumeProfileSaved(false);
+    setResumeProfileEmail("");
     setError("");
   }, []);
 
   const onDropRejected = useCallback(() => {
     setFile(null);
+    setResumeProfileSaved(false);
+    setResumeProfileEmail("");
     setError(`Use a PDF or Word document (.docx) under ${MAX_RESUME_UPLOAD_LABEL}.`);
   }, []);
 
@@ -158,37 +376,76 @@ export default function CreateProfilePage() {
     event.preventDefault();
     if (!file) return;
 
-    setIsLoading(true);
-    setLoadingPhase("parse");
     setError("");
     setMessage("");
+    const years = manual.years_of_experience.trim()
+      ? Number(manual.years_of_experience)
+      : undefined;
+    const contributorDetails = profileContributorIntakeSchema.safeParse({
+      full_name: manual.full_name.trim(),
+      headline: manual.headline.trim(),
+      industry: manual.industry.trim(),
+      years_of_experience: years,
+      linkedin_url: manual.linkedin_url.trim(),
+      github_url: manual.github_url.trim(),
+      contribution_types: manual.contribution_types,
+      contributor_acknowledged: manual.contributor_acknowledged,
+    });
+    if (!contributorDetails.success) {
+      setError(contributorDetails.error.issues[0]?.message ?? "Please check your contributor details.");
+      return;
+    }
+
+    setIsLoading(true);
+    setLoadingPhase(resumeProfileSaved ? "save" : "parse");
     try {
       await requireSignedInUser();
-      const data = new FormData();
-      data.append("file", file);
-      if (uploadEmail.trim()) data.append("email", uploadEmail.trim());
+      let profileEmail = resumeProfileEmail;
+      if (!resumeProfileSaved) {
+        const data = new FormData();
+        data.append("file", file);
+        if (uploadEmail.trim()) data.append("email", uploadEmail.trim());
 
-      const parseRes = await fetch(parseResumePath(), {
-        method: "POST",
-        headers: await withSupabaseAuthHeaders(),
-        body: data,
+        const parseRes = await fetch(parseResumePath(), {
+          method: "POST",
+          headers: await withSupabaseAuthHeaders(),
+          body: data,
+          credentials: "include",
+        });
+        const parseJson = await readApiJson(parseRes);
+        if (!parseRes.ok) {
+          if (parseRes.status === 401) {
+            hardNavigate(loginRedirectPath("/create-profile"));
+            return;
+          }
+          throw new Error(apiErrorMessage(parseJson) || "Could not process your resume.");
+        }
+
+        const profile =
+          parseJson && typeof parseJson === "object" && "profile" in parseJson
+            ? (parseJson as { profile?: { email?: string } }).profile
+            : undefined;
+        profileEmail =
+          (typeof profile?.email === "string" && profile.email.trim()) || uploadEmail.trim();
+        setResumeProfileEmail(profileEmail);
+        setResumeProfileSaved(true);
+      }
+
+      setLoadingPhase("save");
+      const saveRes = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: await withSupabaseAuthHeaders({ "Content-Type": "application/json" }),
         credentials: "include",
+        body: JSON.stringify(contributorDetails.data),
       });
-      const parseJson = await readApiJson(parseRes);
-      if (!parseRes.ok) {
-        if (parseRes.status === 401) {
+      const saveJson = await readApiJson(saveRes);
+      if (!saveRes.ok) {
+        if (saveRes.status === 401) {
           hardNavigate(loginRedirectPath("/create-profile"));
           return;
         }
-        throw new Error(apiErrorMessage(parseJson) || "Could not process your resume.");
+        throw new Error(apiErrorMessage(saveJson) || "Could not save contributor details.");
       }
-
-      const profile =
-        parseJson && typeof parseJson === "object" && "profile" in parseJson
-          ? (parseJson as { profile?: { email?: string } }).profile
-          : undefined;
-      const email =
-        (typeof profile?.email === "string" && profile.email.trim()) || uploadEmail.trim();
 
       setLoadingPhase("score");
       const session = await ensureClientSession();
@@ -197,7 +454,7 @@ export default function CreateProfilePage() {
           method: "POST",
           headers: await withSupabaseAuthHeaders({ "Content-Type": "application/json" }),
           credentials: "include",
-          body: JSON.stringify(email ? { email } : {}),
+          body: JSON.stringify(profileEmail ? { email: profileEmail } : {}),
         });
       }
 
@@ -222,10 +479,12 @@ export default function CreateProfilePage() {
     setMessage("");
     try {
       await requireSignedInUser();
-      const parsed = profileManualInputSchema.safeParse({
+      const parsed = profileContributorInputSchema.safeParse({
         email: manual.email.trim(),
         full_name: manual.full_name.trim(),
         headline: manual.headline.trim(),
+        industry: manual.industry.trim(),
+        years_of_experience: Number(manual.years_of_experience),
         summary: manual.summary.trim(),
         location: manual.location.trim(),
         linkedin_url: manual.linkedin_url.trim(),
@@ -234,6 +493,8 @@ export default function CreateProfilePage() {
         skills: splitLines(manual.skills),
         experience: splitLines(manual.experience),
         education: splitLines(manual.education),
+        contribution_types: manual.contribution_types,
+        contributor_acknowledged: manual.contributor_acknowledged,
       });
       if (!parsed.success) {
         throw new Error(parsed.error.issues[0]?.message ?? "Please check your profile details.");
@@ -282,10 +543,10 @@ export default function CreateProfilePage() {
     return (
       <AuthSplitShell
         wide
-        panelEyebrow="Get started"
-        panelHeadline="Build a profile recruiters skim in seconds."
+        panelEyebrow="Your WorkGraph profile"
+        panelHeadline="Make good interview advice easier to trust."
         panelDescription="Checking your session…"
-        highlights={["Secure sign-in required", "Resume import", "Manual entry"]}
+        highlights={["Choose resume upload or manual entry", "Add required LinkedIn and GitHub profiles", "Share clear, privacy-safe guidance"]}
       >
         <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
           <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
@@ -298,21 +559,21 @@ export default function CreateProfilePage() {
   return (
     <AuthSplitShell
       wide
-      panelEyebrow="Get started"
-      panelHeadline="Build a profile recruiters skim in seconds."
-      panelDescription="Upload once or type it in — refine headlines, links, and bullets anytime."
+      panelEyebrow="A stronger community starts with trust"
+      panelHeadline="Make good interview advice easier to trust."
+      panelDescription="Add enough work context for people to understand your experience, then share guidance with clarity and care."
       highlights={[
-        "Smart resume import (PDF & DOCX)",
-        "Structured sections hiring teams expect",
-        "ATS-aware polish after you save",
+        "Upload a PDF or DOCX resume, or fill out the profile yourself",
+        "LinkedIn and GitHub links are required for context",
+        "Clear prompts help keep shared experiences useful and respectful",
       ]}
     >
       <div className="wg-auth-enter space-y-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Create your profile</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Set up your contributor profile</h2>
             <p className="mt-2 max-w-xl text-md leading-relaxed text-muted-foreground">
-              Signed-in accounts only. Choose import or manual entry — you can edit everything later.
+              Account created. Choose resume upload or manual entry. Both paths ask for the same public profile links and contribution guidelines.
             </p>
           </div>
           <Button asChild variant="link" className="shrink-0 px-0">
@@ -373,8 +634,16 @@ export default function CreateProfilePage() {
                     />
                   </div>
 
+                  <ContributorTrustFields
+                    mode="resume"
+                    manual={manual}
+                    disabled={isLoading}
+                    onChange={updateManual}
+                    onContributionChange={updateContribution}
+                  />
+
                   <div className="space-y-2">
-                    <Label>Resume file</Label>
+                    <Label htmlFor="resume-upload">Resume file <span className="text-destructive">*</span></Label>
                     <p className="text-xs text-muted-foreground">
                       PDF or DOCX · up to {MAX_RESUME_UPLOAD_LABEL} ({formatBytes(MAX_RESUME_UPLOAD_BYTES)})
                     </p>
@@ -390,7 +659,7 @@ export default function CreateProfilePage() {
                           isLoading && "pointer-events-none opacity-50"
                         )}
                       >
-                        <input {...getInputProps()} />
+                        <input {...getInputProps({ id: "resume-upload" })} />
                         <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-background shadow-md ring-1 ring-border">
                           <FileText className="h-6 w-6 text-primary" aria-hidden />
                         </div>
@@ -406,7 +675,17 @@ export default function CreateProfilePage() {
                           <p className="truncate text-sm font-medium text-foreground">{file.name}</p>
                           <p className="text-xs text-muted-foreground">{formatBytes(file.size)}</p>
                         </div>
-                        <Button type="button" variant="ghost" size="sm" disabled={isLoading} onClick={() => setFile(null)}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={isLoading}
+                          onClick={() => {
+                            setFile(null);
+                            setResumeProfileSaved(false);
+                            setResumeProfileEmail("");
+                          }}
+                        >
                           Remove
                         </Button>
                       </div>
@@ -417,7 +696,11 @@ export default function CreateProfilePage() {
                     {isLoading ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                        {loadingPhase === "score" ? "Finalizing…" : "Reading resume…"}
+                        {loadingPhase === "parse"
+                          ? "Reading resume…"
+                          : loadingPhase === "save"
+                            ? "Saving profile details…"
+                            : "Finalizing…"}
                       </>
                     ) : (
                       <>
@@ -463,31 +746,17 @@ export default function CreateProfilePage() {
                         className="h-11"
                       />
                     </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="manual-name">Full name</Label>
-                      <Input
-                        id="manual-name"
-                        type="text"
-                        autoComplete="name"
-                        placeholder="Jordan Lee"
-                        value={manual.full_name}
-                        onChange={(e) => setManual((p) => ({ ...p, full_name: e.target.value }))}
-                        disabled={isLoading}
-                        className="h-11"
-                      />
-                    </div>
-                    <div className="space-y-2 sm:col-span-2">
-                      <Label htmlFor="manual-headline">Professional headline</Label>
-                      <Input
-                        id="manual-headline"
-                        type="text"
-                        placeholder="Product engineer · ML infrastructure"
-                        value={manual.headline}
-                        onChange={(e) => setManual((p) => ({ ...p, headline: e.target.value }))}
-                        disabled={isLoading}
-                        className="h-11"
-                      />
-                    </div>
+                  </div>
+
+                  <ContributorTrustFields
+                    mode="manual"
+                    manual={manual}
+                    disabled={isLoading}
+                    onChange={updateManual}
+                    onContributionChange={updateContribution}
+                  />
+
+                  <div className="grid gap-5 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="manual-location">Location</Label>
                       <Input
@@ -496,30 +765,6 @@ export default function CreateProfilePage() {
                         placeholder="Chennai, India"
                         value={manual.location}
                         onChange={(e) => setManual((p) => ({ ...p, location: e.target.value }))}
-                        disabled={isLoading}
-                        className="h-11"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="manual-li">LinkedIn</Label>
-                      <Input
-                        id="manual-li"
-                        type="url"
-                        placeholder="https://linkedin.com/in/…"
-                        value={manual.linkedin_url}
-                        onChange={(e) => setManual((p) => ({ ...p, linkedin_url: e.target.value }))}
-                        disabled={isLoading}
-                        className="h-11"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="manual-gh">GitHub</Label>
-                      <Input
-                        id="manual-gh"
-                        type="url"
-                        placeholder="https://github.com/…"
-                        value={manual.github_url}
-                        onChange={(e) => setManual((p) => ({ ...p, github_url: e.target.value }))}
                         disabled={isLoading}
                         className="h-11"
                       />
@@ -551,8 +796,8 @@ export default function CreateProfilePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="manual-skills">Skills</Label>
-                    <p className="text-xs text-muted-foreground">One per line.</p>
+                    <Label htmlFor="manual-skills">Areas of expertise <span className="text-destructive">*</span></Label>
+                    <p className="text-xs text-muted-foreground">Add at least one, one per line.</p>
                     <Textarea
                       id="manual-skills"
                       rows={4}
@@ -564,8 +809,8 @@ export default function CreateProfilePage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="manual-exp">Experience</Label>
-                    <p className="text-xs text-muted-foreground">Bullets or roles, one per line.</p>
+                    <Label htmlFor="manual-exp">Relevant experience <span className="text-destructive">*</span></Label>
+                    <p className="text-xs text-muted-foreground">Add at least one role, internship, or relevant project. Use one entry per line.</p>
                     <Textarea
                       id="manual-exp"
                       rows={4}

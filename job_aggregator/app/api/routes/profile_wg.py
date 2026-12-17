@@ -22,9 +22,13 @@ class ProfileUpsertBody(BaseModel):
     summary: str | None = None
     location: str | None = None
     phone: str | None = None
+    years_of_experience: int | None = None
+    industry: str | None = None
     linkedin_url: str | None = None
     github_url: str | None = None
     website_url: str | None = None
+    contribution_types: list[str] | None = None
+    contributor_acknowledged: bool | None = None
     skills: list[str] = Field(default_factory=list)
     education: list[dict[str, Any]] = Field(default_factory=list)
     work_experience: list[dict[str, Any]] = Field(default_factory=list)
@@ -54,5 +58,16 @@ def profile_upsert(
     db: Session = Depends(get_db),
 ) -> dict:
     row = upsert_profile(db, user_id, body.model_dump(exclude_none=True))
+    db.commit()
+    return {"profile": row}
+
+
+@router.patch("/me")
+def profile_patch(
+    body: ProfileUpsertBody,
+    user_id: uuid.UUID = Depends(require_user_id),
+    db: Session = Depends(get_db),
+) -> dict:
+    row = upsert_profile(db, user_id, body.model_dump(exclude_unset=True, exclude_none=True))
     db.commit()
     return {"profile": row}
