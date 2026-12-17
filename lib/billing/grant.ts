@@ -88,7 +88,7 @@ export async function grantPass(
     throw new BillingError("Could not record the payment.", 503, "plans_unavailable");
   }
   const plan = resolved.kind === "ok" ? resolved.plan : null;
-  if (!plan || !isAcceptedPassAmount(plan, payment.amountPaise) || payment.currency !== plan.currency) {
+  if (!plan || !isAcceptedPassAmount(plan, payment.amountPaise, payment.currency)) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
   }
 

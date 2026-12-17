@@ -8,7 +8,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireStaffPage } from "@/lib/access/require-staff";
 import { can } from "@/lib/admin/permissions";
 import { loadUserDetail, type GrantView } from "@/lib/admin/read-user-detail";
-import { formatUsdFromRupees } from "@/lib/billing/usd";
+import { formatUsdCharge, formatUsdFromRupees } from "@/lib/billing/usd";
 import { uuidSchema } from "@/lib/validation/primitives";
 
 export const dynamic = "force-dynamic";
@@ -119,7 +119,7 @@ export default async function AdminUserPage({ params }: { params: Promise<{ id: 
                 {list.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>{p.planId}</TableCell>
-                    <TableCell>{formatUsdFromRupees(p.amountPaise / 100)}</TableCell>
+                    <TableCell>{p.currency === "USD" ? formatUsdCharge(p.amountPaise) : formatUsdFromRupees(p.amountPaise / 100)}</TableCell>
                     <TableCell>{p.status}</TableCell>
                     <TableCell>{formatDate(p.grantedUntil)}</TableCell>
                     <TableCell>{formatDate(p.createdAt)}</TableCell>

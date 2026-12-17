@@ -1,7 +1,6 @@
 /** The built-in catalog, used when the plan tables do not exist yet. Mirrors the SQL seed. */
 import { builtInPaidLimit, freeMonthlyLimit } from "@/lib/access/limits";
 import { PASS_PLANS } from "@/lib/billing/plans";
-import { usdToPaise } from "@/lib/billing/usd";
 import { PAID_FEATURES } from "@/lib/subscription/features";
 
 import type { Catalog, PlanLimitRow, PlanRecord } from "./types";
@@ -49,7 +48,7 @@ export function fallbackCatalog(): Catalog {
   return { source: "constants", plans: fallbackPlans(), limits: fallbackLimits() };
 }
 
-/** Rupee amount Razorpay charges for a dollar price in cents. One conversion, shared with checkout. */
+/** Amount charged for a dollar price in cents. Checkout is in dollars, so it is the price itself. */
 export function chargeForCents(priceUsdCents: number): number {
-  return usdToPaise(priceUsdCents / 100);
+  return Math.round(priceUsdCents);
 }

@@ -8,7 +8,7 @@ import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingF
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
 import { repeatSavings, type SeekerBillingPeriod } from "@/lib/billing/pricing-display";
-import { formatRupeeCharge, formatUsdCents } from "@/lib/billing/usd";
+import { formatUsdCents } from "@/lib/billing/usd";
 import type { PricingPass, PricingView } from "@/lib/plans/pricing-types";
 import { cn } from "@/lib/utils";
 
@@ -88,7 +88,7 @@ export function SeekerPricing({
               label: selected.label,
               priceLabel: formatUsdCents(selected.usdCents),
               amountPaise: selected.amountPaise,
-              currency: "INR",
+              currency: "USD",
             },
           ]
         : [],
@@ -185,7 +185,7 @@ export function SeekerPricing({
               {formatUsdCents(selected.usdCents)}
             </Text>
             <Text role="caption" className="text-ink-subtle">
-              Charged as {formatRupeeCharge(selected.amountPaise)}.
+              Charged as {formatUsdCents(selected.amountPaise)}.
             </Text>
           </div>
           <PassIncludes pass={selected} />

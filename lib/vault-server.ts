@@ -424,8 +424,9 @@ export type VaultCheckoutPayload = {
   kind: "vault";
   experienceId: string;
   orderId: string;
+  /** US cents. */
   amount: number;
-  currency: "INR";
+  currency: "USD";
   keyId: string;
 };
 

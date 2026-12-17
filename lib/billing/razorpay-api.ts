@@ -3,8 +3,9 @@ import { BillingError } from "./errors";
 const ORDERS_URL = "https://api.razorpay.com/v1/orders";
 
 export type RazorpayOrderInput = {
+  /** Smallest currency unit: US cents. */
   amountPaise: number;
-  currency: "INR";
+  currency: "USD";
   receipt: string;
   notes: { user_id: string; plan_id: string };
 };

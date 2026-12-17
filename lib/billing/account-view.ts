@@ -1,7 +1,8 @@
 /** Pure view models for /account/subscription. No database, no clock (callers pass `now`). */
 import type { AccessGrant } from "@/lib/access/types";
 
-import { formatInrFromPaise, formatPassUntil } from "./display";
+import { formatPassUntil } from "./display";
+import { formatPaymentAmount } from "./usd";
 
 export type PlanStatus =
   | { kind: "founder" }
@@ -63,6 +64,8 @@ export type PaymentRowInput = {
   id: string;
   planId: string;
   amountPaise: number;
+  /** Currency of the payment. Rows from before the switch to dollars are INR. */
+  currency?: string;
   status: string;
   createdAt: string;
   refundAmountPaise: number | null;
@@ -95,10 +98,10 @@ export function toPaymentRow(row: PaymentRowInput, planName: string | null): Pay
   return {
     id: row.id,
     what: describePaymentWhat(row.planId, planName),
-    amount: formatInrFromPaise(row.amountPaise),
+    amount: formatPaymentAmount(row.amountPaise, row.currency ?? "INR"),
     statusLabel: partial ? "Partly refunded" : (STATUS_LABEL[row.status] ?? "Unknown"),
     date: formatPassUntil(row.createdAt).replace(/ IST$/, ""),
-    refundNote: refunded > 0 ? `${formatInrFromPaise(refunded)} refunded` : null,
+    refundNote: refunded > 0 ? `${formatPaymentAmount(refunded, row.currency ?? "INR")} refunded` : null,
   };
 }
 

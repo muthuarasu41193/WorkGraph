@@ -1,5 +1,6 @@
 import { BillingError } from "./errors";
 import type { PaymentRecord } from "./grant";
+import { rupeesToChargeCents } from "./usd";
 import { parseVaultExperienceId } from "./vault-plan";
 
 export type VaultGrantDeps = {
@@ -66,8 +67,10 @@ export async function grantVault(
   if (priceInr == null || priceInr <= 0) {
     throw new BillingError("Experience not found.", 404, "vault_not_found");
   }
-  const expectedPaise = Math.round(priceInr * 100);
-  if (payment.amountPaise !== expectedPaise || payment.currency !== "INR") {
+  // New orders are in US cents. Orders opened before the switch to dollars are rupees in paise.
+  const expectedMinor =
+    payment.currency === "INR" ? Math.round(priceInr * 100) : rupeesToChargeCents(priceInr);
+  if (payment.amountPaise !== expectedMinor || (payment.currency !== "USD" && payment.currency !== "INR")) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
   }
 
