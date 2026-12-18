@@ -12,10 +12,11 @@ import {
 
 import { recordEvent } from "@/lib/metrics/record";
 
+import { currencyFromHeaders, type ChargeCurrency } from "./currency";
 import { BillingError, isBillingError } from "./errors";
 import type { GrantResult } from "./grant";
 import type { VaultGrantResult } from "./grant-vault";
-import { getPlan, type PassPlan } from "./plans";
+import { chargeAmount, getPlan, type PassPlan } from "./plans";
 import type { PlanResolution } from "./plan-source";
 import { verifyPaymentSignature, verifyWebhookSignature } from "./signature";
 import { processWebhookEvent, type WebhookProcessDeps } from "./webhook";
@@ -36,7 +37,7 @@ export type CreateOrderDeps = {
   keyId: () => string;
   createOrder: (input: {
     amountPaise: number;
-    currency: "USD";
+    currency: ChargeCurrency;
     receipt: string;
     notes: { user_id: string; plan_id: string };
   }) => Promise<{ id: string; amount: number; currency: string }>;
@@ -111,9 +112,11 @@ async function resolveOrderPlan(planId: string, deps: CreateOrderDeps): Promise<
 async function createPassOrder(
   userId: string,
   planId: string,
+  currency: ChargeCurrency,
   deps: CreateOrderDeps,
 ): Promise<NextResponse> {
   const plan = await resolveOrderPlan(planId, deps);
+  const amount = chargeAmount(plan, currency);
   const keyId = deps.keyId().trim();
   if (!keyId) {
     throw new BillingError("Payments are not available right now.", 503, "billing_unconfigured");
@@ -121,12 +124,12 @@ async function createPassOrder(
 
   const id = (deps.newId ?? (() => crypto.randomUUID()))();
   const created = await deps.createOrder({
-    amountPaise: plan.amountPaise,
-    currency: plan.currency,
+    amountPaise: amount,
+    currency,
     receipt: id,
     notes: { user_id: userId, plan_id: plan.id },
   });
-  if (created.amount !== plan.amountPaise || created.currency !== plan.currency) {
+  if (created.amount !== amount || created.currency !== currency) {
     throw new BillingError("Could not start the payment. Please try again.", 502, "amount_mismatch");
   }
 
@@ -134,16 +137,16 @@ async function createPassOrder(
     id,
     userId,
     planId: plan.id,
-    amountPaise: plan.amountPaise,
-    currency: plan.currency,
+    amountPaise: amount,
+    currency,
     providerOrderId: created.id,
   });
 
   return NextResponse.json({
     kind: "pass",
     orderId: created.id,
-    amount: plan.amountPaise,
-    currency: plan.currency,
+    amount,
+    currency,
     keyId,
   });
 }
@@ -153,7 +156,7 @@ export type VaultCheckoutSession = {
   experienceId: string;
   orderId: string;
   amount: number;
-  currency: "USD";
+  currency: ChargeCurrency;
   keyId: string;
 };
 
@@ -173,6 +176,7 @@ export type VaultCheckoutDeps = Pick<
 export async function createVaultCheckoutSession(
   userId: string,
   experienceId: string,
+  currency: ChargeCurrency,
   deps: VaultCheckoutDeps,
 ): Promise<VaultCheckoutSession> {
   const keyId = deps.keyId().trim();
@@ -182,12 +186,12 @@ export async function createVaultCheckoutSession(
 
   const listing = await deps.loadVaultListing(experienceId);
   const purchase = await deps.loadVaultPurchase(experienceId, userId);
-  const resolved = resolveVaultOrderAmount({ buyerId: userId, listing, purchase });
+  const resolved = resolveVaultOrderAmount({ buyerId: userId, listing, purchase, currency });
 
   const purchaseId = await deps.ensurePendingVaultPurchase({
     experienceId: resolved.experienceId,
     buyerId: userId,
-    // The purchase row records the listing's rupee price; the charge itself is in dollars.
+    // The purchase row records the listing's rupee price, whichever currency is charged.
     amountInr: Math.round(listing?.priceInr ?? 0),
     existingPurchaseId: resolved.existingPurchaseId,
   });
@@ -239,10 +243,10 @@ export async function handleCreateOrder(request: Request, deps: CreateOrderDeps)
     }
 
     if (isVaultOrderBody(body)) {
-      const checkout = await createVaultCheckoutSession(user.id, body.experienceId, deps);
+      const checkout = await createVaultCheckoutSession(user.id, body.experienceId, currencyFromHeaders(request.headers), deps);
       return NextResponse.json(checkout);
     }
-    return await createPassOrder(user.id, body.planId, deps);
+    return await createPassOrder(user.id, body.planId, currencyFromHeaders(request.headers), deps);
   } catch (error) {
     return billingResponse(error, route);
   }

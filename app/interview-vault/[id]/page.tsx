@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import VaultExperienceDetail from "@/components/vault/VaultExperienceDetail";
 import { getSessionUser } from "@/lib/auth/session-server";
+import { requestCurrency } from "@/lib/billing/request-currency";
 import {
   getExperienceView,
   getRelatedExperiences,
@@ -33,8 +34,11 @@ export default async function VaultExperiencePage({ params }: PageProps) {
     view.unlocked ? 0 : countResourceLinks(id),
   ]);
 
+  const chargeCurrency = await requestCurrency();
+
   return (
     <VaultExperienceDetail
+      chargeCurrency={chargeCurrency}
       experience={view.experience}
       preview={view.preview}
       resources={resources}

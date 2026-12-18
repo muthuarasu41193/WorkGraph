@@ -1,6 +1,8 @@
 "use client";
 
-import { formatUsdCharge, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
+import type { ChargeCurrency } from "@/lib/billing/currency";
+import { formatPaymentAmount, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
+import { inrToPaise } from "@/lib/billing/vault-plan";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -58,6 +60,8 @@ type Props = {
   unlocked: boolean;
   isOwner: boolean;
   initialReviews: VaultReview[];
+  /** What this visitor is charged in, decided by the server. */
+  chargeCurrency: ChargeCurrency;
   related: VaultExperienceListItem[];
   isLoggedIn: boolean;
   evidenceLabels: VaultEvidenceLabelPublic[];
@@ -129,6 +133,7 @@ function StarRating({ value, onChange }: { value: number; onChange?: (v: number)
 }
 
 export default function VaultExperienceDetail({
+  chargeCurrency,
   experience,
   preview,
   fullContent,
@@ -183,13 +188,15 @@ export default function VaultExperienceDetail({
     window.location.reload();
   }
 
+  const chargeAmountMinor =
+    chargeCurrency === "USD" ? rupeesToChargeCents(experience.price_inr) : inrToPaise(experience.price_inr);
+
   function openCheckout(checkout: CheckoutPayload) {
     const Ctor = checkoutCtor();
     if (!Ctor || !checkout.orderId || !checkout.keyId || checkout.amount == null || !checkout.currency) {
       throw new Error("Checkout could not load. Try again.");
     }
-    const expectedCents = rupeesToChargeCents(experience.price_inr);
-    if (checkout.amount !== expectedCents || checkout.currency !== "USD") {
+    if (checkout.amount !== chargeAmountMinor || checkout.currency !== chargeCurrency) {
       throw new Error("Checkout could not be started.");
     }
     const instance = new Ctor({
@@ -480,7 +487,7 @@ export default function VaultExperienceDetail({
                       {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      You will be charged {formatUsdCharge(rupeesToChargeCents(experience.price_inr))}.
+                      You will be charged {formatPaymentAmount(chargeAmountMinor, chargeCurrency)}.
                     </p>
                     <p className="max-w-xs text-center text-xs text-muted-foreground">
                       Refunds follow the{" "}

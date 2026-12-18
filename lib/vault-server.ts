@@ -3,7 +3,9 @@ import { cookies } from "next/headers";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
+import type { ChargeCurrency } from "@/lib/billing/currency";
 import { createVaultCheckoutSession } from "@/lib/billing/handlers";
+import { requestCurrency } from "@/lib/billing/request-currency";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import {
@@ -424,9 +426,9 @@ export type VaultCheckoutPayload = {
   kind: "vault";
   experienceId: string;
   orderId: string;
-  /** US cents. */
+  /** Paise or US cents, matching `currency`. */
   amount: number;
-  currency: "USD";
+  currency: ChargeCurrency;
   keyId: string;
 };
 
@@ -736,7 +738,7 @@ export async function purchaseExperience(experienceId: string): Promise<VaultPur
   // Paid unlock: Razorpay checkout. Amount comes from the published listing on the server.
   // Content unlocks only after payment_status becomes verified (verify route / webhook).
   try {
-    const checkout = await createVaultCheckoutSession(user.id, experienceId, productionOrderDeps());
+    const checkout = await createVaultCheckoutSession(user.id, experienceId, await requestCurrency(), productionOrderDeps());
     return {
       ok: true,
       unlocked: false,

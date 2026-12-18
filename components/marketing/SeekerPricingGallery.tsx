@@ -36,7 +36,7 @@ const LONG_FAQ = [
     question:
       "How does billing work when I am comparing a thirty-day Pass with a ninety-day Pass and I also want to know whether the charge will appear in my local currency statement?",
     answer:
-      "Prices are shown and charged in US dollars. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again. Statements from your bank may show a converted amount.",
+      "Prices are shown in US dollars. Buyers in India are charged in rupees; everyone else is charged in US dollars. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again. Statements from your bank may show a converted amount.",
   },
   {
     id: "data",
@@ -61,7 +61,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="populated"
         />
       </Block>
@@ -70,7 +70,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="loading"
         />
       </Block>
@@ -79,7 +79,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="empty"
         />
       </Block>
@@ -88,7 +88,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="error"
         />
       </Block>
@@ -97,7 +97,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={true}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="populated"
         />
       </Block>
@@ -106,7 +106,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           faqItems={LONG_FAQ}
           state="populated"
         />
@@ -116,7 +116,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <SeekerPricing
           pricing={pricing}
           signedIn={false}
-          taxWording={passPriceNote()}
+          taxWording={passPriceNote("INR")}
           state="populated"
         />
       </Block>

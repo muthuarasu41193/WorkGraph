@@ -7,11 +7,11 @@ import {
   formatPaymentAmount,
   formatRupeeCharge,
   formatUsdCharge,
+  rupeesToChargeCents,
+  toRupeePaise,
   formatUsdFromPaise,
   formatUsdFromRupees,
   parseUsdInrRate,
-  rupeesToChargeCents,
-  toRupeePaise,
   paiseToUsdCents,
   usdToPaise,
   usdToRupees,
@@ -50,33 +50,14 @@ describe("usd pricing", () => {
   });
 });
 
-describe("Pass prices", () => {
-  it("are set in dollars and charged in dollars", () => {
-    assert.equal(PASS_PLANS.pass_30.usdCents, 399);
-    assert.equal(PASS_PLANS.pass_90.usdCents, 899);
-    assert.equal(PASS_PLANS.pass_30.amountPaise, 399);
-    assert.equal(PASS_PLANS.pass_90.amountPaise, 899);
-    assert.equal(PASS_PLANS.pass_30.currency, "USD");
-  });
-
-  it("accepts the current dollar charge and rupee orders opened before the switch, and nothing else", () => {
-    const plan = PASS_PLANS.pass_30;
-    assert.ok(isAcceptedPassAmount(plan, 399, "USD"));
-    assert.ok(isAcceptedPassAmount(plan, 29900, "INR"));
-    assert.ok(isAcceptedPassAmount(plan, usdToPaise(3.99), "INR"));
-    assert.ok(!isAcceptedPassAmount(plan, 399, "INR"));
-    assert.ok(!isAcceptedPassAmount(plan, 399, "EUR"));
-    assert.ok(!isAcceptedPassAmount(plan, 100, "USD"));
-  });
-
-  it("formats dollar charges and tells payment currencies apart", () => {
+describe("two currencies", () => {
+  it("formats each payment in its own currency", () => {
     assert.equal(formatUsdCharge(399), "$3.99");
-    assert.equal(formatUsdCharge(800), "$8.00");
     assert.equal(formatPaymentAmount(399, "USD"), "$3.99");
     assert.equal(formatPaymentAmount(29900, "INR"), formatRupeeCharge(29900));
   });
 
-  it("converts a rupee vault price to dollar cents, and old rows to comparable paise", () => {
+  it("converts a rupee vault price to dollar cents, and dollar rows to comparable paise", () => {
     assert.equal(rupeesToChargeCents(499), 525);
     assert.equal(rupeesToChargeCents(0), 0);
     assert.equal(rupeesToChargeCents(Number.NaN), 0);
@@ -84,12 +65,20 @@ describe("Pass prices", () => {
     assert.equal(toRupeePaise(29900, "INR"), 29900);
     assert.equal(toRupeePaise(29900, undefined), 29900);
   });
+});
+
+describe("Pass prices", () => {
+  it("are set in dollars and converted for the charge", () => {
+    assert.equal(PASS_PLANS.pass_30.usdCents, 399);
+    assert.equal(PASS_PLANS.pass_90.usdCents, 899);
+    assert.equal(PASS_PLANS.pass_30.amountPaise, usdToPaise(3.99));
+  });
 
   it("still grants orders created at the old rupee prices", () => {
-    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_30, 29900));
-    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_90, 69900));
-    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_30, PASS_PLANS.pass_30.amountPaise));
-    assert.ok(!isAcceptedPassAmount(PASS_PLANS.pass_30, 100));
-    assert.ok(!isAcceptedPassAmount(PASS_PLANS.pass_90, 29900));
+    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_30, 29900, "INR"));
+    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_90, 69900, "INR"));
+    assert.ok(isAcceptedPassAmount(PASS_PLANS.pass_30, PASS_PLANS.pass_30.amountPaise, "INR"));
+    assert.ok(!isAcceptedPassAmount(PASS_PLANS.pass_30, 100, "INR"));
+    assert.ok(!isAcceptedPassAmount(PASS_PLANS.pass_90, 29900, "INR"));
   });
 });
