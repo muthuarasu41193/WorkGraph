@@ -13,13 +13,15 @@ export type ShellDest = {
 /** The sidebar items, then the account menu. */
 export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
-  { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
+  { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
+  { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true, group: "primary" },
+  { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume", tab: false, group: "primary" },
+  { href: "/notes", label: "Notes & to-dos", short: "Notes", tab: false, group: "primary" },
   { href: "/profile?view=cover-letters", label: "Cover Letter Builder", short: "Letters", tab: false, group: "primary" },
-  { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: true, group: "primary" },
-  { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: false, group: "account" },
+  { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: false, group: "primary" },
+  { href: "/account/subscription", label: "Plan and billing", short: "Plan", tab: false, group: "account" },
   { href: "/prep-pack", label: "Interview prep", short: messages.shellPrep, tab: false, group: "account" },
-  { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume Intelligence", tab: false, group: "account" },
   { href: "/profile?view=hidden-jobs", label: "Dismissed jobs", short: "Dismissed jobs", tab: false, group: "account" },
   { href: "/profile?view=profile", label: messages.shellProfile, short: messages.shellProfile, tab: false, group: "account" },
   { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
@@ -35,6 +37,7 @@ export function shellInitials(name: string | null | undefined, email: string | n
 export function shellTitle(pathname: string): string {
   if (pathname.startsWith("/jobs/")) return messages.shellJob
   if (pathname.startsWith("/jobs")) return messages.shellJobs
+  if (pathname.startsWith("/notes")) return "Notes and to-dos"
   if (pathname.startsWith("/tracker")) return messages.shellTracker
   if (pathname.startsWith("/onboarding")) return messages.shellOnboarding
   return messages.shellHome
