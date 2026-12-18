@@ -19,6 +19,29 @@ export default function DashboardPreviewPage() {
       <AppShell userId="preview" email="muthu@example.com" name="Muthu Arasu" headline="Chief Executive Officer">
         <div className="mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">
           <DashboardView
+            plan={{
+              headline: "No active WorkGraph Pass. You are on the free plan.",
+              isFree: true,
+              usage: [
+                { feature: "cover_letter", label: "Cover letters", usage: "1 of 3 used this month", used: 1, limit: 3, resetsAt: null },
+                { feature: "tailoring", label: "Resume tailoring", usage: "2 of 2 used this month", used: 2, limit: 2, resetsAt: null },
+              ],
+              passes: [
+                { id: "pass_30", label: "30-day Pass", price: "₹499", days: 30 },
+                { id: "pass_90", label: "90-day Pass", price: "₹999", days: 90 },
+              ],
+              priceNote: "Sample prices for the layout preview.",
+            }}
+            pipeline={{
+              stages: [
+                { status: "saved", label: "Saved", count: 2 },
+                { status: "applied", label: "Applied", count: 5 },
+                { status: "screening", label: "Screening", count: 1 },
+                { status: "interview", label: "Interview", count: 1 },
+                { status: "offer", label: "Offer", count: 0 },
+              ],
+              followUps: 2,
+            }}
             greeting="Good morning"
             firstName="Muthu"
             experienceCount={2480}

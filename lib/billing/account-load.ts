@@ -21,7 +21,7 @@ import { getPlan } from "./plans";
 
 export const PAYMENT_HISTORY_LIMIT = 50;
 
-export type AccountUsageRow = { feature: string; label: string; usage: string; resetsAt: string | null };
+export type AccountUsageRow = { feature: string; label: string; usage: string; used: number; limit: number; resetsAt: string | null };
 
 export type AccountView = {
   status: PlanStatus;
@@ -105,6 +105,8 @@ export async function loadAccountView(userId: string, now: Date = new Date()): P
     ? Object.entries(entitlements).map(([feature, entitlement]) => ({
         feature,
         resetsAt: entitlement.resetsAt,
+        used: entitlement.used,
+        limit: entitlement.limit,
         ...describeUsage(feature, entitlement.used, entitlement.limit),
       }))
     : null;

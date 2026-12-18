@@ -6,7 +6,11 @@ import { ReactionButton } from "@/components/vault/ReactionButton";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import { browseLabel } from "@/lib/home-view";
 
+import { NotesBoard } from "@/components/notes/NotesBoard";
+
 import { CompanyMark } from "./CompanyMark";
+import { PipelineStrip, type PipelineSummary } from "./PipelineStrip";
+import { PlanCard, type PlanSummary } from "./PlanCard";
 import { JobSaveButton } from "./JobSaveButton";
 import { VaultBooks } from "./VaultBooks";
 
@@ -34,6 +38,8 @@ export type DashboardViewProps = {
   sales: string | null;
   guides: DashboardGuide[];
   jobs: DashboardJob[];
+  plan?: PlanSummary;
+  pipeline?: PipelineSummary | null;
 };
 
 function Tile({ href, icon: Icon, title, children }: { href: string; icon: LucideIcon; title: string; children: React.ReactNode }) {
@@ -99,7 +105,7 @@ function GuideRow({ guide }: { guide: DashboardGuide }) {
   );
 }
 
-export function DashboardView({ greeting, firstName, experienceCount, contributions, sales, guides, jobs }: DashboardViewProps) {
+export function DashboardView({ greeting, firstName, experienceCount, contributions, sales, guides, jobs, plan, pipeline }: DashboardViewProps) {
   return (
     <div className="flex flex-col gap-4">
       <header>
@@ -153,6 +159,17 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
             </>
           ) : null}
         </Tile>
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="flex min-w-0 flex-col gap-4">
+          <PipelineStrip pipeline={pipeline ?? null} />
+          <section aria-labelledby="todo-heading">
+            <h2 id="todo-heading" className="mb-2 text-role-subheading">To do next</h2>
+            <NotesBoard compact />
+          </section>
+        </div>
+        {plan ? <PlanCard plan={plan} /> : null}
       </div>
 
       <section aria-labelledby="recent-interviews" className="mt-6">
