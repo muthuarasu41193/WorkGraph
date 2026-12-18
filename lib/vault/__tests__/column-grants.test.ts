@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 const root = join(import.meta.dirname, "../../..");
-const migration = join(root, "supabase/migrations/20261227120000_vault_protect_columns.sql");
+const migration = join(root, "supabase/migrations/20261228120000_vault_protect_columns.sql");
 
 /** Columns only the server or a database trigger may set. */
 const PROTECTED = ["removed_at", "view_count", "sales_count", "avg_rating", "created_at", "updated_at"];

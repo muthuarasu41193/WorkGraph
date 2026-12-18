@@ -8,17 +8,17 @@ const activeAt = (pathname: string, search = "") =>
   primary.filter((dest) => shellActive(pathname, dest.href, search)).map((dest) => dest.label);
 
 describe("sidebar", () => {
-  it("lists the six items of the approved design, in order", () => {
+  it("puts the Interview Vault first after the dashboard", () => {
     assert.deepEqual(
       primary.map((dest) => dest.label),
-      ["Dashboard", "Find jobs", "Interview vault", "Resume Builder", "Cover Letter Builder", "My contributions"],
+      ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume Intelligence", "Notes & to-dos", "Cover Letter Builder", "My contributions"],
     );
   });
 
   it("keeps the other pages in the account menu", () => {
     const account = SHELL_DESTINATIONS.filter((dest) => dest.group === "account").map((dest) => dest.label);
     assert.deepEqual(account, [
-      "Tracker", "Interview prep", "Resume Intelligence", "Dismissed jobs", "Profile", "Settings",
+      "Plan and billing", "Interview prep", "Dismissed jobs", "Profile", "Settings",
     ]);
   });
 
@@ -29,7 +29,6 @@ describe("sidebar", () => {
     assert.deepEqual(activeAt("/jobs/42"), ["Find jobs"]);
     assert.deepEqual(activeAt("/interview-vault/abc"), ["Interview vault"]);
     assert.deepEqual(activeAt("/interview-vault/dashboard"), ["My contributions"]);
-    assert.deepEqual(activeAt("/documents/resume/abc"), ["Resume Builder"]);
     assert.deepEqual(activeAt("/profile", "view=settings"), []);
   });
 

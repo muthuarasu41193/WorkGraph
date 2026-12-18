@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, SquareUser, type LucideIcon } from "lucide-react"
+import { Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
 import { SkipLink } from "@/components/a11y/SkipLink"
 import { ShellCommandPalette } from "@/components/shell/ShellCommandPalette"
 import { Button } from "@/components/ui/button"
@@ -24,9 +24,11 @@ const ICONS: Record<string, LucideIcon> = {
   "/home": LayoutGrid,
   "/jobs": Search,
   "/interview-vault": Bookmark,
-  "/documents": SquareUser,
   "/profile?view=cover-letters": FilePenLine,
   "/interview-vault/dashboard": Layers,
+  "/tracker": Kanban,
+  "/profile?view=resume-intelligence": FileSearch,
+  "/notes": NotebookPen,
 }
 
 const AVATAR = "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-wash text-role-body font-semibold text-accent"
