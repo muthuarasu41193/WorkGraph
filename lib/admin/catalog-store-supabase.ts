@@ -23,7 +23,7 @@ export const supabaseCatalogStore: CatalogStore = {
         name: plan.name,
         description: plan.description,
         tier: plan.tier,
-        price_usd_cents: plan.priceUsdCents,
+        price_inr: plan.priceInr,
         duration_days: plan.durationDays,
         visible: plan.visible,
         active: plan.active,
@@ -39,7 +39,7 @@ export const supabaseCatalogStore: CatalogStore = {
       const row: Record<string, unknown> = { updated_by: actorId, updated_at: now() };
       if (patch.name !== undefined) row.name = patch.name;
       if (patch.description !== undefined) row.description = patch.description;
-      if (patch.priceUsdCents !== undefined) row.price_usd_cents = patch.priceUsdCents;
+      if (patch.priceInr !== undefined) row.price_inr = patch.priceInr;
       if (patch.durationDays !== undefined) row.duration_days = patch.durationDays;
       if (patch.visible !== undefined) row.visible = patch.visible;
       if (patch.active !== undefined) row.active = patch.active;

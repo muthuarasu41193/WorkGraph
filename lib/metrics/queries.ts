@@ -2,7 +2,7 @@
  * Server-only aggregates for /admin/metrics. Uses the service role.
  * Returns zeros when Supabase or the table is unavailable.
  */
-import { toRupeePaise } from "@/lib/billing/usd";
+import { toRupeePaise } from "@/lib/billing/inr";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 import { PRODUCT_EVENT_NAMES, type ProductEventName } from "./events";

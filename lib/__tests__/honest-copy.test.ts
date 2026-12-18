@@ -25,9 +25,7 @@ describe("honest pricing and privacy copy", () => {
     assert.doesNotMatch(pricing, /PASS_TAX_WORDING_TODO/);
     assert.doesNotMatch(pricing, /TODO: confirm tax/);
     assert.doesNotMatch(pricing, /No public price/);
-    assert.match(pricing, /Prices are shown in US dollars and charged in rupees\./);
-    assert.match(pricing, /Prices are shown and charged in US dollars\./);
-    assert.match(pricing, /PASS_TAX_STATEMENT = "incl\. of applicable taxes"/);
+    assert.match(pricing, /Prices are in Indian rupees \(INR\), plus 18% GST/);
     assert.doesNotMatch(read("components/marketing/SeekerPricing.tsx"), /seeker-pro-heading/);
     assert.doesNotMatch(read("components/marketing/BillingPeriodToggle.tsx"), />\s*(Monthly|Annual)\s*</);
     assert.match(pricing, /Razorpay/);

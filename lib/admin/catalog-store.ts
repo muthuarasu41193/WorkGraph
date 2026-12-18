@@ -11,7 +11,7 @@ export type FeatureRecord = {
   aiCreditCost: number;
 };
 
-export type PlanPatch = Partial<Pick<PlanRecord, "name" | "description" | "priceUsdCents" | "durationDays" | "visible" | "active" | "sort">> & {
+export type PlanPatch = Partial<Pick<PlanRecord, "name" | "description" | "priceInr" | "durationDays" | "visible" | "active" | "sort">> & {
   previousAmountsPaise?: number[];
 };
 

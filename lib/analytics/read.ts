@@ -8,7 +8,7 @@ import { failureOf, run } from "@/lib/admin/store-supabase";
 import type { Result } from "@/lib/admin/store";
 import { getAiSpendSummary, type AiSpendSummary } from "@/lib/ai";
 
-import { toRupeePaise } from "@/lib/billing/usd";
+import { toRupeePaise } from "@/lib/billing/inr";
 
 import { assumptionsFromRow, defaultsState, type AssumptionsState } from "./assumptions";
 import type { AiRow, EventRow, PaymentRow, UsageRow } from "./compute";

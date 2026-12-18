@@ -7,7 +7,6 @@ import { grantPass, type GrantDeps, type PaymentRecord } from "../grant.ts";
 import { handleCreateOrder } from "../handlers.ts";
 import { listBuyablePasses, resolvePassPlan, toPassPlan } from "../plan-source.ts";
 import { PASS_PLANS } from "../plans.ts";
-import { usdToPaise } from "../usd.ts";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const NOW = new Date("2026-12-15T10:00:00.000Z");
@@ -52,25 +51,25 @@ function orderDeps(read: () => Promise<{ kind: "ok"; value: Catalog } | { kind: 
 describe("checkout takes the price from the plan table", () => {
   it("charges the rupee amount converted from the USD price in the plan row, ignoring the browser", async () => {
     const seen: { amount?: number; row?: { planId: string; amountPaise: number } } = {};
-    const read = reader(catalog(withPlan("pass_30", { priceUsdCents: 599 })));
-    const response = await handleCreateOrder(orderRequest({ planId: "pass_30", amount: 1, priceUsdCents: 1 }), orderDeps(read, seen));
+    const read = reader(catalog(withPlan("pass_30", { priceInr: 799 })));
+    const response = await handleCreateOrder(orderRequest({ planId: "pass_30", amount: 1, priceInr: 1 }), orderDeps(read, seen));
     assert.equal(response.status, 200);
-    assert.equal(seen.amount, usdToPaise(5.99));
+    assert.equal(seen.amount, 94282);
     assert.notEqual(seen.amount, PASS_PLANS.pass_30.amountPaise);
-    assert.equal(seen.row?.amountPaise, usdToPaise(5.99));
+    assert.equal(seen.row?.amountPaise, 94282);
     const body = (await response.json()) as { amount: number };
-    assert.equal(body.amount, usdToPaise(5.99));
+    assert.equal(body.amount, 94282);
   });
 
   it("sells a Pass an admin created, and refuses one that is switched off, hidden from sale or not a Pass", async () => {
     const seen: { amount?: number } = {};
     const created = catalog((c) => ({
       ...c,
-      plans: [...c.plans, { key: "pass_14", name: "Pass 14", description: "", tier: "premium", priceUsdCents: 299, durationDays: 14, visible: true, active: true, sort: 5, previousAmountsPaise: [] }],
+      plans: [...c.plans, { key: "pass_14", name: "Pass 14", description: "", tier: "premium", priceInr: 299, durationDays: 14, visible: true, active: true, sort: 5, previousAmountsPaise: [] }],
     }));
     const ok = await handleCreateOrder(orderRequest({ planId: "pass_14" }), orderDeps(reader(created), seen));
     assert.equal(ok.status, 200);
-    assert.equal(seen.amount, usdToPaise(2.99));
+    assert.equal(seen.amount, 35282);
 
     for (const planId of ["pass_90", "pro", "free", "lifetime"]) {
       const touched: { amount?: number } = {};
@@ -118,7 +117,7 @@ function grantDeps(row: PaymentRecord, read: () => Promise<{ kind: "ok"; value: 
 describe("verifying a payment after a plan edit", () => {
   it("still grants an order created at the old price after the price changed, for the current length", async () => {
     const oldAmount = PASS_PLANS.pass_30.amountPaise;
-    const edited = catalog(withPlan("pass_30", { priceUsdCents: 599, previousAmountsPaise: [29900, oldAmount] }));
+    const edited = catalog(withPlan("pass_30", { priceInr: 799, previousAmountsPaise: [29900, oldAmount] }));
     const deps = grantDeps(payment(oldAmount), reader(edited));
     const result = await grantPass({ providerOrderId: "order_1", providerPaymentId: "pay_1" }, deps);
     assert.equal(result.applied, true);
@@ -126,7 +125,7 @@ describe("verifying a payment after a plan edit", () => {
   });
 
   it("still accepts the original legacy amount and the built-in amount even if the row has no history", async () => {
-    const edited = catalog(withPlan("pass_30", { priceUsdCents: 599, previousAmountsPaise: [] }));
+    const edited = catalog(withPlan("pass_30", { priceInr: 799, previousAmountsPaise: [] }));
     for (const amount of [29900, PASS_PLANS.pass_30.amountPaise]) {
       const result = await grantPass({ providerOrderId: "order_1", providerPaymentId: "pay_1" }, grantDeps(payment(amount), reader(edited)));
       assert.equal(result.applied, true, String(amount));
@@ -160,10 +159,10 @@ describe("verifying a payment after a plan edit", () => {
 
 describe("plan lookups", () => {
   it("toPassPlan keeps earlier amounts and drops the current one from the legacy list", () => {
-    const plan = toPassPlan({ ...fallbackCatalog().plans[1], priceUsdCents: 399 });
+    const plan = toPassPlan({ ...fallbackCatalog().plans[1], priceInr: 499 });
     assert.ok(plan);
     assert.equal(plan.amountPaise, PASS_PLANS.pass_30.amountPaise);
-    assert.deepEqual(plan.legacyAmountsPaise, [29900]);
+    assert.deepEqual(plan.legacyAmountsPaise, [29900, 37900]);
   });
 
   it("lists buyable passes shortest first and skips hidden, off and non-Pass plans", () => {

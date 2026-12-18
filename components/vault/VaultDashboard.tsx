@@ -1,6 +1,5 @@
 "use client";
 
-import { formatUsdFromRupees } from "@/lib/billing/usd";
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, ShoppingBag, Wallet } from "lucide-react";
@@ -12,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import VaultFreshness from "@/components/vault/VaultFreshness";
-import { formatUsdEarnings } from "@/lib/vault/earnings";
+import { formatInrEarnings } from "@/lib/vault/earnings";
 import { VAULT_RESULT_LABELS, type VaultDashboardStats } from "@/lib/vault";
 
 type Props = {
@@ -86,8 +85,8 @@ export default function VaultDashboard({ dashboard }: Props) {
 
   const stats = [
     {
-      label: "Gross (verified, USD)",
-      value: formatUsdEarnings(dashboard.gross_earnings_usd),
+      label: "Gross (verified, before GST)",
+      value: formatInrEarnings(dashboard.total_earnings_inr),
       icon: Wallet,
     },
     { label: "Total views", value: dashboard.total_views.toLocaleString("en-IN"), icon: Eye },
@@ -100,7 +99,7 @@ export default function VaultDashboard({ dashboard }: Props) {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Seller Dashboard</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Earnings from verified purchases only. Amounts below are estimates in US dollars.
+            Earnings from verified purchases only. Amounts below are estimates in Indian rupees, before GST.
           </p>
           <p className="mt-1 text-xs text-muted-foreground">
             Buyer unlocks use Razorpay. Contributor payouts are handled manually by WorkGraph when enabled.
@@ -131,20 +130,20 @@ export default function VaultDashboard({ dashboard }: Props) {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Fee breakdown (USD)</CardTitle>
+          <CardTitle className="text-lg">Fee breakdown (INR)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
           <p>
             Gross verified sales:{" "}
-            <strong>{formatUsdEarnings(dashboard.gross_earnings_usd)}</strong>
+            <strong>{formatInrEarnings(dashboard.total_earnings_inr)}</strong>
             {" · "}
             Platform fee ({dashboard.fee_rate_percent_label}):{" "}
-            <strong>{formatUsdEarnings(dashboard.platform_fee_usd)}</strong>
+            <strong>{formatInrEarnings(dashboard.platform_fee_inr)}</strong>
             {" · "}
-            Estimated net: <strong>{formatUsdEarnings(dashboard.net_earnings_usd)}</strong>
+            Estimated net: <strong>{formatInrEarnings(dashboard.net_earnings_inr)}</strong>
           </p>
           <p className="text-xs text-muted-foreground" role="note">
-            {dashboard.fee_policy_note} Payments are collected in rupees from buyers in India and in US dollars elsewhere, and shown here in dollars. No income projections or payout guarantees.
+            {dashboard.fee_policy_note} Buyers pay in rupees plus 18% GST; the GST is not part of your earnings. No income projections or payout guarantees.
           </p>
         </CardContent>
       </Card>
@@ -188,7 +187,7 @@ export default function VaultDashboard({ dashboard }: Props) {
                       <span>{exp.view_count} views</span>
                       <span>{exp.sales_count} sales</span>
                       <span>
-                        {formatUsdFromRupees(exp.earnings_inr)} verified
+                        {formatInrEarnings(exp.earnings_inr)} verified
                       </span>
                       {exp.result ? <Badge variant="outline">{VAULT_RESULT_LABELS[exp.result]}</Badge> : null}
                     </div>

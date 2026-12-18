@@ -6,8 +6,9 @@ import {
   EARNINGS_RANGES,
   SAMPLE_EARNINGS,
   SAMPLE_GUIDES,
+  SAMPLE_PAISE_PER_UNLOCK,
   barHeightPercent,
-  cumulativeCents,
+  cumulativePaise,
   linePath,
   summarizeEarnings,
 } from "../marketing/sample-earnings";
@@ -17,21 +18,28 @@ describe("sample earnings dashboard data", () => {
     for (const range of EARNINGS_RANGES) {
       const points = SAMPLE_EARNINGS[range.id];
       const summary = summarizeEarnings(points);
-      assert.equal(summary.cents, points.reduce((sum, point) => sum + point.cents, 0));
+      assert.equal(summary.paise, points.reduce((sum, point) => sum + point.paise, 0));
       assert.equal(summary.unlocks, points.reduce((sum, point) => sum + point.unlocks, 0));
       assert.equal(summary.views, points.reduce((sum, point) => sum + point.views, 0));
     }
   });
 
+  it("is priced in rupees, with no dollar amounts", () => {
+    assert.equal(SAMPLE_PAISE_PER_UNLOCK, 35_000);
+    const component = readFileSync("components/marketing/home/EarningsDashboardDemo.tsx", "utf8");
+    assert.match(component, /formatInr\b/);
+    assert.doesNotMatch(component, /usd|cents/i);
+  });
+
   it("grows with a longer range", () => {
-    const [month, quarter, year] = EARNINGS_RANGES.map((range) => summarizeEarnings(SAMPLE_EARNINGS[range.id]).cents);
+    const [month, quarter, year] = EARNINGS_RANGES.map((range) => summarizeEarnings(SAMPLE_EARNINGS[range.id]).paise);
     assert.ok(month < quarter);
     assert.ok(quarter < year);
   });
 
   it("splits the 30 day total across the sample guides", () => {
-    const guides = SAMPLE_GUIDES.reduce((sum, guide) => sum + guide.cents, 0);
-    assert.equal(guides, summarizeEarnings(SAMPLE_EARNINGS["30d"]).cents);
+    const guides = SAMPLE_GUIDES.reduce((sum, guide) => sum + guide.paise, 0);
+    assert.equal(guides, summarizeEarnings(SAMPLE_EARNINGS["30d"]).paise);
   });
 
   it("scales bars to the tallest one and survives an empty series", () => {
@@ -50,10 +58,10 @@ describe("sample earnings dashboard data", () => {
 
   it("builds a running total that ends at the range total", () => {
     const points = SAMPLE_EARNINGS["30d"];
-    const totals = cumulativeCents(points);
+    const totals = cumulativePaise(points);
     assert.equal(totals.length, points.length);
-    assert.equal(totals[0], points[0].cents);
-    assert.equal(totals[totals.length - 1], summarizeEarnings(points).cents);
+    assert.equal(totals[0], points[0].paise);
+    assert.equal(totals[totals.length - 1], summarizeEarnings(points).paise);
   });
 
   it("draws a line from the left edge to the top right corner", () => {

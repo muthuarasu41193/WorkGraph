@@ -4,24 +4,22 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BillingPeriodToggle } from "@/components/marketing/BillingPeriodToggle";
 import { PassCheckout, type PassCheckoutOption } from "@/components/marketing/PassCheckout";
-import type { ChargeCurrency } from "@/lib/billing/currency";
-import { chargeAmount } from "@/lib/billing/plans";
 import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingFaq";
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
 import { Text } from "@/components/ui/text";
 import { repeatSavings, type SeekerBillingPeriod } from "@/lib/billing/pricing-display";
-import { formatPaymentAmount, formatUsdCents } from "@/lib/billing/usd";
+import { formatInrPaise, formatListedPrice } from "@/lib/billing/inr";
 import type { PricingPass, PricingView } from "@/lib/plans/pricing-types";
 import { cn } from "@/lib/utils";
 
 export type SeekerPricingProps = {
   signedIn: boolean;
   taxWording: string;
+  /** False for visitors outside India: prices show, buy controls do not. */
+  buyingOpen?: boolean;
   /** Plans, prices and limits. They come from the server (plan table, or the built-in plans). */
   pricing: PricingView;
   faqItems?: PricingFaqItem[];
-  /** What this visitor is charged in. Rupees unless the server saw a country outside India. */
-  currency?: ChargeCurrency;
   /** Gallery / storybook state overrides */
   state?: "populated" | "loading" | "empty" | "error";
   className?: string;
@@ -64,10 +62,10 @@ function PassIncludes({ pass }: { pass: PricingPass }) {
 export function SeekerPricing({
   signedIn,
   taxWording,
+  buyingOpen = true,
   pricing,
   faqItems,
   state = "populated",
-  currency = "INR",
   className,
 }: SeekerPricingProps) {
   const [period, setPeriod] = useState<SeekerBillingPeriod>("monthly");
@@ -79,7 +77,7 @@ export function SeekerPricing({
   const selected = period === "annual" && passes.length > 1 ? longest : shortest;
   const savings = shortest && longest && passes.length > 1 ? repeatSavings(shortest, longest) : null;
   const annualSavingsLabel = savings
-    ? `Save ${formatUsdCents(savings.cents)} vs ${savings.timesLabel} ${shortest.days}-day Passes`
+    ? `Save ${formatInrPaise(savings.paise)} vs ${savings.timesLabel} ${shortest.days}-day Passes`
     : null;
 
   const checkoutOptions: PassCheckoutOption[] = useMemo(
@@ -89,13 +87,14 @@ export function SeekerPricing({
             {
               id: selected.id,
               label: selected.label,
-              priceLabel: formatUsdCents(selected.usdCents),
-              amountPaise: chargeAmount(selected, currency),
-              currency,
+              priceLabel: formatListedPrice(selected.basePaise),
+              basePaise: selected.basePaise,
+              amountPaise: selected.amountPaise,
+              currency: "INR",
             },
           ]
         : [],
-    [selected, currency],
+    [selected],
   );
 
   if (state === "loading") {
@@ -160,7 +159,7 @@ export function SeekerPricing({
             {free.description}
           </Text>
           <Text role="heading" className="mt-4 font-numeric">
-            {formatUsdCents(0)}
+            {formatInrPaise(0)}
           </Text>
           <FreeIncludes free={free} />
           <Link
@@ -185,15 +184,18 @@ export function SeekerPricing({
           </Text>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <Text role="heading" className="font-numeric">
-              {formatUsdCents(selected.usdCents)}
+              {formatListedPrice(selected.basePaise)}
             </Text>
-            <Text role="caption" className="text-ink-subtle">
-              Charged as {formatPaymentAmount(chargeAmount(selected, currency), currency)}.
-            </Text>
+            {buyingOpen ? (
+              <Text role="caption" className="text-ink-subtle">
+                Charged as {formatInrPaise(selected.amountPaise)} with GST.
+              </Text>
+            ) : null}
           </div>
           <PassIncludes pass={selected} />
           <PassCheckout
             signedIn={signedIn}
+            buyingOpen={buyingOpen}
             options={checkoutOptions}
             taxWording={taxWording}
             policyBesideBuy="Pause or cancel the day you get hired"

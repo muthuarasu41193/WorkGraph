@@ -20,7 +20,7 @@ export default async function AdminPlansPage() {
     <main id="main-content" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
       <PageHeader
         title="Plans"
-        intro="Prices, lengths and visibility of each plan. Checkout always takes the plan and price from here on the server. Editing a plan never shortens a Pass someone has already paid for. Prices are in US dollars and charged in rupees."
+        intro="Prices, lengths and visibility of each plan. Checkout always takes the plan and price from here on the server. Editing a plan never shortens a Pass someone has already paid for. Prices are in rupees before GST; checkout adds 18% GST on top."
       />
       {role === "support" ? <p className="mb-4 text-role-body-small text-fg-secondary">Your role is read-only.</p> : null}
       {missing ? <SetupNotice what="Editing plans" /> : null}
@@ -33,7 +33,7 @@ export default async function AdminPlansPage() {
           name: plan.name,
           description: plan.description,
           tier: plan.tier,
-          priceUsdCents: plan.priceUsdCents,
+          priceInr: plan.priceInr,
           durationDays: plan.durationDays,
           visible: plan.visible,
           active: plan.active,

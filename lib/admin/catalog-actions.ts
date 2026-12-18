@@ -4,7 +4,7 @@
  * "apply the SQL bundle" message. Changing a plan never touches anyone's paid period: this code
  * only writes the plan and feature tables, never profiles.
  */
-import { chargeForCents } from "@/lib/plans/fallback";
+import { chargeForPrice } from "@/lib/plans/fallback";
 import type { PlanRecord } from "@/lib/plans/types";
 import { logRouteError } from "@/lib/security/log";
 
@@ -12,8 +12,8 @@ import type { CatalogStore, PlanPatch } from "./catalog-store";
 import {
   featureActionSchema,
   planActionSchema,
-  MIN_PASS_PRICE_CENTS,
-  SANE_MAX_PRICE_CENTS,
+  MIN_PASS_PRICE_INR,
+  SANE_MAX_PRICE_INR,
   type FeatureAction,
   type PlanAction,
 } from "./catalog-schemas";
@@ -67,13 +67,13 @@ async function execute(deps: CatalogDeps, actor: Actor, prepared: Prepared): Pro
   return outcome.kind === "missing" ? setupRequired() : fail("failed", "The change could not be saved.");
 }
 
-function highPriceFailure(priceUsdCents: number, confirmed: boolean | undefined): Failure | null {
-  if (priceUsdCents <= SANE_MAX_PRICE_CENTS || confirmed) return null;
-  return fail("invalid", `A price above $${SANE_MAX_PRICE_CENTS / 100} needs the confirm box ticked.`);
+function highPriceFailure(priceInr: number, confirmed: boolean | undefined): Failure | null {
+  if (priceInr <= SANE_MAX_PRICE_INR || confirmed) return null;
+  return fail("invalid", `A price above ₹${SANE_MAX_PRICE_INR} needs the confirm box ticked.`);
 }
 
 async function preparePlanCreate(store: CatalogStore, actor: Actor, action: Extract<PlanAction, { action: "create" }>): Promise<Prep> {
-  const high = highPriceFailure(action.priceUsdCents, action.confirmHighPrice);
+  const high = highPriceFailure(action.priceInr, action.confirmHighPrice);
   if (high) return refuse(high);
   const existing = await store.readPlan(action.key);
   const failure = readFailure(existing);
@@ -85,7 +85,7 @@ async function preparePlanCreate(store: CatalogStore, actor: Actor, action: Extr
     name: action.name,
     description: action.description,
     tier: "premium",
-    priceUsdCents: action.priceUsdCents,
+    priceInr: action.priceInr,
     durationDays: action.durationDays,
     visible: action.visible,
     active: false,
@@ -94,7 +94,7 @@ async function preparePlanCreate(store: CatalogStore, actor: Actor, action: Extr
   };
   return ok({
     action: "plan.create",
-    details: { key: plan.key, priceUsdCents: plan.priceUsdCents, durationDays: plan.durationDays, visible: plan.visible, active: false },
+    details: { key: plan.key, priceInr: plan.priceInr, durationDays: plan.durationDays, visible: plan.visible, active: false },
     run: async () => {
       const result = await store.insertPlan(plan, actor.id);
       return result.kind === "ok" ? done({ key: plan.key }) : result;
@@ -105,7 +105,7 @@ async function preparePlanCreate(store: CatalogStore, actor: Actor, action: Extr
 function planChanges(current: PlanRecord, action: Extract<PlanAction, { action: "update" }>): { patch: PlanPatch; changes: Record<string, { from: unknown; to: unknown }> } {
   const patch: PlanPatch = {};
   const changes: Record<string, { from: unknown; to: unknown }> = {};
-  const fields = ["name", "description", "priceUsdCents", "durationDays", "visible", "active", "sort"] as const;
+  const fields = ["name", "description", "priceInr", "durationDays", "visible", "active", "sort"] as const;
   for (const field of fields) {
     const next = action[field];
     if (next === undefined || next === current[field]) continue;
@@ -124,27 +124,26 @@ async function preparePlanUpdate(store: CatalogStore, actor: Actor, action: Extr
 
   const { patch, changes } = planChanges(plan, action);
   if (Object.keys(patch).length === 0) return refuse(fail("invalid", "Nothing to change."));
-  if (plan.tier !== "premium" && ("priceUsdCents" in patch || "durationDays" in patch || "active" in patch)) {
+  if (plan.tier !== "premium" && ("priceInr" in patch || "durationDays" in patch || "active" in patch)) {
     return refuse(fail("conflict", "Only Pass plans have a price, a length and a for-sale switch."));
   }
-  if (patch.priceUsdCents !== undefined) {
-    const high = highPriceFailure(patch.priceUsdCents, action.confirmHighPrice);
+  if (patch.priceInr !== undefined) {
+    const high = highPriceFailure(patch.priceInr, action.confirmHighPrice);
     if (high) return refuse(high);
   }
 
-  const price = patch.priceUsdCents ?? plan.priceUsdCents;
+  const price = patch.priceInr ?? plan.priceInr;
   const duration = patch.durationDays ?? plan.durationDays;
   const active = patch.active ?? plan.active;
-  if (plan.tier === "premium" && active && (price < MIN_PASS_PRICE_CENTS || !duration)) {
-    return refuse(fail("invalid", `A Pass that is for sale needs a price of at least $${MIN_PASS_PRICE_CENTS / 100} and a length in days.`));
+  if (plan.tier === "premium" && active && (price < MIN_PASS_PRICE_INR || !duration)) {
+    return refuse(fail("invalid", `A Pass that is for sale needs a price of at least ₹${MIN_PASS_PRICE_INR} and a length in days.`));
   }
-  if (patch.priceUsdCents !== undefined && plan.priceUsdCents > 0) {
-    // Remember what the old price charged, in both currencies, so orders opened before the edit still verify.
-    const olds = [chargeForCents(plan.priceUsdCents), plan.priceUsdCents];
-    const news = [chargeForCents(patch.priceUsdCents), patch.priceUsdCents];
-    const kept = plan.previousAmountsPaise.filter((amount) => !news.includes(amount));
-    const added = olds.filter((amount) => !news.includes(amount) && !kept.includes(amount));
-    patch.previousAmountsPaise = [...kept, ...added].slice(-MAX_PREVIOUS_AMOUNTS);
+  if (patch.priceInr !== undefined && plan.priceInr > 0) {
+    // Remember what the old price charged (with GST) so orders opened before the edit still verify.
+    const oldAmount = chargeForPrice(plan.priceInr);
+    const newAmount = chargeForPrice(patch.priceInr);
+    const kept = plan.previousAmountsPaise.filter((amount) => amount !== newAmount);
+    patch.previousAmountsPaise = (kept.includes(oldAmount) || oldAmount === newAmount ? kept : [...kept, oldAmount]).slice(-MAX_PREVIOUS_AMOUNTS);
   }
 
   return ok({

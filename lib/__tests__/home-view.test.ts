@@ -29,7 +29,7 @@ describe("browseLabel", () => {
 
 describe("impactLine", () => {
   it("separates the number of guides from money from sales", () => {
-    assert.deepEqual(impactLine(5, 3563), { contributions: "5 contributions", sales: "$37.51" });
+    assert.deepEqual(impactLine(5, 3563), { contributions: "5 contributions", sales: "₹3,563" });
     assert.deepEqual(impactLine(1, 0), { contributions: "1 contribution", sales: null });
   });
 });

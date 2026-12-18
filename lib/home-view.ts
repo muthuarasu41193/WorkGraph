@@ -1,4 +1,4 @@
-import { formatUsdFromRupees } from "./billing/usd";
+import { formatInr } from "./billing/inr";
 
 /** Below this, a count says "we are small" more than it helps. */
 const COUNT_FLOOR = 10;
@@ -24,7 +24,7 @@ export function browseLabel(count: number): string {
 export function impactLine(published: number, grossRupees: number): { contributions: string; sales: string | null } {
   return {
     contributions: plural(published, "contribution"),
-    sales: grossRupees > 0 ? formatUsdFromRupees(grossRupees) : null,
+    sales: grossRupees > 0 ? formatInr(grossRupees) : null,
   };
 }
 

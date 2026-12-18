@@ -1,8 +1,7 @@
 "use client";
 
-import type { ChargeCurrency } from "@/lib/billing/currency";
-import { formatPaymentAmount, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
-import { inrToPaise } from "@/lib/billing/vault-plan";
+import { chargeBreakdownFromRupees, formatChargeLine, formatInr } from "@/lib/billing/inr";
+import { CHECKOUT_CLOSED_MESSAGE } from "@/lib/billing/region";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -59,9 +58,8 @@ type Props = {
   resourceCount?: number;
   unlocked: boolean;
   isOwner: boolean;
+  buyingOpen?: boolean;
   initialReviews: VaultReview[];
-  /** What this visitor is charged in, decided by the server. */
-  chargeCurrency: ChargeCurrency;
   related: VaultExperienceListItem[];
   isLoggedIn: boolean;
   evidenceLabels: VaultEvidenceLabelPublic[];
@@ -133,7 +131,6 @@ function StarRating({ value, onChange }: { value: number; onChange?: (v: number)
 }
 
 export default function VaultExperienceDetail({
-  chargeCurrency,
   experience,
   preview,
   fullContent,
@@ -141,6 +138,7 @@ export default function VaultExperienceDetail({
   resourceCount = 0,
   unlocked: initialUnlocked,
   isOwner,
+  buyingOpen = true,
   initialReviews,
   related,
   isLoggedIn,
@@ -188,15 +186,13 @@ export default function VaultExperienceDetail({
     window.location.reload();
   }
 
-  const chargeAmountMinor =
-    chargeCurrency === "USD" ? rupeesToChargeCents(experience.price_inr) : inrToPaise(experience.price_inr);
-
   function openCheckout(checkout: CheckoutPayload) {
     const Ctor = checkoutCtor();
     if (!Ctor || !checkout.orderId || !checkout.keyId || checkout.amount == null || !checkout.currency) {
       throw new Error("Checkout could not load. Try again.");
     }
-    if (checkout.amount !== chargeAmountMinor || checkout.currency !== chargeCurrency) {
+    const expectedPaise = chargeBreakdownFromRupees(experience.price_inr).totalPaise;
+    if (checkout.amount !== expectedPaise || checkout.currency !== "INR") {
       throw new Error("Checkout could not be started.");
     }
     const instance = new Ctor({
@@ -387,7 +383,7 @@ export default function VaultExperienceDetail({
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>
-          <Badge className="px-3 py-1 text-base">{formatUsdFromRupees(experience.price_inr)}</Badge>
+          <Badge className="px-3 py-1 text-base">{formatInr(experience.price_inr)} + GST</Badge>
         </div>
 
         <div className="flex flex-wrap gap-2">
@@ -481,13 +477,15 @@ export default function VaultExperienceDetail({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-t from-background via-background/90 to-transparent">
                 <Lock className="h-8 w-8 text-muted-foreground" />
                 <p className="text-sm font-medium">Premium content locked</p>
-                {!isOwner ? (
+                {!isOwner && !buyingOpen ? (
+                  <p className="text-xs text-muted-foreground">{CHECKOUT_CLOSED_MESSAGE}</p>
+                ) : !isOwner ? (
                   <>
                     <Button onClick={() => void handleUnlock()} disabled={purchasing}>
-                      {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}
+                      {purchasing ? "Processing…" : `Unlock for ${formatInr(experience.price_inr)} + GST`}
                     </Button>
                     <p className="text-xs text-muted-foreground">
-                      You will be charged {formatPaymentAmount(chargeAmountMinor, chargeCurrency)}.
+                      You will be charged {formatChargeLine(experience.price_inr * 100)}.
                     </p>
                     <p className="max-w-xs text-center text-xs text-muted-foreground">
                       Refunds follow the{" "}

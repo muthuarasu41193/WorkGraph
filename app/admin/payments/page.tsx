@@ -4,7 +4,7 @@ import Link from "next/link";
 import { LoadNotice, PageHeader, SetupNotice, formatDate } from "@/components/admin/AdminBits";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireStaffPage } from "@/lib/access/require-staff";
-import { formatPaymentAmount } from "@/lib/billing/usd";
+import { formatPaymentAmount } from "@/lib/billing/inr";
 import { PAYMENT_STATUSES, listPayments, parsePaymentQuery, type PaymentListQuery } from "@/lib/admin/read-billing";
 
 export const dynamic = "force-dynamic";

@@ -7,13 +7,14 @@ export type PlanRecord = {
   name: string;
   description: string;
   tier: PlanTier;
-  priceUsdCents: number;
+  /** Listed price in whole rupees, before GST. Checkout adds GST on top. */
+  priceInr: number;
   durationDays: number | null;
   visible: boolean;
   /** For a Pass: can be bought right now. */
   active: boolean;
   sort: number;
-  /** Rupee amounts this plan charged before a price edit. Open orders at those amounts still verify. */
+  /** Amounts in paise (GST included) this plan charged before a price edit. Open orders at those amounts still verify. */
   previousAmountsPaise: number[];
 };
 

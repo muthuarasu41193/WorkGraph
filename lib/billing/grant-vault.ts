@@ -1,6 +1,7 @@
 import { BillingError } from "./errors";
 import type { PaymentRecord } from "./grant";
-import { rupeesToChargeCents } from "./usd";
+import { chargeBreakdownFromRupees } from "./inr";
+import { legacyUsdCentsForRupees } from "./usd";
 import { parseVaultExperienceId } from "./vault-plan";
 
 export type VaultGrantDeps = {
@@ -67,10 +68,7 @@ export async function grantVault(
   if (priceInr == null || priceInr <= 0) {
     throw new BillingError("Experience not found.", 404, "vault_not_found");
   }
-  // New orders are in US cents. Orders opened before the switch to dollars are rupees in paise.
-  const expectedMinor =
-    payment.currency === "INR" ? Math.round(priceInr * 100) : rupeesToChargeCents(priceInr);
-  if (payment.amountPaise !== expectedMinor || (payment.currency !== "USD" && payment.currency !== "INR")) {
+  if (!isAcceptedVaultAmount(payment.amountPaise, payment.currency, priceInr)) {
     throw new BillingError("Payment amount does not match the plan.", 409, "amount_mismatch");
   }
 
@@ -118,4 +116,14 @@ export async function grantVault(
     applied: marked.applied,
     experienceId,
   };
+}
+
+/**
+ * New orders are in rupees: the listing price plus GST. Orders opened before GST was added
+ * carry the bare price, and the few opened while checkout ran in dollars are in US cents.
+ */
+export function isAcceptedVaultAmount(amountMinor: number, currency: string, priceInr: number): boolean {
+  if (currency === "USD") return amountMinor === legacyUsdCentsForRupees(priceInr);
+  if (currency !== "INR") return false;
+  return amountMinor === chargeBreakdownFromRupees(priceInr).totalPaise || amountMinor === Math.round(priceInr * 100);
 }

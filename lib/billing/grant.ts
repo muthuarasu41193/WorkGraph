@@ -2,7 +2,6 @@ import { recordEvent } from "@/lib/metrics/record";
 
 import type { PlanResolution } from "./plan-source";
 import { getPlan, isAcceptedPassAmount } from "./plans";
-import { toRupeePaise } from "./usd";
 import { BillingError } from "./errors";
 
 export type PaymentStatus = "created" | "paid" | "failed" | "refunded";
@@ -127,7 +126,7 @@ export async function grantPass(
   await deps.writePremium(payment.userId, grantedUntil);
   await recordEvent("pass_purchased", payment.userId, {
     plan_id: plan.id,
-    amount_paise: toRupeePaise(payment.amountPaise, payment.currency),
+    amount_paise: plan.amountPaise,
   });
   return { grantedUntil, applied: true };
 }

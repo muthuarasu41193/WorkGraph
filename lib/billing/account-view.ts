@@ -2,7 +2,7 @@
 import type { AccessGrant } from "@/lib/access/types";
 
 import { formatPassUntil } from "./display";
-import { formatPaymentAmount } from "./usd";
+import { formatPaymentAmount } from "./inr";
 
 export type PlanStatus =
   | { kind: "founder" }
@@ -64,7 +64,7 @@ export type PaymentRowInput = {
   id: string;
   planId: string;
   amountPaise: number;
-  /** Currency of the payment. Rows from before the switch to dollars are INR. */
+  /** Currency of the payment. A few rows from December 2026 are USD. */
   currency?: string;
   status: string;
   createdAt: string;

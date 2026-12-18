@@ -1,13 +1,13 @@
 import { notFound } from "next/navigation";
 import VaultExperienceDetail from "@/components/vault/VaultExperienceDetail";
 import { getSessionUser } from "@/lib/auth/session-server";
-import { requestCurrency } from "@/lib/billing/request-currency";
 import {
   getExperienceView,
   getRelatedExperiences,
   listReviewsForExperience,
 } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { countResourceLinks, loadResourceLinks } from "@/lib/vault/resources-store";
 
 export const dynamic = "force-dynamic";
@@ -34,11 +34,9 @@ export default async function VaultExperiencePage({ params }: PageProps) {
     view.unlocked ? 0 : countResourceLinks(id),
   ]);
 
-  const chargeCurrency = await requestCurrency();
-
   return (
     <VaultExperienceDetail
-      chargeCurrency={chargeCurrency}
+      buyingOpen={await requestBuyingOpen()}
       experience={view.experience}
       preview={view.preview}
       resources={resources}
