@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import pdfParse from "pdf-parse/lib/pdf-parse.js";
 
 import { CoverLetterPaper } from "../../../components/cover-letters/CoverLetterPaper";
-import { findPrintBrowser, printHtmlToPdf } from "../../resume-studio/__tests__/helpers/print-to-pdf";
+import { findPrintBrowser, printHtmlToPdf } from "./helpers/print-to-pdf";
 import { defaultHeader, TEMPLATES } from "../document";
 import { LETTER_PAPER_CSS, LETTER_PRINT_CSS } from "../paper-css";
 

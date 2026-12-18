@@ -113,14 +113,6 @@ export const SAMPLE_LETTER: readonly (readonly LetterSegment[])[] = [
   ],
 ]
 
-export type SampleHiddenJob = { readonly title: string; readonly employer: string; readonly source: string }
-
-export const SAMPLE_HIDDEN_JOBS: readonly SampleHiddenJob[] = [
-  { title: "Backend engineer", employer: "Nebula Dynamics, remote", source: "Hacker News, 2 days ago" },
-  { title: "Support specialist", employer: "Lumina Health, Chicago", source: "Reddit, 5 hours ago" },
-  { title: "Developer advocate", employer: "Vortex Analytics, remote", source: "GitHub, 1 day ago" },
-]
-
 export const HOME_FAQ: readonly { readonly question: string; readonly answer: string }[] = [
   {
     question: "Do I need to be in tech to use the Vault?",

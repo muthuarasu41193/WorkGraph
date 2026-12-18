@@ -31,6 +31,13 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       ...hostRedirects,
+      // Removed features: send old links and bookmarks to the dashboard.
+      { source: "/documents/:path*", destination: "/profile?view=resume-intelligence", permanent: false },
+      { source: "/alerts", destination: "/home", permanent: false },
+      { source: "/insights", destination: "/home", permanent: false },
+      { source: "/discovery", destination: "/home", permanent: false },
+      { source: "/employer/:path*", destination: "/home", permanent: false },
+      { source: "/company/:path*", destination: "/home", permanent: false },
     ];
   },
 };

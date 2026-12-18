@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bell, Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, SquareUser, type LucideIcon } from "lucide-react"
+import { Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
 import { SkipLink } from "@/components/a11y/SkipLink"
 import { ShellCommandPalette } from "@/components/shell/ShellCommandPalette"
 import { Button } from "@/components/ui/button"
@@ -24,9 +24,11 @@ const ICONS: Record<string, LucideIcon> = {
   "/home": LayoutGrid,
   "/jobs": Search,
   "/interview-vault": Bookmark,
-  "/documents": SquareUser,
   "/profile?view=cover-letters": FilePenLine,
   "/interview-vault/dashboard": Layers,
+  "/tracker": Kanban,
+  "/profile?view=resume-intelligence": FileSearch,
+  "/notes": NotebookPen,
 }
 
 const AVATAR = "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-wash text-role-body font-semibold text-accent"
@@ -210,20 +212,13 @@ export function AppShell({
                 <Search aria-hidden className="size-4 shrink-0" />
                 <span className="truncate">Search jobs, companies, or skills</span>
               </button>
-              <Link
-                href="/alerts"
-                aria-label="Alerts"
-                className="ml-auto inline-flex size-11 shrink-0 items-center justify-center rounded-control text-ink hover:bg-surface-sunken"
-              >
-                <Bell aria-hidden className="size-5" strokeWidth={1.75} />
-              </Link>
               {userId ? (
                 <DropdownMenu>
-                  <DropdownMenuTrigger aria-label="Account menu" className={AVATAR}>{initials}</DropdownMenuTrigger>
+                  <DropdownMenuTrigger aria-label="Account menu" className={`${AVATAR} ml-auto`}>{initials}</DropdownMenuTrigger>
                   <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
                 </DropdownMenu>
               ) : (
-                <Button asChild size="sm" className="shrink-0">
+                <Button asChild size="sm" className="ml-auto shrink-0">
                   <Link href="/login?next=/home">Sign in</Link>
                 </Button>
               )}

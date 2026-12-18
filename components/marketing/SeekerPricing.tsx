@@ -41,7 +41,6 @@ function FreeIncludes({ free }: { free: NonNullable<PricingView["free"]> }) {
       <li>
         {limitLabel(free.tailoringPerMonth, "resume tailorings per month")}.
       </li>
-      <li>Weekly job alerts. Daily alerts need a Pass.</li>
     </ul>
   );
 }
@@ -55,7 +54,6 @@ function PassIncludes({ pass }: { pass: PricingPass }) {
     <ul className="mt-4 space-y-2 text-role-body-small text-ink-muted">
       <li>{passLine(pass.coverLettersPerMonth, "cover letters", "cover letters")}</li>
       <li>{passLine(pass.tailoringPerMonth, "resume tailoring", "resume tailorings")}</li>
-      <li>Daily job alerts while the Pass is active.</li>
       <li>Everything on Free stays available after the Pass ends.</li>
     </ul>
   );

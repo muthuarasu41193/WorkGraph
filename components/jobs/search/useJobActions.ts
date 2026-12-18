@@ -9,7 +9,7 @@ import { toast } from "@/hooks/use-toast"
 import { dismissedSnapshot, readDismissedJobs, subscribeDismissedJobs, writeDismissedJobs } from "@/lib/dismissed-jobs"
 import type { AppliedRef } from "@/lib/jobs-search/for-viewer"
 import type { JobItem } from "@/lib/jobs-search/types"
-import { trackApplied } from "@/lib/resume-studio/track-applied"
+import { trackApplied } from "@/lib/track-applied"
 
 export function useJobActions(userId: string | null, applications: AppliedRef[]) {
   const router = useRouter()

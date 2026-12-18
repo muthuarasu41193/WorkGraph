@@ -301,6 +301,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Resume documents you edited in Resume Studio, including target job text",
   },
   {
+    table: "workspace_notes",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Your notes and to-dos",
+  },
+  {
     table: "profiles",
     ownerColumn: "id",
     export: true,

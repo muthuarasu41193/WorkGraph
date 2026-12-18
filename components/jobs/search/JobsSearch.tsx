@@ -19,7 +19,6 @@ import { FilterBar } from "./FilterBar"
 import { HiddenJobs } from "./HiddenJobs"
 import { JobList } from "./JobList"
 import { JobPane } from "./JobPane"
-import { SaveSearch } from "./SaveSearch"
 import { SearchBox } from "./SearchBox"
 import { useJobActions } from "./useJobActions"
 import { useJobSearch, type Found } from "./useJobSearch"
@@ -189,7 +188,6 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
             </select>
           </label>
           <HiddenJobs jobs={actions.hidden} onRestore={actions.showDismissed} />
-          <SaveSearch filters={filters} signedIn={Boolean(userId)} />
           <Popover>
             <PopoverTrigger className="hidden min-h-11 items-center px-2 text-role-body-small text-ink-muted lg:inline-flex">Shortcuts</PopoverTrigger>
             <PopoverContent align="end">
