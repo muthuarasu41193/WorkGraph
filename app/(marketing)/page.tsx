@@ -20,7 +20,7 @@ import { Text } from "@/components/ui/text"
 import { countedAtLabel } from "@/lib/credibility"
 import { accountDataRights } from "@/lib/account/privacy-copy"
 import { getSessionUser } from "@/lib/auth/session-server"
-import { getConsentedTestimonials, getIndexStats } from "@/lib/social-proof-server"
+import { getIndexStats } from "@/lib/social-proof-server"
 import { cn } from "@/lib/utils"
 import type { IndexStats } from "@/lib/social-proof-server"
 
@@ -56,9 +56,8 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [raw, testimonials, stats, session] = await Promise.all([
+  const [raw, stats, session] = await Promise.all([
     searchParams,
-    getConsentedTestimonials(),
     getIndexStats(),
     getSessionUser(),
   ])
@@ -161,7 +160,7 @@ export default async function HomePage({
 
       <HiddenJobsSection />
 
-      <Testimonials items={testimonials} />
+      <Testimonials />
 
       <div id="pricing" className="scroll-mt-24 border-y border-hairline bg-surface-raised">
         <section className={cn(CONTAINER, SECTION_PAD)}>

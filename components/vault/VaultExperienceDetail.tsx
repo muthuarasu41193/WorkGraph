@@ -1,6 +1,7 @@
 "use client";
 
 import { chargeBreakdownFromRupees, formatChargeLine, formatInr } from "@/lib/billing/inr";
+import { CHECKOUT_CLOSED_MESSAGE } from "@/lib/billing/region";
 import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
@@ -57,6 +58,7 @@ type Props = {
   resourceCount?: number;
   unlocked: boolean;
   isOwner: boolean;
+  buyingOpen?: boolean;
   initialReviews: VaultReview[];
   related: VaultExperienceListItem[];
   isLoggedIn: boolean;
@@ -136,6 +138,7 @@ export default function VaultExperienceDetail({
   resourceCount = 0,
   unlocked: initialUnlocked,
   isOwner,
+  buyingOpen = true,
   initialReviews,
   related,
   isLoggedIn,
@@ -474,7 +477,9 @@ export default function VaultExperienceDetail({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-t from-background via-background/90 to-transparent">
                 <Lock className="h-8 w-8 text-muted-foreground" />
                 <p className="text-sm font-medium">Premium content locked</p>
-                {!isOwner ? (
+                {!isOwner && !buyingOpen ? (
+                  <p className="text-xs text-muted-foreground">{CHECKOUT_CLOSED_MESSAGE}</p>
+                ) : !isOwner ? (
                   <>
                     <Button onClick={() => void handleUnlock()} disabled={purchasing}>
                       {purchasing ? "Processing…" : `Unlock for ${formatInr(experience.price_inr)} + GST`}

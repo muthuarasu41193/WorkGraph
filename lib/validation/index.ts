@@ -11,11 +11,17 @@ export { careerPreferencesSchema, locationModeSchema, jobTypeSchema } from "./ca
 export type { CareerPreferences } from "./career-preferences";
 
 export {
+  CONTRIBUTION_TYPES,
+  profileContributorInputSchema,
+  profileContributorIntakeSchema,
   profileManualInputSchema,
   profileUpsertSchema,
   profileHeroPatchSchema,
 } from "./profile";
-export type { ProfileManualInput, ProfileUpsertInput } from "./profile";
+export type {
+  ProfileManualInput,
+  ProfileUpsertInput,
+} from "./profile";
 
 export {
   parseResumeUploadFile,

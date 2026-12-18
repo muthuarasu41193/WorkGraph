@@ -36,7 +36,7 @@ const LONG_FAQ = [
     question:
       "How does billing work when I am comparing a thirty-day Pass with a ninety-day Pass and I also want to know whether the charge will appear in my local currency statement?",
     answer:
-      "Prices are in Indian rupees (INR), plus 18% GST added at checkout. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again.",
+      "Prices are in Indian rupees (INR), plus 18% GST added at checkout. Buying is available in India only for now. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again.",
   },
   {
     id: "data",

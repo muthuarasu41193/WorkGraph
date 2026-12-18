@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
 import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
+import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import {
   buildFullContent,
@@ -736,7 +737,7 @@ export async function purchaseExperience(experienceId: string): Promise<VaultPur
   // Paid unlock: Razorpay checkout. Amount comes from the published listing on the server.
   // Content unlocks only after payment_status becomes verified (verify route / webhook).
   try {
-    const checkout = await createVaultCheckoutSession(user.id, experienceId, productionOrderDeps());
+    const checkout = await createVaultCheckoutSession(user.id, experienceId, await requestBuyingOpen(), productionOrderDeps());
     return {
       ok: true,
       unlocked: false,

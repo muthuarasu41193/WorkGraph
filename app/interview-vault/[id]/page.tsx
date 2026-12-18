@@ -7,6 +7,7 @@ import {
   listReviewsForExperience,
 } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { countResourceLinks, loadResourceLinks } from "@/lib/vault/resources-store";
 
 export const dynamic = "force-dynamic";
@@ -35,6 +36,7 @@ export default async function VaultExperiencePage({ params }: PageProps) {
 
   return (
     <VaultExperienceDetail
+      buyingOpen={await requestBuyingOpen()}
       experience={view.experience}
       preview={view.preview}
       resources={resources}

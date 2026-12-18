@@ -16,6 +16,7 @@ import { BillingError, isBillingError } from "./errors";
 import type { GrantResult } from "./grant";
 import type { VaultGrantResult } from "./grant-vault";
 import { getPlan, type PassPlan } from "./plans";
+import { buyingOpenFrom, CHECKOUT_CLOSED_MESSAGE } from "./region";
 import type { PlanResolution } from "./plan-source";
 import { verifyPaymentSignature, verifyWebhookSignature } from "./signature";
 import { processWebhookEvent, type WebhookProcessDeps } from "./webhook";
@@ -108,11 +109,19 @@ async function resolveOrderPlan(planId: string, deps: CreateOrderDeps): Promise<
   return resolved.plan;
 }
 
+function assertBuyingOpen(open: boolean): void {
+  if (!open) {
+    throw new BillingError(CHECKOUT_CLOSED_MESSAGE, 403, "country_unavailable");
+  }
+}
+
 async function createPassOrder(
   userId: string,
   planId: string,
+  buyingOpen: boolean,
   deps: CreateOrderDeps,
 ): Promise<NextResponse> {
+  assertBuyingOpen(buyingOpen);
   const plan = await resolveOrderPlan(planId, deps);
   const keyId = deps.keyId().trim();
   if (!keyId) {
@@ -173,8 +182,10 @@ export type VaultCheckoutDeps = Pick<
 export async function createVaultCheckoutSession(
   userId: string,
   experienceId: string,
+  buyingOpen: boolean,
   deps: VaultCheckoutDeps,
 ): Promise<VaultCheckoutSession> {
+  assertBuyingOpen(buyingOpen);
   const keyId = deps.keyId().trim();
   if (!keyId) {
     throw new BillingError("Payments are not available right now.", 503, "billing_unconfigured");
@@ -239,10 +250,10 @@ export async function handleCreateOrder(request: Request, deps: CreateOrderDeps)
     }
 
     if (isVaultOrderBody(body)) {
-      const checkout = await createVaultCheckoutSession(user.id, body.experienceId, deps);
+      const checkout = await createVaultCheckoutSession(user.id, body.experienceId, buyingOpenFrom(request.headers), deps);
       return NextResponse.json(checkout);
     }
-    return await createPassOrder(user.id, body.planId, deps);
+    return await createPassOrder(user.id, body.planId, buyingOpenFrom(request.headers), deps);
   } catch (error) {
     return billingResponse(error, route);
   }

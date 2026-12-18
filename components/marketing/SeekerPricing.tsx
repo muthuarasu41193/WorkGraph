@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 export type SeekerPricingProps = {
   signedIn: boolean;
   taxWording: string;
+  /** False for visitors outside India: prices show, buy controls do not. */
+  buyingOpen?: boolean;
   /** Plans, prices and limits. They come from the server (plan table, or the built-in plans). */
   pricing: PricingView;
   faqItems?: PricingFaqItem[];
@@ -62,6 +64,7 @@ function PassIncludes({ pass }: { pass: PricingPass }) {
 export function SeekerPricing({
   signedIn,
   taxWording,
+  buyingOpen = true,
   pricing,
   faqItems,
   state = "populated",
@@ -185,13 +188,16 @@ export function SeekerPricing({
             <Text role="heading" className="font-numeric">
               {formatListedPrice(selected.basePaise)}
             </Text>
-            <Text role="caption" className="text-ink-subtle">
-              Charged as {formatInrPaise(selected.amountPaise)} with GST.
-            </Text>
+            {buyingOpen ? (
+              <Text role="caption" className="text-ink-subtle">
+                Charged as {formatInrPaise(selected.amountPaise)} with GST.
+              </Text>
+            ) : null}
           </div>
           <PassIncludes pass={selected} />
           <PassCheckout
             signedIn={signedIn}
+            buyingOpen={buyingOpen}
             options={checkoutOptions}
             taxWording={taxWording}
             policyBesideBuy="Pause or cancel the day you get hired"

@@ -9,6 +9,7 @@ import { razorpayKeyId, razorpayKeySecret } from "@/lib/billing/env"
 import { passPriceNote } from "@/lib/billing/plans"
 import { formatListedPrice } from "@/lib/billing/inr"
 import { getPricingView } from "@/lib/plans/pricing-view"
+import { requestBuyingOpen } from "@/lib/billing/request-region"
 
 export const metadata: Metadata = { title: "Subscription", robots: { index: false, follow: false } }
 export const dynamic = "force-dynamic"
@@ -18,7 +19,7 @@ export default async function SubscriptionPage() {
   if (!user) redirect("/login?next=/account/subscription")
 
   // The user id comes from the session only. Nothing in the URL or body can name another account.
-  const [view, pricing] = await Promise.all([loadAccountView(user.id), getPricingView()])
+  const [view, pricing, buyingOpen] = await Promise.all([loadAccountView(user.id), getPricingView(), requestBuyingOpen()])
   const options: PassCheckoutOption[] = pricing.passes.map((pass) => ({
     id: pass.id,
     label: pass.label,
@@ -38,7 +39,7 @@ export default async function SubscriptionPage() {
         Your plan, what you have used this month, and your payments.
       </Text>
       <div className="mt-6">
-        <SubscriptionView view={view} options={options} checkoutAvailable={checkoutAvailable} priceNote={passPriceNote()} />
+        <SubscriptionView view={view} options={options} checkoutAvailable={checkoutAvailable} priceNote={passPriceNote()} buyingOpen={buyingOpen} />
       </div>
     </main>
   )

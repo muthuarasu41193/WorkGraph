@@ -25,6 +25,7 @@ def profile_to_dict(profile: WgProfile, user: WgUser | None) -> dict:
         "location": profile.location,
         "headline": profile.headline,
         "summary": profile.summary,
+        "industry": profile.industry,
         "photo_url": profile.photo_url,
         "years_of_experience": profile.years_of_experience or 0,
         "skills": _as_list(profile.skills),
@@ -34,6 +35,13 @@ def profile_to_dict(profile: WgProfile, user: WgUser | None) -> dict:
         "linkedin_url": profile.linkedin_url,
         "github_url": profile.github_url,
         "website_url": profile.website_url,
+        "contribution_types": _as_list(profile.contribution_types),
+        "contributor_acknowledged": profile.contributor_acknowledged,
+        "contributor_acknowledged_at": (
+            profile.contributor_acknowledged_at.isoformat()
+            if profile.contributor_acknowledged_at
+            else None
+        ),
         "resume_url": profile.resume_url,
         "resume_raw_text": profile.resume_raw_text,
         "ats_score": profile.ats_score,
@@ -68,6 +76,7 @@ def upsert_profile(session: Session, user_id: uuid.UUID, payload: dict[str, Any]
         "location",
         "headline",
         "summary",
+        "industry",
         "photo_url",
         "linkedin_url",
         "github_url",
@@ -77,6 +86,14 @@ def upsert_profile(session: Session, user_id: uuid.UUID, payload: dict[str, Any]
     ):
         if field in payload:
             setattr(profile, field, payload.get(field))
+
+    if "contribution_types" in payload:
+        profile.contribution_types = _as_list(payload.get("contribution_types"))
+    if "contributor_acknowledged" in payload:
+        profile.contributor_acknowledged = bool(payload.get("contributor_acknowledged"))
+        profile.contributor_acknowledged_at = (
+            datetime.now(timezone.utc) if profile.contributor_acknowledged else None
+        )
 
     if "years_of_experience" in payload:
         profile.years_of_experience = int(payload.get("years_of_experience") or 0)

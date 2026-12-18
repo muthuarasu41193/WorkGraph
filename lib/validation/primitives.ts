@@ -7,6 +7,7 @@ export const LIMITS = {
   headline: 300,
   summary: 8000,
   location: 200,
+  industry: 200,
   phone: 40,
   url: 500,
   skill: 80,
