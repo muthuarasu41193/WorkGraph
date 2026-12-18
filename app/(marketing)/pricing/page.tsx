@@ -14,8 +14,8 @@ export default async function PricingPage() {
         Pricing for job seekers
       </Text>
       <Text role="body" className="mt-3 max-w-2xl text-ink-muted">
-        Start free. Buy a WorkGraph Pass when you want unlimited cover letters, tailoring, and daily
-        alerts. Passes are one-time payments through Razorpay, charged in Indian rupees plus 18% GST. Buying is available in India only for now. They do not auto-renew.
+        Start free. Buy a WorkGraph Pass when you want unlimited cover letters and resume tailoring.
+        Passes are one-time payments through Razorpay, charged in Indian rupees plus 18% GST. Buying is available in India only for now. They do not auto-renew.
       </Text>
       <div className="mt-8">
         <PricingTiers signedIn={Boolean(session)} />
