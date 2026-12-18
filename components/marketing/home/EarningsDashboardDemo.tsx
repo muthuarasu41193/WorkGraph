@@ -1,15 +1,15 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { formatUsdCents } from "@/lib/billing/usd"
+import { formatInr } from "@/lib/billing/inr"
 import {
   EARNINGS_RANGES,
   SAMPLE_ACTIVITY,
-  SAMPLE_CENTS_PER_UNLOCK,
+  SAMPLE_PAISE_PER_UNLOCK,
   SAMPLE_EARNINGS,
   SAMPLE_GUIDES,
   barHeightPercent,
-  cumulativeCents,
+  cumulativePaise,
   linePath,
   summarizeEarnings,
   type EarningsPoint,
@@ -27,6 +27,11 @@ const LINE_WIDTH = 100
 const LINE_HEIGHT = 40
 
 /** True once the dashboard has scrolled into view, so the animation is not spent off screen. */
+/** Whole rupees, so the counting animation never flickers through paise. */
+function formatRupees(paise: number): string {
+  return formatInr(Math.round(paise / 100))
+}
+
 function useSeen() {
   const ref = useRef<HTMLDivElement>(null)
   const [seen, setSeen] = useState(false)
@@ -107,20 +112,20 @@ function AxisLabels({ points }: { points: readonly EarningsPoint[] }) {
 
 function EarningsBars({ points, animate }: { points: readonly EarningsPoint[]; animate: boolean }) {
   const [active, setActive] = useState<number | null>(null)
-  const max = Math.max(...points.map((point) => point.cents))
+  const max = Math.max(...points.map((point) => point.paise))
   const shown = points[active ?? points.length - 1] ?? points[points.length - 1]
 
   return (
     <div>
       <p className="text-sm text-ink-muted tabular-nums">
-        <b className="font-semibold text-ink">{shown.label}:</b> {formatUsdCents(shown.cents)} from {shown.unlocks} unlocks
+        <b className="font-semibold text-ink">{shown.label}:</b> {formatRupees(shown.paise)} from {shown.unlocks} unlocks
       </p>
       <div className="mt-3 flex h-44 items-end gap-1 border-b border-hairline md:gap-2" onMouseLeave={() => setActive(null)}>
         {points.map((point, index) => (
           <button
             key={point.label}
             type="button"
-            aria-label={`${point.label}: ${formatUsdCents(point.cents)} from ${point.unlocks} unlocks`}
+            aria-label={`${point.label}: ${formatRupees(point.paise)} from ${point.unlocks} unlocks`}
             onMouseEnter={() => setActive(index)}
             onFocus={() => setActive(index)}
             onClick={() => setActive(index)}
@@ -128,7 +133,7 @@ function EarningsBars({ points, animate }: { points: readonly EarningsPoint[]; a
           >
             <span
               className={cn("block w-full rounded-t-sm bg-accent group-hover:bg-positive", animate && motion.growUp)}
-              style={{ height: `${barHeightPercent(point.cents, max)}%`, animationDelay: `${index * BAR_STAGGER_MS}ms` }}
+              style={{ height: `${barHeightPercent(point.paise, max)}%`, animationDelay: `${index * BAR_STAGGER_MS}ms` }}
             />
           </button>
         ))}
@@ -139,21 +144,21 @@ function EarningsBars({ points, animate }: { points: readonly EarningsPoint[]; a
 }
 
 function TotalLine({ points, animate, playing }: { points: readonly EarningsPoint[]; animate: boolean; playing: boolean }) {
-  const totals = cumulativeCents(points)
+  const totals = cumulativePaise(points)
   const total = totals[totals.length - 1] ?? 0
   const line = linePath(totals, LINE_WIDTH, LINE_HEIGHT)
 
   return (
     <div>
       <p className="text-sm text-ink-muted tabular-nums">
-        Reaches <b className="font-semibold text-ink">{formatUsdCents(total)}</b>
+        Reaches <b className="font-semibold text-ink">{formatRupees(total)}</b>
       </p>
       <div className="relative mt-3">
         <svg
           viewBox={`0 0 ${LINE_WIDTH} ${LINE_HEIGHT}`}
           preserveAspectRatio="none"
           role="img"
-          aria-label={`Running total rising to ${formatUsdCents(total)}`}
+          aria-label={`Running total rising to ${formatRupees(total)}`}
           className={cn("block h-32 w-full overflow-visible border-b border-hairline text-accent", animate && motion.reveal)}
         >
           <path d={`${line} L${LINE_WIDTH},${LINE_HEIGHT} L0,${LINE_HEIGHT} Z`} fill="currentColor" fillOpacity={0.14} />
@@ -197,7 +202,7 @@ function Activity({ running }: { running: boolean }) {
             A reader in {event.reader} unlocked <b className="font-semibold">{event.title}</b>
           </span>
           <span className="shrink-0 font-semibold tabular-nums text-positive">
-            +{formatUsdCents(SAMPLE_CENTS_PER_UNLOCK)}
+            +{formatRupees(SAMPLE_PAISE_PER_UNLOCK)}
           </span>
         </li>
       ))}
@@ -216,7 +221,7 @@ function TopEntries({ animate }: { animate: boolean }) {
               <span className="block text-sm text-ink-subtle">{guide.place}</span>
             </span>
             <span className="shrink-0 text-right tabular-nums">
-              <b className="font-semibold">{formatUsdCents(guide.cents)}</b>
+              <b className="font-semibold">{formatRupees(guide.paise)}</b>
               <span className="block text-sm text-ink-subtle">{guide.unlocks} unlocks</span>
             </span>
           </div>
@@ -247,7 +252,7 @@ export function EarningsDashboardDemo() {
   const playing = animate && !paused
   const points = SAMPLE_EARNINGS[range]
   const summary = summarizeEarnings(points)
-  const cents = useCountUp(summary.cents, animate)
+  const paise = useCountUp(summary.paise, animate)
   const unlocks = useCountUp(summary.unlocks, animate)
   const views = useCountUp(summary.views, animate)
   const caption = EARNINGS_RANGES.find((item) => item.id === range)?.caption
@@ -304,7 +309,7 @@ export function EarningsDashboardDemo() {
 
       <div className="px-4 py-5 md:px-6">
         <dl className="grid grid-cols-3 gap-2 md:gap-3">
-          <Stat label="You earned" value={formatUsdCents(cents)} />
+          <Stat label="You earned" value={formatRupees(paise)} />
           <Stat label="Unlocks" value={unlocks.toLocaleString("en-US")} />
           <Stat label="Views" value={views.toLocaleString("en-US")} />
         </dl>
