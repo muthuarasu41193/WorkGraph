@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { MAX_RESOURCES, handleSaveResources, parseResourceLinks, type ResourceStore } from "../resources";
+import { MAX_RESOURCES, handleSaveResources, parseResourceLinks, visibleResourceLinks, type ResourceStore } from "../resources";
 
 const GUIDE = "0b7a2c1e-5d2e-4a43-9a53-0d1f2c3b4a59";
 const LINK = { title: "Mock interview video", url: "https://youtu.be/abc123" };
@@ -60,5 +60,46 @@ describe("handleSaveResources", () => {
     assert.equal((await call("seller", { links: [{ title: "x", url: "javascript:1" }] })).status, 400);
     assert.equal((await call("seller", body, "nope")).status, 400);
     assert.deepEqual(saved, []);
+  });
+});
+
+describe("links that lead off WorkGraph", () => {
+  const BLOCKED = [
+    "https://wa.me/911234567890",
+    "https://chat.whatsapp.com/abc",
+    "https://t.me/someone",
+    "https://topmate.io/someone",
+    "https://WWW.LinkedIn.com/in/someone",
+    "https://rzp.io/l/pay",
+    "https://bit.ly./abc",
+  ];
+
+  it("refuses to save them, and says why", async () => {
+    for (const url of BLOCKED) {
+      const { store, saved } = fakeStore();
+      const result = await handleSaveResources({
+        userId: "seller",
+        store,
+        experienceId: GUIDE,
+        body: { links: [LINK, { title: "Contact me", url }] },
+      });
+      assert.equal(result.status, 400, url);
+      assert.match(String(result.body.error), /contact, booking or payment/, url);
+      assert.equal(saved.length, 0, url);
+    }
+  });
+
+  it("still allows video and document sites, including look-alike names", () => {
+    for (const url of ["https://youtu.be/abc", "https://drive.google.com/x", "https://box.com/y", "https://not-t.me.example.com/z"]) {
+      assert.ok(parseResourceLinks([{ title: "ok", url }]), url);
+    }
+  });
+
+  it("hides ones already stored, keeping the rest", () => {
+    assert.deepEqual(
+      visibleResourceLinks([{ title: "Contact", url: "https://wa.me/1" }, LINK, { title: "bad", url: "javascript:x" }]),
+      [LINK],
+    );
+    assert.deepEqual(visibleResourceLinks(null), []);
   });
 });

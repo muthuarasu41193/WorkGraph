@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { logRouteError } from "../security/log";
-import { parseResourceLinks, type ResourceLink, type ResourceStore } from "./resources";
+import { visibleResourceLinks, type ResourceLink, type ResourceStore } from "./resources";
 
 /** The viewer's own client, so row-level security decides what comes back. */
 export async function resourceStore(): Promise<ResourceStore | null> {
@@ -41,7 +41,7 @@ export async function loadResourceLinks(experienceId: string): Promise<ResourceL
     logRouteError("vault/resources", error);
     return [];
   }
-  return parseResourceLinks(data?.links) ?? [];
+  return visibleResourceLinks(data?.links);
 }
 
 export async function countResourceLinks(experienceId: string): Promise<number> {
