@@ -10,7 +10,6 @@ import {
   Radar,
   Search,
   Settings,
-  Sparkles,
   User,
 } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
@@ -67,16 +66,6 @@ export default function CommandPalette({ open, onOpenChange, onNavigate, onSearc
       },
     },
     {
-      id: "job-discovery",
-      label: "Community posts",
-      icon: Radar,
-      group: "Navigate",
-      action: () => {
-        onNavigate("job-discovery");
-        onOpenChange(false);
-      },
-    },
-    {
       id: "resume-intelligence",
       label: "Resume Intelligence",
       icon: Brain,
@@ -93,16 +82,6 @@ export default function CommandPalette({ open, onOpenChange, onNavigate, onSearc
       group: "Intelligence",
       action: () => {
         onNavigate("applications");
-        onOpenChange(false);
-      },
-    },
-    {
-      id: "workgraph-direct",
-      label: "Career Intelligence",
-      icon: Sparkles,
-      group: "Intelligence",
-      action: () => {
-        onNavigate("workgraph-direct");
         onOpenChange(false);
       },
     },

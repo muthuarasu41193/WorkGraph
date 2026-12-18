@@ -10,10 +10,6 @@ import { unstable_noStore as noStore } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mapJobRowToCard } from "./jobs-catalog";
 import { PROFILE_MATCH_MIN_PERCENT, rankJobRows, scoreJobRow, type ProfileMatchInput } from "./job-match";
-import {
-  fetchLiveHiringSignalJobCards,
-  mergeHiringSignalJobCards,
-} from "./employer/hiring-signal-jobs";
 
 export { fetchLiveJobsCatalog, LIVE_JOBS_FETCH_PAGE_SIZE, mapJobRowToCard } from "./jobs-catalog";
 
@@ -351,27 +347,6 @@ function recommendedFromJobRows(
   return rows.slice(0, Math.min(limit, 50)).map((r) => rowToCard(r, profile));
 }
 
-async function withHiringSignalsInFeed(
-  supabase: SupabaseClient,
-  profile: ProfileMatchInput,
-  payload: ProfileJobsPayload,
-): Promise<ProfileJobsPayload> {
-  const signals = await fetchLiveHiringSignalJobCards(supabase, profile);
-  if (signals.length === 0) return payload;
-  const recommended = mergeHiringSignalJobCards(payload.recommended, signals, profile);
-  const hasOnlyDemo =
-    payload.recommended.length === 0 &&
-    payload.liveListings === 0;
-  const hasLiveCatalog = payload.liveListings > 0;
-  return {
-    ...payload,
-    recommended,
-    liveListings: payload.liveListings + signals.length,
-    feedKind: hasOnlyDemo || payload.feedKind === "live" || hasLiveCatalog ? "live" : payload.feedKind,
-    feedDemoHint: hasOnlyDemo || hasLiveCatalog ? null : payload.feedDemoHint,
-  };
-}
-
 /**
  * Loads pipeline totals, global listing counts, and ranked recommendations for the signed-in profile.
  */
@@ -512,16 +487,10 @@ export async function loadProfileJobDashboard(
   userId: string,
   profile: { skills: string[]; headline: string | null; summary?: string | null },
 ): Promise<ProfileJobsPayload> {
-  const matchProfile: ProfileMatchInput = {
-    skills: profile.skills,
-    headline: profile.headline,
-    summary: profile.summary ?? null,
-  };
   const [payload, catalogUpdatedAt] = await Promise.all([
     loadProfileJobDashboardCore(supabase, userId, profile),
     fetchCatalogUpdatedAt(supabase),
   ]);
-  const withSignals = await withHiringSignalsInFeed(supabase, matchProfile, payload);
-  return { ...withSignals, catalogUpdatedAt };
+  return { ...payload, catalogUpdatedAt };
 }
 

@@ -66,7 +66,6 @@ export const messages = {
   shellJobs: "Jobs",
   shellTracker: "Tracker",
   shellPrep: "Prep",
-  shellInsights: "Insights",
   shellProfile: "Profile",
   shellSettings: "Settings",
   shellJob: "Job",

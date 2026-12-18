@@ -9,8 +9,6 @@ const INTELLIGENCE_ROUTE_IDS = new Set<string>([
   "resume-intelligence",
   "cover-letters",
   "applications",
-  "workgraph-direct",
-  "vault",
 ]);
 
 export function isCareerIntelligenceRoute(routeId: string): boolean {

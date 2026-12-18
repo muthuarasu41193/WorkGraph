@@ -6,7 +6,6 @@ import { PricingTiers } from "@/components/marketing/PricingTiers"
 import { CoverLetterDemo } from "@/components/marketing/home/CoverLetterDemo"
 import {
   CONTAINER,
-  HiddenJobsSection,
   HomeFaq,
   SECTION_PAD,
   SectionHeading,
@@ -37,16 +36,15 @@ function Stat({ label, value }: { label: string; value: number | null }) {
 }
 
 function hasAnyCount(stats: IndexStats): boolean {
-  return [stats.liveJobs, stats.postedLast24Hours, stats.verifiedEmployers].some((value) => value != null)
+  return [stats.liveJobs, stats.postedLast24Hours].some((value) => value != null)
 }
 
 function IndexNumbers({ stats }: { stats: IndexStats }) {
   if (!hasAnyCount(stats)) return <Text role="body-small">Index counts could not be loaded.</Text>
   return (
-    <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
       <Stat label="Jobs in the index" value={stats.liveJobs} />
       <Stat label="Posted in the last 24 hours" value={stats.postedLast24Hours} />
-      <Stat label="Verified employers" value={stats.verifiedEmployers} />
     </div>
   )
 }
@@ -93,8 +91,8 @@ export default async function HomePage({
               </Link>
             </div>
             <p className="max-w-[40ch] border-t border-hairline pt-4 text-sm text-ink-muted">
-              Earn while you&apos;re employed or between jobs. Looking for work? The resume match, cover letters and
-              hidden jobs are here too.
+              Earn while you&apos;re employed or between jobs. Looking for work? The resume match and cover letters are
+              here too.
             </p>
           </div>
           <TradeRecordSheet />
@@ -157,8 +155,6 @@ export default async function HomePage({
           <CoverLetterDemo />
         </section>
       </div>
-
-      <HiddenJobsSection />
 
       <Testimonials />
 

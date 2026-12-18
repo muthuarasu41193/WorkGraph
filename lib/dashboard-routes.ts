@@ -6,9 +6,6 @@ import {
   EyeOff,
   FileText,
   Home,
-  Newspaper,
-  Radar,
-  Radio,
   Settings,
   User,
 } from "lucide-react";
@@ -19,11 +16,7 @@ export type DashboardRouteId =
   | "jobs"
   | "applications"
   | "hidden-jobs"
-  | "job-discovery"
-  | "vault"
   | "profile"
-  | "job-news"
-  | "workgraph-direct"
   | "resume-intelligence"
   | "cover-letters"
   | "settings";
@@ -66,25 +59,11 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
     description: "AI-powered cover letter generation",
   },
   {
-    id: "workgraph-direct",
-    label: "WorkGraph Direct",
-    shortLabel: "Direct",
-    icon: Radio,
-    description: "Connect to employer hiring signals with your profile graph",
-  },
-  {
     id: "applications",
     label: "Applications",
     shortLabel: "Tracker",
     icon: ClipboardList,
     description: "Kanban pipeline for every role you have applied to",
-  },
-  {
-    id: "job-discovery",
-    label: "Hidden Jobs Discovery",
-    shortLabel: "Discover",
-    icon: Radar,
-    description: "Hiring posts from Reddit, Hacker News, and GitHub (not ATS job boards)",
   },
   {
     id: "hidden-jobs",
@@ -94,25 +73,11 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
     description: "Roles you hid from your Jobs feed — restore anytime",
   },
   {
-    id: "vault",
-    label: "Prep Vault",
-    shortLabel: "Prep",
-    icon: FileText,
-    description: "Local interview prep notes stored on this device",
-  },
-  {
     id: "profile",
     label: "Profile",
     shortLabel: "Profile",
     icon: User,
     description: "Edit skills, experience, and career details",
-  },
-  {
-    id: "job-news",
-    label: "Job News",
-    shortLabel: "News",
-    icon: Newspaper,
-    description: "Hiring posts from Reddit, X, LinkedIn, and more",
   },
   {
     id: "settings",

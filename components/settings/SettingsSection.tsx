@@ -161,18 +161,6 @@ export default function SettingsSection({
       </section>
 
       <section className="rounded-card border border-hairline bg-surface-raised p-4">
-        <Text as="h2" role="subheading">Notifications</Text>
-        <Text role="body-small" className="mt-2 text-ink-muted">
-          Manage saved job alerts on{" "}
-          <Link href="/alerts" className="text-accent underline-offset-2 hover:underline">
-            /alerts
-          </Link>
-          . Alerts go only to your email when discreet mode is on. Hidden-job and application alerts are not stored
-          here yet.
-        </Text>
-      </section>
-
-      <section className="rounded-card border border-hairline bg-surface-raised p-4">
         <Text as="h2" role="subheading">Your data</Text>
         <Text role="body-small" className="mt-2 text-ink-muted">
           Download a JSON file of your account, or delete the account. {rights.backup}

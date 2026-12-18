@@ -121,10 +121,8 @@ export const FOOTER_LINKS = {
     { label: "Pricing", href: "/#pricing" },
   ],
   resources: [
-    { label: "Job discovery", href: "/discovery" },
     { label: "Interview Vault", href: "/interview-vault" },
     { label: "Create profile", href: "/create-profile" },
-    { label: "Employer signup", href: "/employer/signup" },
   ],
   company: [
     { label: "Contact", href: "/#contact" },

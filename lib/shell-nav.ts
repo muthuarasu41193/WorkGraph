@@ -20,14 +20,8 @@ export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: false, group: "account" },
   { href: "/prep-pack", label: "Interview prep", short: messages.shellPrep, tab: false, group: "account" },
-  { href: "/insights", label: messages.shellInsights, short: messages.shellInsights, tab: false, group: "account" },
-  { href: "/alerts", label: "Alerts", short: "Alerts", tab: false, group: "account" },
-  { href: "/profile?view=workgraph-direct", label: "WorkGraph Direct", short: "WorkGraph Direct", tab: false, group: "account" },
   { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume Intelligence", tab: false, group: "account" },
-  { href: "/profile?view=job-discovery", label: "Hidden jobs discovery", short: "Hidden jobs discovery", tab: false, group: "account" },
-  { href: "/profile?view=job-news", label: "Job news", short: "Job news", tab: false, group: "account" },
   { href: "/profile?view=hidden-jobs", label: "Dismissed jobs", short: "Dismissed jobs", tab: false, group: "account" },
-  { href: "/profile?view=vault", label: "Prep notes", short: "Prep notes", tab: false, group: "account" },
   { href: "/profile?view=profile", label: messages.shellProfile, short: messages.shellProfile, tab: false, group: "account" },
   { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
 ]
@@ -44,9 +38,7 @@ export function shellTitle(pathname: string): string {
   if (pathname.startsWith("/jobs")) return messages.shellJobs
   if (pathname.startsWith("/tracker")) return messages.shellTracker
   if (pathname.startsWith("/documents")) return messages.shellDocuments
-  if (pathname.startsWith("/alerts")) return "Alerts"
   if (pathname.startsWith("/onboarding")) return messages.shellOnboarding
-  if (pathname.startsWith("/insights")) return messages.shellInsights
   return messages.shellHome
 }
 
