@@ -202,15 +202,20 @@ export function stripHtml(html: string): string {
     .trim();
 }
 
+/** Round details are plain text typed into form fields, not markup. */
+function escapeText(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export function buildFullContent(experience: Pick<VaultExperience, "rounds_data" | "questions_html" | "tips_html">): string {
   const parts: string[] = [];
 
   if (experience.rounds_data.length > 0) {
     parts.push("<h2>Interview Rounds</h2>");
     for (const round of experience.rounds_data) {
-      parts.push(`<h3>${round.name}</h3>`);
-      if (round.duration) parts.push(`<p><em>Duration: ${round.duration}</em></p>`);
-      if (round.description) parts.push(`<p>${round.description}</p>`);
+      parts.push(`<h3>${escapeText(String(round.name ?? ""))}</h3>`);
+      if (round.duration) parts.push(`<p><em>Duration: ${escapeText(String(round.duration))}</em></p>`);
+      if (round.description) parts.push(`<p>${escapeText(String(round.description))}</p>`);
     }
   }
 

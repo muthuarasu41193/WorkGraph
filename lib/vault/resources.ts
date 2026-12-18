@@ -5,6 +5,7 @@
 import { z } from "zod";
 
 import { logRouteError } from "../security/log";
+import { isOffPlatformLink } from "./off-platform";
 
 export const MAX_RESOURCES = 10;
 
@@ -28,7 +29,11 @@ function isSafeLink(value: string): boolean {
 const linkShape = z
   .object({
     title: z.string().trim().min(1).max(120),
-    url: z.string().trim().max(2000).refine(isSafeLink),
+    url: z
+      .string()
+      .trim()
+      .max(2000)
+      .refine((url) => isSafeLink(url) && !isOffPlatformLink(url)),
   })
   .strict();
 const listShape = z.array(linkShape).max(MAX_RESOURCES);
@@ -37,6 +42,22 @@ const idShape = z.string().uuid();
 export function parseResourceLinks(value: unknown): ResourceLink[] | null {
   const parsed = listShape.safeParse(value);
   return parsed.success ? parsed.data : null;
+}
+
+/** Stored links a reader may see. A seller can write rows directly, so reading checks again. */
+export function visibleResourceLinks(value: unknown): ResourceLink[] {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, MAX_RESOURCES).flatMap((item) => {
+    const parsed = linkShape.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+}
+
+function hasOffPlatformLink(value: unknown): boolean {
+  return (
+    Array.isArray(value) &&
+    value.some((item: { url?: unknown } | null) => isOffPlatformLink(String(item?.url ?? "").trim()))
+  );
 }
 
 const reply = (status: number, body: Record<string, unknown>) => ({ status, body });
@@ -50,7 +71,14 @@ export async function handleSaveResources(input: {
   if (!input.userId) return reply(401, { ok: false, error: "Sign in to edit your guide." });
   if (!input.store) return reply(503, { ok: false, error: "This is not available right now." });
   const id = idShape.safeParse(input.experienceId);
-  const links = parseResourceLinks((input.body as { links?: unknown } | null)?.links);
+  const submitted = (input.body as { links?: unknown } | null)?.links;
+  if (hasOffPlatformLink(submitted)) {
+    return reply(400, {
+      ok: false,
+      error: "Links to contact, booking or payment sites are not allowed. Link only your videos and files.",
+    });
+  }
+  const links = parseResourceLinks(submitted);
   if (!id.success || !links) {
     return reply(400, {
       ok: false,

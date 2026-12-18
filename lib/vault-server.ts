@@ -7,6 +7,7 @@ import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
+import { sanitizeGuideHtml } from "@/lib/vault/safe-html";
 import {
   buildFullContent,
   buildPreviewContent,
@@ -302,12 +303,15 @@ export async function userHasPurchased(experienceId: string, userId: string): Pr
   return purchase?.payment_status === "verified";
 }
 
+/** Nobody can write view_count with their own rights, so the server does it. */
 export async function incrementViewCount(id: string): Promise<void> {
-  const supabase = await requireSupabase();
-  const { data } = await supabase.from("vault_experiences").select("view_count").eq("id", id).maybeSingle();
+  const admin = createSupabaseAdminClient();
+  if (!admin) return;
+  const { data } = await admin.from("vault_experiences").select("view_count").eq("id", id).maybeSingle();
   if (!data) return;
   const next = Number((data as { view_count: number }).view_count ?? 0) + 1;
-  await supabase.from("vault_experiences").update({ view_count: next }).eq("id", id);
+  const { error } = await admin.from("vault_experiences").update({ view_count: next }).eq("id", id);
+  if (error) logRouteError("vault/view-count", error);
 }
 
 export type VaultExperienceView = {
@@ -346,7 +350,7 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
 
   if (experience.status === "published" && !experience.removed_at) {
     const priorViews = experience.view_count;
-    await incrementViewCount(id);
+    if (!is_owner) await incrementViewCount(id);
 
     const guideId = eventSafeId(experience.id);
     const ageBucket = vaultGuideFreshnessBucket(experience.interview_date);
@@ -403,7 +407,7 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
 
   const rawFull = buildFullContent(experience);
   const preview = buildPreviewContent(rawFull);
-  const full_content = unlocked ? rawFull : "";
+  const full_content = unlocked ? sanitizeGuideHtml(rawFull) : "";
   const publicExperience = unlocked ? experience : redactVaultExperience(experience);
 
   return {
