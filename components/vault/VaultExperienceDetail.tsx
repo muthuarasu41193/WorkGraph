@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChargeCurrency } from "@/lib/billing/currency";
+import { CHECKOUT_CLOSED_MESSAGE, checkoutOpenFor, type ChargeCurrency } from "@/lib/billing/currency";
 import { formatPaymentAmount, formatUsdFromRupees, rupeesToChargeCents } from "@/lib/billing/usd";
 import { inrToPaise } from "@/lib/billing/vault-plan";
 import { useState } from "react";
@@ -481,7 +481,9 @@ export default function VaultExperienceDetail({
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-t from-background via-background/90 to-transparent">
                 <Lock className="h-8 w-8 text-muted-foreground" />
                 <p className="text-sm font-medium">Premium content locked</p>
-                {!isOwner ? (
+                {!isOwner && !checkoutOpenFor(chargeCurrency) ? (
+                  <p className="text-xs text-muted-foreground">{CHECKOUT_CLOSED_MESSAGE}</p>
+                ) : !isOwner ? (
                   <>
                     <Button onClick={() => void handleUnlock()} disabled={purchasing}>
                       {purchasing ? "Processing…" : `Unlock for ${formatUsdFromRupees(experience.price_inr)}`}

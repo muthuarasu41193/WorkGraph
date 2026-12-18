@@ -6,7 +6,7 @@ import Script from "next/script";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { activePassSentence, formatPassUntil } from "@/lib/billing/display";
-import type { ChargeCurrency } from "@/lib/billing/currency";
+import { checkoutOpenFor, type ChargeCurrency } from "@/lib/billing/currency";
 import { formatPaymentAmount } from "@/lib/billing/usd";
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
@@ -168,8 +168,11 @@ export function PassCheckout({
           <li key={option.id} className="space-y-2">
             <Text role="body">{option.label}</Text>
             <Text role="subheading">{option.priceLabel}</Text>
-            <Text role="body-small">You will be charged {formatPaymentAmount(option.amountPaise, option.currency)}.</Text>
+            {checkoutOpenFor(option.currency) ? (
+              <Text role="body-small">You will be charged {formatPaymentAmount(option.amountPaise, option.currency)}.</Text>
+            ) : null}
             <Text role="caption" className="text-ink-muted">{taxWording}</Text>
+            {checkoutOpenFor(option.currency) ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               {signedIn ? (
                 <Button
@@ -190,6 +193,7 @@ export function PassCheckout({
                 {policyBesideBuy}
               </Text>
             </div>
+            ) : null}
           </li>
         ))}
       </ul>

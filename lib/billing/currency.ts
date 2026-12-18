@@ -18,6 +18,18 @@ export function currencyForCountry(country: string | null | undefined): ChargeCu
   return "USD";
 }
 
+/**
+ * Dollar checkout stays closed until International payments is active on the Razorpay account.
+ * Set this to true to sell outside India; the dollar order path is already in place.
+ */
+export const INTERNATIONAL_CHECKOUT_OPEN = false;
+
+export const CHECKOUT_CLOSED_MESSAGE = "Buying is available in India only for now.";
+
+export function checkoutOpenFor(currency: ChargeCurrency): boolean {
+  return currency === "INR" || INTERNATIONAL_CHECKOUT_OPEN;
+}
+
 export function currencyFromHeaders(headers: Pick<Headers, "get">): ChargeCurrency {
   return currencyForCountry(headers.get(COUNTRY_HEADER));
 }

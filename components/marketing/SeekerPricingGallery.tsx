@@ -36,7 +36,7 @@ const LONG_FAQ = [
     question:
       "How does billing work when I am comparing a thirty-day Pass with a ninety-day Pass and I also want to know whether the charge will appear in my local currency statement?",
     answer:
-      "Prices are shown in US dollars. Buyers in India are charged in rupees; everyone else is charged in US dollars. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again. Statements from your bank may show a converted amount.",
+      "Prices are shown in US dollars. Buying is available in India only for now, and is charged in rupees. WorkGraph Pass is a one-time payment through Razorpay. It does not auto-renew. You choose a 30-day or 90-day Pass. When the days end, paid features pause until you buy again. Statements from your bank may show a converted amount.",
   },
   {
     id: "data",

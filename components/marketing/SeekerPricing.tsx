@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { BillingPeriodToggle } from "@/components/marketing/BillingPeriodToggle";
 import { PassCheckout, type PassCheckoutOption } from "@/components/marketing/PassCheckout";
-import type { ChargeCurrency } from "@/lib/billing/currency";
+import { checkoutOpenFor, type ChargeCurrency } from "@/lib/billing/currency";
 import { chargeAmount } from "@/lib/billing/plans";
 import { PricingFaq, type PricingFaqItem } from "@/components/marketing/PricingFaq";
 import { RazorpayMark } from "@/components/marketing/RazorpayMark";
@@ -189,9 +189,11 @@ export function SeekerPricing({
             <Text role="heading" className="font-numeric">
               {formatUsdCents(selected.usdCents)}
             </Text>
-            <Text role="caption" className="text-ink-subtle">
-              Charged as {formatPaymentAmount(chargeAmount(selected, currency), currency)}.
-            </Text>
+            {checkoutOpenFor(currency) ? (
+              <Text role="caption" className="text-ink-subtle">
+                Charged as {formatPaymentAmount(chargeAmount(selected, currency), currency)}.
+              </Text>
+            ) : null}
           </div>
           <PassIncludes pass={selected} />
           <PassCheckout

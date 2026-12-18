@@ -144,7 +144,7 @@ export default function VaultDashboard({ dashboard }: Props) {
             Estimated net: <strong>{formatUsdEarnings(dashboard.net_earnings_usd)}</strong>
           </p>
           <p className="text-xs text-muted-foreground" role="note">
-            {dashboard.fee_policy_note} Payments are collected in rupees from buyers in India and in US dollars elsewhere, and shown here in dollars. No income projections or payout guarantees.
+            {dashboard.fee_policy_note} Payments are collected in rupees, from buyers in India only for now, and shown here in dollars. No income projections or payout guarantees.
           </p>
         </CardContent>
       </Card>

@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { fallbackCatalog } from "../../plans/fallback.ts";
 import type { Catalog } from "../../plans/types.ts";
-import { currencyForCountry, currencyFromHeaders } from "../currency.ts";
+import { CHECKOUT_CLOSED_MESSAGE, checkoutOpenFor, currencyForCountry, currencyFromHeaders } from "../currency.ts";
 import { grantPass, type GrantDeps, type PaymentRecord } from "../grant.ts";
 import { handleCreateOrder } from "../handlers.ts";
 import { resolvePassPlan } from "../plan-source.ts";
@@ -68,27 +68,31 @@ describe("which currency a buyer is charged in", () => {
   });
 });
 
-describe("orders follow the buyer's country", () => {
-  it("charges a Pass in dollars outside India and in rupees inside, whatever the browser asks for", async () => {
-    const abroad: Seen = {};
-    await handleCreateOrder(orderRequest({ planId: "pass_30", currency: "INR", amount: 1 }, "US"), orderDeps(abroad));
-    assert.deepEqual([abroad.amount, abroad.currency, abroad.rowAmount, abroad.rowCurrency], [399, "USD", 399, "USD"]);
-
-    const india: Seen = {};
-    await handleCreateOrder(orderRequest({ planId: "pass_30", currency: "USD" }, "IN"), orderDeps(india));
-    const rupees = usdToPaise(3.99);
-    assert.deepEqual([india.amount, india.currency, india.rowAmount, india.rowCurrency], [rupees, "INR", rupees, "INR"]);
+describe("buying is open in India only", () => {
+  it("opens checkout for rupee buyers and closes it for dollar buyers", () => {
+    assert.equal(checkoutOpenFor("INR"), true);
+    assert.equal(checkoutOpenFor("USD"), false);
   });
 
-  it("charges a Vault unlock the same way, and records the rupee listing price either way", async () => {
-    const abroad: Seen = {};
-    const response = await handleCreateOrder(orderRequest({ kind: "vault", experienceId: EXPERIENCE }, "US"), orderDeps(abroad));
-    assert.equal(response.status, 200);
-    assert.deepEqual([abroad.amount, abroad.currency, abroad.purchaseInr], [rupeesToChargeCents(499), "USD", 499]);
+  it("charges a Pass and a Vault unlock in rupees from India, whatever the browser asks for", async () => {
+    const pass: Seen = {};
+    await handleCreateOrder(orderRequest({ planId: "pass_30", currency: "USD" }, "IN"), orderDeps(pass));
+    const rupees = usdToPaise(3.99);
+    assert.deepEqual([pass.amount, pass.currency, pass.rowAmount, pass.rowCurrency], [rupees, "INR", rupees, "INR"]);
 
-    const india: Seen = {};
-    await handleCreateOrder(orderRequest({ kind: "vault", experienceId: EXPERIENCE }, "IN"), orderDeps(india));
-    assert.deepEqual([india.amount, india.currency, india.purchaseInr], [49900, "INR", 499]);
+    const vault: Seen = {};
+    await handleCreateOrder(orderRequest({ kind: "vault", experienceId: EXPERIENCE }, "IN"), orderDeps(vault));
+    assert.deepEqual([vault.amount, vault.currency, vault.purchaseInr], [49900, "INR", 499]);
+  });
+
+  it("refuses both kinds of order from another country and records nothing", async () => {
+    for (const body of [{ planId: "pass_30", currency: "INR" }, { kind: "vault", experienceId: EXPERIENCE }]) {
+      const seen: Seen = {};
+      const response = await handleCreateOrder(orderRequest(body, "US"), orderDeps(seen));
+      assert.equal(response.status, 403);
+      assert.equal(((await response.json()) as { error: string }).error, CHECKOUT_CLOSED_MESSAGE);
+      assert.deepEqual(seen, {});
+    }
   });
 });
 
@@ -130,7 +134,7 @@ describe("granting a Pass paid in either currency", () => {
 
 describe("price note", () => {
   it("names the currency the buyer is charged in and states the tax wording", () => {
-    assert.equal(passPriceNote("USD"), "Prices are shown and charged in US dollars, incl. of applicable taxes.");
+    assert.equal(passPriceNote("USD"), "Prices are shown in US dollars. Buying is available in India only for now.");
     assert.equal(passPriceNote("INR"), "Prices are shown in US dollars and charged in rupees, incl. of applicable taxes.");
   });
 });

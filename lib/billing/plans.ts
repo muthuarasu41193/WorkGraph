@@ -3,7 +3,7 @@
  * Checkout never trusts an amount from the browser. Order creation reads this file.
  */
 
-import type { ChargeCurrency } from "./currency";
+import { CHECKOUT_CLOSED_MESSAGE, checkoutOpenFor, type ChargeCurrency } from "./currency";
 import { usdToPaise } from "./usd";
 
 export const PASS_PLAN_IDS = ["pass_30", "pass_90"] as const;
@@ -59,6 +59,7 @@ export const PASS_TAX_STATEMENT = "incl. of applicable taxes";
 
 /** The line shown beside the price: the currency note, joined to the tax statement when one is set. */
 export function passPriceNote(currency: ChargeCurrency): string {
+  if (!checkoutOpenFor(currency)) return `Prices are shown in US dollars. ${CHECKOUT_CLOSED_MESSAGE}`;
   const note = PASS_PRICE_NOTES[currency];
   if (!PASS_TAX_STATEMENT) return note;
   return `${note.replace(/\.$/, "")}, ${PASS_TAX_STATEMENT}.`;

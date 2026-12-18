@@ -1,6 +1,6 @@
 "use client";
 
-import { formatUsdCharge, rupeesToChargeCents, sellerPriceField, sellerPriceRupees } from "@/lib/billing/usd";
+import { sellerPriceField, sellerPriceRupees } from "@/lib/billing/usd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
@@ -420,7 +420,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
                   value={priceUsd}
                   onChange={(e) => setPriceUsd(e.target.value)}
                 />
-                <p className="text-xs text-muted-foreground">Whole dollars, $3 to $12 recommended. Buyers outside India pay {formatUsdCharge(rupeesToChargeCents(sellerPriceRupees(priceUsd, savedPriceRupees)))}; buyers in India pay the rupee equivalent. The platform fee is not final.</p>
+                <p className="text-xs text-muted-foreground">Whole dollars, $3 to $12 recommended. Buyers pay the rupee equivalent; buying is available in India only for now. The platform fee is not final.</p>
               </div>
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">Contributor attestation</legend>

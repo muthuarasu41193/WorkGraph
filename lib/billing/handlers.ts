@@ -12,7 +12,7 @@ import {
 
 import { recordEvent } from "@/lib/metrics/record";
 
-import { currencyFromHeaders, type ChargeCurrency } from "./currency";
+import { CHECKOUT_CLOSED_MESSAGE, checkoutOpenFor, currencyFromHeaders, type ChargeCurrency } from "./currency";
 import { BillingError, isBillingError } from "./errors";
 import type { GrantResult } from "./grant";
 import type { VaultGrantResult } from "./grant-vault";
@@ -109,12 +109,19 @@ async function resolveOrderPlan(planId: string, deps: CreateOrderDeps): Promise<
   return resolved.plan;
 }
 
+function assertCheckoutOpen(currency: ChargeCurrency): void {
+  if (!checkoutOpenFor(currency)) {
+    throw new BillingError(CHECKOUT_CLOSED_MESSAGE, 403, "country_unavailable");
+  }
+}
+
 async function createPassOrder(
   userId: string,
   planId: string,
   currency: ChargeCurrency,
   deps: CreateOrderDeps,
 ): Promise<NextResponse> {
+  assertCheckoutOpen(currency);
   const plan = await resolveOrderPlan(planId, deps);
   const amount = chargeAmount(plan, currency);
   const keyId = deps.keyId().trim();
@@ -179,6 +186,7 @@ export async function createVaultCheckoutSession(
   currency: ChargeCurrency,
   deps: VaultCheckoutDeps,
 ): Promise<VaultCheckoutSession> {
+  assertCheckoutOpen(currency);
   const keyId = deps.keyId().trim();
   if (!keyId) {
     throw new BillingError("Payments are not available right now.", 503, "billing_unconfigured");
