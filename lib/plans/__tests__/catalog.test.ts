@@ -20,7 +20,7 @@ describe("the built-in catalog mirrors the constants", () => {
     const catalog = fallbackCatalog();
     for (const id of ["pass_30", "pass_90"] as const) {
       const plan = catalog.plans.find((p) => p.key === id);
-      assert.equal(plan?.priceUsdCents, PASS_PLANS[id].usdCents);
+      assert.equal(plan?.priceInr, PASS_PLANS[id].basePaise / 100);
       assert.equal(plan?.durationDays, PASS_PLANS[id].days);
     }
     const cover = limitsForFeature(catalog, "cover_letter");
@@ -108,9 +108,9 @@ describe("catalog reader", () => {
 describe("pricing view", () => {
   it("shows the plans, prices and limits that were shown before when nothing is edited", () => {
     const view = buildPricingView(fallbackCatalog());
-    assert.deepEqual(view.passes.map((p) => [p.id, p.days, p.usdCents, p.amountPaise]), [
-      ["pass_30", 30, 399, PASS_PLANS.pass_30.amountPaise],
-      ["pass_90", 90, 899, PASS_PLANS.pass_90.amountPaise],
+    assert.deepEqual(view.passes.map((p) => [p.id, p.days, p.basePaise, p.amountPaise]), [
+      ["pass_30", 30, 49900, PASS_PLANS.pass_30.amountPaise],
+      ["pass_90", 90, 99900, PASS_PLANS.pass_90.amountPaise],
     ]);
     assert.equal(view.free?.coverLettersPerMonth, 3);
     assert.equal(view.free?.tailoringPerMonth, 2);
@@ -121,10 +121,10 @@ describe("pricing view", () => {
   it("follows an edited price and hides plans that are off or hidden", () => {
     const catalog = database((t) => ({
       ...t,
-      plans: t.plans.map((p) => (p.key === "pass_30" ? { ...p, priceUsdCents: 599 } : p.key === "pass_90" ? { ...p, active: false } : p)),
+      plans: t.plans.map((p) => (p.key === "pass_30" ? { ...p, priceInr: 799 } : p.key === "pass_90" ? { ...p, active: false } : p)),
     }));
     const view = buildPricingView(catalog);
-    assert.deepEqual(view.passes.map((p) => [p.id, p.usdCents]), [["pass_30", 599]]);
+    assert.deepEqual(view.passes.map((p) => [p.id, p.basePaise]), [["pass_30", 79900]]);
     const hidden = buildPricingView(database((t) => ({ ...t, plans: t.plans.map((p) => (p.key === "pro" ? { ...p, visible: false } : p)) })));
     assert.equal(hidden.pro, null);
   });
@@ -133,6 +133,6 @@ describe("pricing view", () => {
     const view = await getPricingView(async () => ({ kind: "error" }));
     assert.equal(view.passes.length, 2);
     const thrown = await getPricingView(async () => { throw new Error("x"); });
-    assert.equal(thrown.passes[0].usdCents, 399);
+    assert.equal(thrown.passes[0].basePaise, 49900);
   });
 });

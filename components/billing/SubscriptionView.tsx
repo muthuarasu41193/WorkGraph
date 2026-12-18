@@ -9,6 +9,7 @@ type Props = {
   view: AccountView;
   /** Passes for sale. Empty, or checkoutAvailable false, shows the calm "not available" note. */
   options: PassCheckoutOption[];
+  buyingOpen?: boolean;
   checkoutAvailable: boolean;
   priceNote: string;
 };
@@ -105,7 +106,7 @@ function Payments({ view }: { view: AccountView }) {
   );
 }
 
-function Buy({ options, checkoutAvailable, priceNote, extend }: Pick<Props, "options" | "checkoutAvailable" | "priceNote"> & { extend: boolean }) {
+function Buy({ options, checkoutAvailable, priceNote, buyingOpen, extend }: Pick<Props, "options" | "checkoutAvailable" | "priceNote" | "buyingOpen"> & { extend: boolean }) {
   return (
     <Section id="buy-heading" title={extend ? "Extend your Pass" : "Buy a WorkGraph Pass"}>
       {checkoutAvailable && options.length > 0 ? (
@@ -115,7 +116,7 @@ function Buy({ options, checkoutAvailable, priceNote, extend }: Pick<Props, "opt
               A new Pass adds its days after your current one ends.
             </Text>
           ) : null}
-          <PassCheckout signedIn options={options} taxWording={priceNote} policyBesideBuy="One-time payment" />
+          <PassCheckout signedIn buyingOpen={buyingOpen} options={options} taxWording={priceNote} policyBesideBuy="One-time payment" />
         </>
       ) : (
         <Text role="body-small" className="text-ink-muted">
@@ -129,13 +130,13 @@ function Buy({ options, checkoutAvailable, priceNote, extend }: Pick<Props, "opt
   );
 }
 
-export function SubscriptionView({ view, options, checkoutAvailable, priceNote }: Props) {
+export function SubscriptionView({ view, options, checkoutAvailable, priceNote, buyingOpen }: Props) {
   const showBuy = view.status.kind !== "founder";
   return (
     <div className="space-y-6">
       <Plan view={view} />
       {showBuy ? (
-        <Buy options={options} checkoutAvailable={checkoutAvailable} priceNote={priceNote} extend={view.status.kind === "paid"} />
+        <Buy options={options} checkoutAvailable={checkoutAvailable} priceNote={priceNote} buyingOpen={buyingOpen} extend={view.status.kind === "paid"} />
       ) : null}
       <Usage view={view} />
       <Payments view={view} />

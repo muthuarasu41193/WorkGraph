@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PageHeader, SetupNotice, Stat } from "@/components/admin/AdminBits";
 import { requireStaffPage } from "@/lib/access/require-staff";
 import { loadOverview } from "@/lib/admin/read-overview";
-import { formatUsdFromRupees } from "@/lib/billing/usd";
+import { formatInr } from "@/lib/billing/inr";
 import type { Result } from "@/lib/admin/store";
 
 export const dynamic = "force-dynamic";
@@ -54,12 +54,12 @@ export default async function AdminOverviewPage() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Stat
             label="Cash collected, 30 days"
-            value={cash.kind === "ok" ? formatUsdFromRupees(cash.value.paise30 / 100) : "Unavailable"}
+            value={cash.kind === "ok" ? formatInr(cash.value.paise30 / 100) : "Unavailable"}
             note="From paid payments"
           />
           <Stat
             label="Cash collected, all time"
-            value={cash.kind === "ok" ? formatUsdFromRupees(cash.value.paiseAll / 100) : "Unavailable"}
+            value={cash.kind === "ok" ? formatInr(cash.value.paiseAll / 100) : "Unavailable"}
             note={cash.kind === "ok" && cash.value.capped ? "Latest 5,000 payments only" : "From paid payments"}
           />
           <Stat

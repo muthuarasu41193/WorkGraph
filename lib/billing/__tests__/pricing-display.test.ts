@@ -10,8 +10,8 @@ describe("pricing-display", () => {
     assert.equal(passPlanIdForPeriod("annual"), "pass_90");
   });
 
-  it("computes 90-day savings against three 30-day Passes, in dollar cents", () => {
-    assert.equal(pass90Savings(PASS_PLANS.pass_30.usdCents, PASS_PLANS.pass_90.usdCents), 298);
+  it("computes 90-day savings against three 30-day Passes, in paise", () => {
+    assert.equal(pass90Savings(PASS_PLANS.pass_30.basePaise, PASS_PLANS.pass_90.basePaise), 49800);
     assert.equal(pass90Savings(100, 900), 0);
   });
 });

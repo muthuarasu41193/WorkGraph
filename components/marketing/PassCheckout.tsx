@@ -6,8 +6,8 @@ import Script from "next/script";
 import { Button } from "@/components/ui/button";
 import { Text } from "@/components/ui/text";
 import { activePassSentence, formatPassUntil } from "@/lib/billing/display";
-import type { ChargeCurrency } from "@/lib/billing/currency";
-import { formatPaymentAmount } from "@/lib/billing/usd";
+import { formatChargeLine } from "@/lib/billing/inr";
+import { CHECKOUT_CLOSED_MESSAGE } from "@/lib/billing/region";
 
 const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -15,9 +15,11 @@ export type PassCheckoutOption = {
   id: string;
   label: string;
   priceLabel: string;
-  /** Paise or US cents, matching `currency`. */
+  /** Listed price in paise, before GST. */
+  basePaise: number;
+  /** What Razorpay charges, in paise: price plus GST. */
   amountPaise: number;
-  currency: ChargeCurrency;
+  currency: "INR";
 };
 
 type OrderResponse = {
@@ -62,12 +64,14 @@ export function PassCheckout({
   signedIn,
   options,
   taxWording,
+  buyingOpen = true,
   /** Plain sentence rendered beside each buy control. */
   policyBesideBuy = "Pause or cancel the day you get hired",
 }: {
   signedIn: boolean;
   options: PassCheckoutOption[];
   taxWording: string;
+  buyingOpen?: boolean;
   policyBesideBuy?: string;
 }) {
   const [loadScript, setLoadScript] = useState(false);
@@ -168,8 +172,11 @@ export function PassCheckout({
           <li key={option.id} className="space-y-2">
             <Text role="body">{option.label}</Text>
             <Text role="subheading">{option.priceLabel}</Text>
-            <Text role="body-small">You will be charged {formatPaymentAmount(option.amountPaise, option.currency)}.</Text>
+            {buyingOpen ? (
+              <Text role="body-small">You will be charged {formatChargeLine(option.basePaise)}.</Text>
+            ) : null}
             <Text role="caption" className="text-ink-muted">{taxWording}</Text>
+            {buyingOpen ? (
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               {signedIn ? (
                 <Button
@@ -190,6 +197,9 @@ export function PassCheckout({
                 {policyBesideBuy}
               </Text>
             </div>
+            ) : (
+              <Text role="body-small">{CHECKOUT_CLOSED_MESSAGE}</Text>
+            )}
           </li>
         ))}
       </ul>

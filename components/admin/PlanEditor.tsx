@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { useAdminAction } from "@/components/admin/useAdminAction";
 import { Button } from "@/components/ui/button";
-import { SANE_MAX_PRICE_CENTS } from "@/lib/admin/catalog-schemas";
+import { SANE_MAX_PRICE_INR } from "@/lib/admin/catalog-schemas";
 import { formFieldClasses } from "@/lib/form-field-styles";
 
 export type PlanEditorRow = {
@@ -12,15 +12,14 @@ export type PlanEditorRow = {
   name: string;
   description: string;
   tier: "free" | "premium" | "pro";
-  priceUsdCents: number;
+  priceInr: number;
   durationDays: number | null;
   visible: boolean;
   active: boolean;
   sort: number;
 };
 
-const dollars = (cents: number) => (cents / 100).toFixed(2);
-const toCents = (text: string) => Math.round(Number(text) * 100);
+const toRupees = (text: string) => Math.round(Number(text));
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -34,14 +33,14 @@ function Field({ id, label, children }: { id: string; label: string; children: R
 function PlanForm({ plan, submit, busy }: { plan: PlanEditorRow; submit: (body: Record<string, unknown>, message: string) => Promise<boolean>; busy: boolean }) {
   const [name, setName] = useState(plan.name);
   const [description, setDescription] = useState(plan.description);
-  const [price, setPrice] = useState(dollars(plan.priceUsdCents));
+  const [price, setPrice] = useState(String(plan.priceInr));
   const [days, setDays] = useState(String(plan.durationDays ?? ""));
   const [sort, setSort] = useState(String(plan.sort));
   const [visible, setVisible] = useState(plan.visible);
   const [active, setActive] = useState(plan.active);
   const [confirmHigh, setConfirmHigh] = useState(false);
   const premium = plan.tier === "premium";
-  const high = premium && toCents(price) > SANE_MAX_PRICE_CENTS;
+  const high = premium && toRupees(price) > SANE_MAX_PRICE_INR;
   const id = (part: string) => `pl-${plan.key}-${part}`;
 
   return (
@@ -52,7 +51,7 @@ function PlanForm({ plan, submit, busy }: { plan: PlanEditorRow; submit: (body: 
         event.preventDefault();
         const body: Record<string, unknown> = { action: "update", key: plan.key, name, description, visible, sort: Number(sort) };
         if (premium) {
-          Object.assign(body, { priceUsdCents: toCents(price), durationDays: Number(days), active, confirmHighPrice: confirmHigh });
+          Object.assign(body, { priceInr: toRupees(price), durationDays: Number(days), active, confirmHighPrice: confirmHigh });
         }
         await submit(body, `Saved ${plan.key}.`);
       }}
@@ -64,14 +63,14 @@ function PlanForm({ plan, submit, busy }: { plan: PlanEditorRow; submit: (body: 
       </div>
       {premium ? (
         <>
-          <Field id={id("price")} label="Price in US dollars"><input id={id("price")} type="number" min={0} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} className={formFieldClasses} /></Field>
+          <Field id={id("price")} label="Price in rupees, before GST"><input id={id("price")} type="number" min={0} step={1} required value={price} onChange={(e) => setPrice(e.target.value)} className={formFieldClasses} /></Field>
           <Field id={id("days")} label="Length in days"><input id={id("days")} type="number" min={1} max={3650} step={1} required value={days} onChange={(e) => setDays(e.target.value)} className={formFieldClasses} /></Field>
         </>
       ) : null}
       <div className="flex flex-wrap items-center gap-4 sm:col-span-2">
         <label className="flex items-center gap-2 text-role-body-small"><input type="checkbox" checked={visible} onChange={(e) => setVisible(e.target.checked)} /> Shown on the pricing page</label>
         {premium ? <label className="flex items-center gap-2 text-role-body-small"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /> For sale</label> : null}
-        {high ? <label className="flex items-center gap-2 text-role-body-small text-danger"><input type="checkbox" checked={confirmHigh} onChange={(e) => setConfirmHigh(e.target.checked)} /> I mean to charge more than ${SANE_MAX_PRICE_CENTS / 100}</label> : null}
+        {high ? <label className="flex items-center gap-2 text-role-body-small text-danger"><input type="checkbox" checked={confirmHigh} onChange={(e) => setConfirmHigh(e.target.checked)} /> I mean to charge more than ₹{SANE_MAX_PRICE_INR}</label> : null}
         <Button type="submit" disabled={busy}>Save {plan.key}</Button>
       </div>
     </form>
@@ -84,7 +83,7 @@ function CreateForm({ submit, busy }: { submit: (body: Record<string, unknown>, 
   const [price, setPrice] = useState("");
   const [days, setDays] = useState("");
   const [confirmHigh, setConfirmHigh] = useState(false);
-  const high = toCents(price) > SANE_MAX_PRICE_CENTS;
+  const high = toRupees(price) > SANE_MAX_PRICE_INR;
   return (
     <form
       aria-label="Create a Pass plan"
@@ -92,7 +91,7 @@ function CreateForm({ submit, busy }: { submit: (body: Record<string, unknown>, 
       onSubmit={async (event) => {
         event.preventDefault();
         const saved = await submit(
-          { action: "create", key, name, priceUsdCents: toCents(price), durationDays: Number(days), confirmHighPrice: confirmHigh },
+          { action: "create", key, name, priceInr: toRupees(price), durationDays: Number(days), confirmHighPrice: confirmHigh },
           "Plan created. It is switched off until you turn on For sale.",
         );
         if (saved) { setKey(""); setName(""); setPrice(""); setDays(""); setConfirmHigh(false); }
@@ -100,10 +99,10 @@ function CreateForm({ submit, busy }: { submit: (body: Record<string, unknown>, 
     >
       <Field id="pl-new-key" label="Key (lowercase, e.g. pass_14)"><input id="pl-new-key" required pattern="[a-z][a-z0-9_]{1,31}" value={key} onChange={(e) => setKey(e.target.value)} className={formFieldClasses} /></Field>
       <Field id="pl-new-name" label="Name"><input id="pl-new-name" required maxLength={80} value={name} onChange={(e) => setName(e.target.value)} className={formFieldClasses} /></Field>
-      <Field id="pl-new-price" label="Price in US dollars"><input id="pl-new-price" type="number" min={1} step="0.01" required value={price} onChange={(e) => setPrice(e.target.value)} className={formFieldClasses} /></Field>
+      <Field id="pl-new-price" label="Price in rupees, before GST"><input id="pl-new-price" type="number" min={50} step={1} required value={price} onChange={(e) => setPrice(e.target.value)} className={formFieldClasses} /></Field>
       <Field id="pl-new-days" label="Length in days"><input id="pl-new-days" type="number" min={1} max={3650} step={1} required value={days} onChange={(e) => setDays(e.target.value)} className={formFieldClasses} /></Field>
       <div className="flex flex-wrap items-center gap-4 sm:col-span-4">
-        {high ? <label className="flex items-center gap-2 text-role-body-small text-danger"><input type="checkbox" checked={confirmHigh} onChange={(e) => setConfirmHigh(e.target.checked)} /> I mean to charge more than ${SANE_MAX_PRICE_CENTS / 100}</label> : null}
+        {high ? <label className="flex items-center gap-2 text-role-body-small text-danger"><input type="checkbox" checked={confirmHigh} onChange={(e) => setConfirmHigh(e.target.checked)} /> I mean to charge more than ₹{SANE_MAX_PRICE_INR}</label> : null}
         <Button type="submit" disabled={busy}>Create plan</Button>
       </div>
     </form>
@@ -127,7 +126,7 @@ export function PlanEditor({ plans, canEdit }: { plans: PlanEditorRow[]; canEdit
             </h2>
             <p className="mb-3 text-role-body-small text-fg-secondary">
               {plan.tier === "premium"
-                ? `$${dollars(plan.priceUsdCents)}, ${plan.durationDays ?? "?"} days, ${plan.active ? "for sale" : "not for sale"}, ${plan.visible ? "shown" : "hidden"}.`
+                ? `₹${plan.priceInr} + GST, ${plan.durationDays ?? "?"} days, ${plan.active ? "for sale" : "not for sale"}, ${plan.visible ? "shown" : "hidden"}.`
                 : plan.tier === "free" ? "The free plan. Set its limits on the Features page." : "A profile flag. It cannot be bought."}
             </p>
             {canEdit ? <PlanForm plan={plan} submit={submit} busy={busy} /> : null}

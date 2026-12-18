@@ -112,7 +112,7 @@ describe("canUse reads limits from the plan tables", () => {
   });
 
   it("changing a plan does not end a Pass: an active Pass holder stays allowed", async () => {
-    const read = edited((c) => ({ ...c, plans: c.plans.map((p) => (p.key.startsWith("pass_") ? { ...p, active: false, visible: false, priceUsdCents: 99999 } : p)) }));
+    const read = edited((c) => ({ ...c, plans: c.plans.map((p) => (p.key.startsWith("pass_") ? { ...p, active: false, visible: false, priceInr: 99999 } : p)) }));
     const result = await canUse(USER, "tailoring", deps(read, { sub: PASS }));
     assert.deepEqual([result.allowed, result.limit], [true, -1]);
   });

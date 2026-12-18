@@ -1,12 +1,11 @@
-import { usdToRupees } from "@/lib/billing/usd";
 import { cookies } from "next/headers";
+import { DEFAULT_GUIDE_PRICE_INR } from "@/lib/billing/inr";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isBillingError } from "@/lib/billing/errors";
-import type { ChargeCurrency } from "@/lib/billing/currency";
 import { createVaultCheckoutSession } from "@/lib/billing/handlers";
-import { requestCurrency } from "@/lib/billing/request-currency";
 import { productionOrderDeps } from "@/lib/billing/server";
+import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import {
   buildFullContent,
@@ -426,9 +425,9 @@ export type VaultCheckoutPayload = {
   kind: "vault";
   experienceId: string;
   orderId: string;
-  /** Paise or US cents, matching `currency`. */
+  /** Paise: the listing price plus GST. */
   amount: number;
-  currency: ChargeCurrency;
+  currency: "INR";
   keyId: string;
 };
 
@@ -464,7 +463,7 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
       rounds_data: input.rounds_data ?? [],
       questions_html: input.questions_html ?? "",
       tips_html: input.tips_html ?? "",
-      price_inr: input.price_inr ?? usdToRupees(6),
+      price_inr: input.price_inr ?? DEFAULT_GUIDE_PRICE_INR,
       status: "draft",
       draft_step: input.draft_step ?? 0,
     })
@@ -738,7 +737,7 @@ export async function purchaseExperience(experienceId: string): Promise<VaultPur
   // Paid unlock: Razorpay checkout. Amount comes from the published listing on the server.
   // Content unlocks only after payment_status becomes verified (verify route / webhook).
   try {
-    const checkout = await createVaultCheckoutSession(user.id, experienceId, await requestCurrency(), productionOrderDeps());
+    const checkout = await createVaultCheckoutSession(user.id, experienceId, await requestBuyingOpen(), productionOrderDeps());
     return {
       ok: true,
       unlocked: false,
@@ -1221,9 +1220,6 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
     platform_fee_rate: fee.feeRate,
     platform_fee_inr: fee.feeInr,
     net_earnings_inr: fee.netInr,
-    gross_earnings_usd: fee.grossUsd,
-    platform_fee_usd: fee.feeUsd,
-    net_earnings_usd: fee.netUsd,
     fee_rate_percent_label: fee.feeRatePercentLabel,
     fee_policy_note: fee.feePolicyNote,
     total_views,

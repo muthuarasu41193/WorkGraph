@@ -14,3 +14,9 @@ export function isMissingRelationError(error: unknown): boolean {
   const code = (error as { code?: unknown }).code;
   return typeof code === "string" && MISSING_RELATION_CODES.has(code);
 }
+
+/** 42703 undefined_column: the code asks for a column a migration has not added yet. */
+export function isMissingColumnError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  return (error as { code?: unknown }).code === "42703";
+}

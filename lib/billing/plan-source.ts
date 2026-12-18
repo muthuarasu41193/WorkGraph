@@ -3,11 +3,11 @@
  * catalog while that table does not exist. Server-only. The browser only ever names a plan key.
  */
 import type { Read } from "@/lib/access/db";
-import { chargeForCents } from "@/lib/plans/fallback";
+import { chargeBreakdownFromRupees } from "./inr";
 import { readCatalog } from "@/lib/plans/catalog";
 import type { Catalog, PlanRecord } from "@/lib/plans/types";
 
-import { getPlan, type PassPlan } from "./plans";
+import { getPlan, MIN_PASS_PRICE_INR, type PassPlan } from "./plans";
 
 export type PlanResolution =
   | { kind: "ok"; plan: PassPlan }
@@ -18,7 +18,7 @@ export type PlanPurpose = "order" | "grant";
 
 /** Orders only for a visible-or-hidden Pass that is switched on, priced and has a length. */
 function isPurchasable(plan: PlanRecord): boolean {
-  return plan.tier === "premium" && plan.active && plan.priceUsdCents >= 100 && (plan.durationDays ?? 0) > 0;
+  return plan.tier === "premium" && plan.active && plan.priceInr >= MIN_PASS_PRICE_INR && (plan.durationDays ?? 0) > 0;
 }
 
 export function toPassPlan(plan: PlanRecord): PassPlan | null {
@@ -26,14 +26,17 @@ export function toPassPlan(plan: PlanRecord): PassPlan | null {
   const builtIn = getPlan(plan.key);
   // Older amounts stay accepted: edits made in the panel, plus the built-in price and its history.
   const earlier = new Set([...plan.previousAmountsPaise, ...(builtIn ? [builtIn.amountPaise, ...builtIn.legacyAmountsPaise] : [])]);
-  const amountPaise = chargeForCents(plan.priceUsdCents);
-  earlier.delete(amountPaise);
+  const { basePaise, gstPaise, totalPaise } = chargeBreakdownFromRupees(plan.priceInr);
+  earlier.delete(totalPaise);
   return {
     id: plan.key,
     label: plan.name,
-    usdCents: plan.priceUsdCents,
-    amountPaise,
+    basePaise,
+    gstPaise,
+    amountPaise: totalPaise,
     legacyAmountsPaise: [...earlier],
+    legacyUsdCents: builtIn?.legacyUsdCents ?? [],
+    currency: "INR",
     days: plan.durationDays,
     tier: "premium",
   };

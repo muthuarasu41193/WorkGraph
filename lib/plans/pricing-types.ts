@@ -5,8 +5,10 @@ export type PricingPass = {
   id: string;
   label: string;
   days: number;
-  usdCents: number;
-  /** Rupees Razorpay charges, in paise. Shown to the buyer and checked against the server's order. */
+  /** Listed price in paise, before GST. */
+  basePaise: number;
+  gstPaise: number;
+  /** What Razorpay charges, in paise: price plus GST. Shown to the buyer and checked against the server's order. */
   amountPaise: number;
   coverLettersPerMonth: number;
   tailoringPerMonth: number;

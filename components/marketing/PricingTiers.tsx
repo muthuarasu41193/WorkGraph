@@ -1,11 +1,9 @@
 import { SeekerPricing } from "@/components/marketing/SeekerPricing";
 import { passPriceNote } from "@/lib/billing/plans";
-import { requestCurrency } from "@/lib/billing/request-currency";
+import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { getPricingView } from "@/lib/plans/pricing-view";
 
 export async function PricingTiers({ signedIn }: { signedIn: boolean }) {
-  const [pricing, currency] = await Promise.all([getPricingView(), requestCurrency()]);
-  return (
-    <SeekerPricing signedIn={signedIn} taxWording={passPriceNote(currency)} pricing={pricing} currency={currency} />
-  );
+  const pricing = await getPricingView();
+  return <SeekerPricing signedIn={signedIn} taxWording={passPriceNote()} pricing={pricing} buyingOpen={await requestBuyingOpen()} />;
 }

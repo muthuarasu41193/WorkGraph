@@ -3,8 +3,7 @@
  * Checkout never trusts an amount from the browser. Order creation reads this file.
  */
 
-import type { ChargeCurrency } from "./currency";
-import { usdToPaise } from "./usd";
+import { chargeBreakdown } from "./inr";
 
 export const PASS_PLAN_IDS = ["pass_30", "pass_90"] as const;
 
@@ -14,69 +13,68 @@ export type PassPlan = {
   /** A built-in id (pass_30, pass_90) or the key of a plan an admin created. */
   id: string;
   label: string;
-  /** Price shown to people, in US cents. It is also the charge outside India. */
-  usdCents: number;
-  /** Charge in India, in paise, converted from usdCents. */
+  /** Listed price in paise, before GST. */
+  basePaise: number;
+  /** GST added at checkout, in paise. */
+  gstPaise: number;
+  /** What Razorpay charges, in paise: the listed price plus GST. */
   amountPaise: number;
-  /** Earlier charge amounts, in either currency, that open orders may still carry. */
+  /** Earlier rupee amounts (paise) that open orders may still carry. */
   legacyAmountsPaise: readonly number[];
+  /** US cents charged while checkout briefly ran in dollars (December 2026). Open orders still verify. */
+  legacyUsdCents: readonly number[];
+  currency: "INR";
   days: number;
   tier: "premium";
 };
 
+/** Rupee charges from before checkout moved to dollars, and what dollar prices converted to. */
+const EARLIER_RUPEE_PAISE = { pass_30: [29900, 37900], pass_90: [69900, 85400] } as const;
+const EARLIER_USD_CENTS = { pass_30: [399], pass_90: [899] } as const;
+
+function builtInPass(id: PassPlanId, label: string, listedRupees: number, days: number): PassPlan {
+  const { basePaise, gstPaise, totalPaise } = chargeBreakdown(listedRupees * 100);
+  return {
+    id,
+    label,
+    basePaise,
+    gstPaise,
+    amountPaise: totalPaise,
+    legacyAmountsPaise: EARLIER_RUPEE_PAISE[id],
+    legacyUsdCents: EARLIER_USD_CENTS[id],
+    currency: "INR",
+    days,
+    tier: "premium",
+  };
+}
+
 export const PASS_PLANS: Record<PassPlanId, PassPlan> = {
-  pass_30: {
-    id: "pass_30",
-    label: "WorkGraph Pass, 30 days",
-    usdCents: 399,
-    amountPaise: usdToPaise(3.99),
-    legacyAmountsPaise: [29900],
-    days: 30,
-    tier: "premium",
-  },
-  pass_90: {
-    id: "pass_90",
-    label: "WorkGraph Pass, 90 days",
-    usdCents: 899,
-    amountPaise: usdToPaise(8.99),
-    legacyAmountsPaise: [69900],
-    days: 90,
-    tier: "premium",
-  },
+  pass_30: builtInPass("pass_30", "WorkGraph Pass, 30 days", 499, 30),
+  pass_90: builtInPass("pass_90", "WorkGraph Pass, 90 days", 999, 90),
 };
 
-/** Neutral, true wording shown beside the price. It makes no statement about tax. */
-export const PASS_PRICE_NOTES: Record<ChargeCurrency, string> = {
-  INR: "Prices are shown in US dollars and charged in rupees.",
-  USD: "Prices are shown and charged in US dollars.",
-};
+/** The cheapest Pass that can be sold, in rupees before GST (Razorpay needs a real amount). */
+export const MIN_PASS_PRICE_INR = 50;
 
-/**
- * The founder's tax decision (December 2026): prices include applicable taxes.
- * Allowed values: "incl. of applicable taxes" or "+ GST". Empty means no tax statement is shown.
- */
-export const PASS_TAX_STATEMENT = "incl. of applicable taxes";
+/** The line shown beside the price. Prices are listed before GST, which is added at checkout. */
+export const PASS_PRICE_NOTE = "Prices are in Indian rupees (INR), plus 18% GST added at checkout.";
 
-/** The line shown beside the price: the currency note, joined to the tax statement when one is set. */
-export function passPriceNote(currency: ChargeCurrency): string {
-  const note = PASS_PRICE_NOTES[currency];
-  if (!PASS_TAX_STATEMENT) return note;
-  return `${note.replace(/\.$/, "")}, ${PASS_TAX_STATEMENT}.`;
+export function passPriceNote(): string {
+  return PASS_PRICE_NOTE;
 }
 
 export function isPassPlanId(value: string): value is PassPlanId {
   return (PASS_PLAN_IDS as readonly string[]).includes(value);
 }
 
-/** What a new order takes, in the smallest unit of `currency`. */
-export function chargeAmount(plan: Pick<PassPlan, "usdCents" | "amountPaise">, currency: ChargeCurrency): number {
-  return currency === "USD" ? plan.usdCents : plan.amountPaise;
-}
-
-/** True for the current charge in that currency, or one this server issued before a price change. */
-export function isAcceptedPassAmount(plan: PassPlan, amount: number, currency: string): boolean {
-  if (currency !== "INR" && currency !== "USD") return false;
-  return amount === chargeAmount(plan, currency) || plan.legacyAmountsPaise.includes(amount);
+/**
+ * True for the current rupee charge (price plus GST), or for an amount this server issued before
+ * a price change. Orders opened while checkout ran in dollars carry currency USD.
+ */
+export function isAcceptedPassAmount(plan: PassPlan, amountPaise: number, currency: string = plan.currency): boolean {
+  if (currency === "USD") return plan.legacyUsdCents.includes(amountPaise);
+  if (currency !== plan.currency) return false;
+  return amountPaise === plan.amountPaise || plan.legacyAmountsPaise.includes(amountPaise);
 }
 
 export function getPlan(planId: string): PassPlan | null {

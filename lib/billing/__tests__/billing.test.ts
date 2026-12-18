@@ -82,7 +82,7 @@ function createdPayment(overrides: Partial<PaymentRecord> = {}): PaymentRecord {
     userId: USER,
     planId: "pass_30",
     amountPaise: PASS_PLANS.pass_30.amountPaise,
-    currency: "INR",
+    currency: PASS_PLANS.pass_30.currency,
     providerOrderId: "order_1",
     providerPaymentId: null,
     status: "created",
@@ -219,7 +219,7 @@ describe("billing routes", () => {
     let seenAmount = 0;
     let notes: Record<string, string> = {};
     const response = await handleCreateOrder(
-      orderRequest({ planId: "pass_90", amount: 100, currency: "USD", email: "person@example.com" }),
+      orderRequest({ planId: "pass_90", amount: 100, currency: "INR", email: "person@example.com" }),
       {
         getSessionUser: async () => ({ id: USER }),
         keyId: () => "rzp_test_public",
