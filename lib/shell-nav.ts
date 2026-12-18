@@ -10,12 +10,11 @@ export type ShellDest = {
   group: "primary" | "account"
 }
 
-/** The six sidebar items of the approved design, then the account menu. */
+/** The sidebar items, then the account menu. */
 export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
   { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
-  { href: "/documents", label: "Resume Builder", short: "Resume", tab: false, group: "primary" },
   { href: "/profile?view=cover-letters", label: "Cover Letter Builder", short: "Letters", tab: false, group: "primary" },
   { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: false, group: "account" },
@@ -37,7 +36,6 @@ export function shellTitle(pathname: string): string {
   if (pathname.startsWith("/jobs/")) return messages.shellJob
   if (pathname.startsWith("/jobs")) return messages.shellJobs
   if (pathname.startsWith("/tracker")) return messages.shellTracker
-  if (pathname.startsWith("/documents")) return messages.shellDocuments
   if (pathname.startsWith("/onboarding")) return messages.shellOnboarding
   return messages.shellHome
 }

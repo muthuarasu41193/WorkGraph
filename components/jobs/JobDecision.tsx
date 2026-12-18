@@ -21,7 +21,7 @@ import { jobCardView } from "@/lib/job-feed"
 import { AIProvenance } from "@/components/product/AIProvenance"
 import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary"
 import { useSavedJobs } from "@/hooks/use-saved-jobs"
-import { trackApplied } from "@/lib/resume-studio/track-applied"
+import { trackApplied } from "@/lib/track-applied"
 import { cn } from "@/lib/utils"
 
 function subscribeCollapse(onStoreChange: () => void) {

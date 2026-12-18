@@ -70,7 +70,6 @@ export const messages = {
   shellSettings: "Settings",
   shellJob: "Job",
   shellOnboarding: "Onboarding",
-  shellDocuments: "Documents",
   shellHome: "WorkGraph",
 
   pullRelease: "Release to refresh",

@@ -11,7 +11,7 @@ describe("sidebar", () => {
   it("lists the six items of the approved design, in order", () => {
     assert.deepEqual(
       primary.map((dest) => dest.label),
-      ["Dashboard", "Find jobs", "Interview vault", "Resume Builder", "Cover Letter Builder", "My contributions"],
+      ["Dashboard", "Find jobs", "Interview vault", "Cover Letter Builder", "My contributions"],
     );
   });
 
@@ -29,7 +29,6 @@ describe("sidebar", () => {
     assert.deepEqual(activeAt("/jobs/42"), ["Find jobs"]);
     assert.deepEqual(activeAt("/interview-vault/abc"), ["Interview vault"]);
     assert.deepEqual(activeAt("/interview-vault/dashboard"), ["My contributions"]);
-    assert.deepEqual(activeAt("/documents/resume/abc"), ["Resume Builder"]);
     assert.deepEqual(activeAt("/profile", "view=settings"), []);
   });
 

@@ -27,7 +27,6 @@ export {
   type VerifiedTailoringResult,
 } from "./verify";
 
-export { buildDocumentSource, documentSkills, type BulletRef } from "./document-source";
 
 export { runEvidenceTailoring, type RunTailoringParams, type TailoringRunResult } from "./service";
 
