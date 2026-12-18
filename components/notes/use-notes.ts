@@ -3,30 +3,31 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Note, NoteCreate, NoteUpdate } from "@/lib/notes/schema";
 
-const STORAGE_KEY = "wg-workspace-notes";
+const STORAGE_PREFIX = "wg-workspace-notes:";
 const SAVE_FAILED = "That change could not be saved. Please try again.";
 
 export type NotesStorage = "account" | "device";
 
-function readDevice(): Note[] {
+function readDevice(key: string): Note[] {
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "[]");
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(key) ?? "[]");
     return Array.isArray(parsed) ? (parsed as Note[]) : [];
   } catch {
     return [];
   }
 }
 
-async function request<T>(url: string, init?: RequestInit): Promise<{ status: number; data?: T; error?: string }> {
+async function request<T>(url: string, init?: RequestInit): Promise<{ status: number; data?: T; error?: string; owner?: string }> {
   const res = await fetch(url, { credentials: "include", headers: { "Content-Type": "application/json" }, ...init });
-  const body = (await res.json().catch(() => ({}))) as { data?: T; error?: string };
-  return { status: res.status, data: body.data, error: body.error };
+  const body = (await res.json().catch(() => ({}))) as { data?: T; error?: string; owner?: string };
+  return { status: res.status, data: body.data, error: body.error, owner: body.owner };
 }
 
 /** Notes saved to the account, or to this browser while account storage is unavailable. */
 export function useNotes() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [storage, setStorage] = useState<NotesStorage>("account");
+  const [deviceKey, setDeviceKey] = useState(STORAGE_PREFIX);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -35,8 +36,10 @@ export function useNotes() {
     request<Note[]>("/api/notes", { signal: controller.signal })
       .then((res) => {
         if (res.status === 503 && res.error === "unavailable") {
+          const key = `${STORAGE_PREFIX}${res.owner ?? ""}`;
           setStorage("device");
-          setNotes(readDevice());
+          setDeviceKey(key);
+          setNotes(readDevice(key));
         } else if (res.data) setNotes(res.data);
         else setError("Your notes could not be loaded. You can try the page again.");
         setIsLoading(false);
@@ -52,11 +55,11 @@ export function useNotes() {
   const saveDevice = useCallback((next: Note[]) => {
     setNotes(next);
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      window.localStorage.setItem(deviceKey, JSON.stringify(next));
     } catch {
       setError(SAVE_FAILED);
     }
-  }, []);
+  }, [deviceKey]);
 
   const add = useCallback(
     async (input: Pick<NoteCreate, "title" | "kind" | "due_on">): Promise<boolean> => {

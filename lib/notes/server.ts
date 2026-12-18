@@ -8,8 +8,9 @@ import { createNotesStore, type NotesResult } from "./store";
 
 export type NotesStore = ReturnType<typeof createNotesStore>;
 
-function toResponse<T>(result: NotesResult<T>, status: number) {
-  if (result.kind === "unavailable") return NextResponse.json({ ok: false, error: "unavailable" }, { status: 503 });
+/** `owner` keys the browser fallback to one account. */
+function toResponse<T>(result: NotesResult<T>, status: number, owner: string) {
+  if (result.kind === "unavailable") return NextResponse.json({ ok: false, error: "unavailable", owner }, { status: 503 });
   if (result.kind === "missing") return NextResponse.json({ ok: false, error: "That note no longer exists." }, { status: 404 });
   return NextResponse.json({ ok: true, data: result.value }, { status });
 }
@@ -19,9 +20,9 @@ export async function withNotes<T>(run: (store: NotesStore) => Promise<NotesResu
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ ok: false, error: "Sign in to use notes." }, { status: 401 });
-    if (!supabaseConfigured()) return toResponse({ kind: "unavailable" }, status);
+    if (!supabaseConfigured()) return toResponse({ kind: "unavailable" }, status, user.id);
     const client = createServerSupabaseClient(await cookies());
-    return toResponse(await run(createNotesStore(client, user.id)), status);
+    return toResponse(await run(createNotesStore(client, user.id)), status, user.id);
   } catch (error) {
     if (isValidationError(error)) return publicErrorResponse(error, { fallback: "Invalid note.", style: "ok" });
     return publicErrorResponse(error, { fallback: "Could not save your note. Please try again.", style: "ok" });
