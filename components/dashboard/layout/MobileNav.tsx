@@ -9,7 +9,6 @@ import { FOCUS_RING } from "@/lib/focus-ring";
 const MOBILE_ROUTES: DashboardRouteId[] = [
   "home",
   "jobs",
-  "job-discovery",
   "resume-intelligence",
   "applications",
   "profile",
@@ -23,7 +22,7 @@ export default function MobileNav() {
       className="wg-dash-mobilenav fixed bottom-0 left-0 right-0 z-modal border-t border-[var(--wg-border)] bg-surface/95 backdrop-blur-xl md:hidden"
       aria-label="Mobile dashboard navigation"
     >
-      <ul className="mx-auto grid max-w-lg grid-cols-6 gap-0 px-1 pb-[env(safe-area-inset-bottom)]">
+      <ul className="mx-auto grid max-w-lg grid-cols-5 gap-0 px-1 pb-[env(safe-area-inset-bottom)]">
         {MOBILE_ROUTES.map((routeId) => {
           const route = getDashboardRoute(routeId);
           const Icon = route.icon;

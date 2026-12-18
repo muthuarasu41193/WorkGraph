@@ -98,12 +98,6 @@ export default function SideNav({
 
   function renderNavItem(item: NavItem) {
     const active = isActive(item.id);
-    const prefetchHiddenJobs = () => {
-      if (item.id === "job-discovery") {
-        void fetch("/api/hidden-jobs?sort=relevant", { priority: "low" } as RequestInit);
-      }
-    };
-
     const common = {
       label: item.label,
       icon: item.icon,
@@ -113,7 +107,6 @@ export default function SideNav({
       benefitHint: item.benefitHint,
       loading: pendingRoute === item.id && !active,
       successKind: resolveSuccessKind(item.id, successState),
-      onMouseEnter: prefetchHiddenJobs,
     };
 
     if (item.href) {

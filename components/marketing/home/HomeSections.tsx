@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { EarningsDashboardDemo } from "./EarningsDashboardDemo"
-import { HOME_FAQ, SAMPLE_HIDDEN_JOBS } from "./sample-content"
+import { HOME_FAQ } from "./sample-content"
 
 export const CONTAINER = "mx-auto w-full max-w-[75rem] px-4 md:px-8"
 export const SECTION_PAD = "py-[4.5rem] md:py-28"
@@ -67,37 +67,6 @@ export function VaultSection() {
           Write your first entry
         </Link>
       </div>
-    </section>
-  )
-}
-
-export function HiddenJobsSection() {
-  return (
-    <section id="hidden-jobs" className={cn(CONTAINER, SECTION_PAD, "scroll-mt-24")}>
-      <SectionHeading>Hiring posts the big job boards miss.</SectionHeading>
-      <SectionIntro>
-        Posts from Reddit, Hacker News and GitHub, gathered in one list with the source shown. Coverage is mostly
-        technology roles today.
-      </SectionIntro>
-      <ul className="mt-12 border-t border-ink">
-        {SAMPLE_HIDDEN_JOBS.map((job) => (
-          <li
-            key={job.title}
-            className="grid grid-cols-[minmax(0,1fr)] gap-0.5 border-b border-hairline py-5 md:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_minmax(0,3fr)] md:items-baseline md:gap-6"
-          >
-            <b className="text-lg font-semibold">{job.title}</b>
-            <span className="text-ink-muted">{job.employer}</span>
-            <span className="text-ink-subtle">{job.source}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-4 text-sm text-ink-subtle">Example listings. The companies are fictional.</p>
-      <Link
-        href="/sources"
-        className="mt-2 inline-flex min-h-11 items-center text-accent underline-offset-4 hover:underline"
-      >
-        Where our jobs come from
-      </Link>
     </section>
   )
 }

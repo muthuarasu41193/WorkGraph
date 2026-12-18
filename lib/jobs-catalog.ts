@@ -18,10 +18,6 @@ import {
   scoreJobRow,
   type ProfileMatchInput,
 } from "./job-match";
-import {
-  fetchLiveHiringSignalJobCards,
-  mergeHiringSignalJobCards,
-} from "./employer/hiring-signal-jobs";
 
 export type { JobRow };
 
@@ -334,35 +330,6 @@ export async function fetchLiveJobsPage(
 const PROFILE_RANK_CANDIDATE_CAP = 5000;
 const PROFILE_RANK_FILTERED_CAP = 2500;
 
-async function maybeAttachHiringSignals(
-  include: boolean,
-  supabase: SupabaseClient,
-  profile: ProfileMatchInput,
-  jobs: RecommendedJobCard[] | null,
-  total: number,
-) {
-  if (!include) return { jobs, total };
-  return attachHiringSignalCards(supabase, profile, jobs, total);
-}
-
-async function attachHiringSignalCards(
-  supabase: SupabaseClient,
-  profile: ProfileMatchInput,
-  jobs: RecommendedJobCard[] | null,
-  total: number,
-): Promise<{ jobs: RecommendedJobCard[] | null; total: number }> {
-  const signals = await fetchLiveHiringSignalJobCards(supabase, profile);
-  if (jobs === null) {
-    if (signals.length === 0) return { jobs: null, total };
-    return { jobs: signals, total: signals.length };
-  }
-  if (signals.length === 0) return { jobs, total };
-  return {
-    jobs: mergeHiringSignalJobCards(jobs, signals, profile),
-    total: total + signals.length,
-  };
-}
-
 export async function loadLiveJobCardsPage(
   supabase: SupabaseClient,
   profileSkills: string[] = [],
@@ -374,11 +341,6 @@ export async function loadLiveJobCardsPage(
     profile?: ProfileMatchInput;
     /** When false, return rows ordered by posted_at (used before client-side filtering). */
     rankByProfile?: boolean;
-    /**
-     * When false, do not merge employer hiring-signal cards into the page.
-     * Default true preserves the existing jobs API order.
-     */
-    includeHiringSignals?: boolean;
   }
 ): Promise<{
   jobs: RecommendedJobCard[] | null;
@@ -397,7 +359,6 @@ export async function loadLiveJobCardsPage(
     profileFromSkills(profileSkills, {});
   const hasSkills = profile.skills.some((s) => s.trim().length > 0);
   const rankByProfile = options.rankByProfile !== false && hasSkills;
-  const includeHiringSignals = options.includeHiringSignals !== false;
 
   const pageSize = Math.min(
     options.pageSizeCap ?? LIVE_JOBS_MAX_API_PAGE_SIZE,
@@ -411,25 +372,23 @@ export async function loadLiveJobCardsPage(
       const maxRows = Math.min(pageSize, LIVE_JOBS_CLIENT_FILTER_CAP);
       const bulk = await fetchLiveJobsCatalog(supabase, { maxRows });
       if (bulk.rows === null) {
-        const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, null, bulk.total);
         return {
-          jobs: withSignals.jobs,
-          total: withSignals.total,
+          jobs: null,
+          total: bulk.total,
           page: 1,
-          pageSize: withSignals.jobs?.length ?? 0,
+          pageSize: 0,
           hasMore: false,
           filtered,
           ranked: false,
         };
       }
       const cards = bulk.rows.map((row) => mapJobRowToCard(row, profile.skills, profile));
-      const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, cards, bulk.total);
       return {
-        jobs: withSignals.jobs,
-        total: withSignals.total,
+        jobs: cards,
+        total: bulk.total,
         page: 1,
-        pageSize: withSignals.jobs?.length ?? 0,
-        hasMore: withSignals.total > (withSignals.jobs?.length ?? 0),
+        pageSize: cards.length,
+        hasMore: bulk.total > (cards.length),
         filtered,
         ranked: false,
       };
@@ -439,25 +398,23 @@ export async function loadLiveJobCardsPage(
       const maxRows = Math.min(pageSize, LIVE_JOBS_CLIENT_FILTER_CAP);
       const bulk = await fetchFilteredLiveJobsCatalog(supabase, { filters, maxRows });
       if (bulk.rows === null) {
-        const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, null, bulk.total);
         return {
-          jobs: withSignals.jobs,
-          total: withSignals.total,
+          jobs: null,
+          total: bulk.total,
           page: 1,
-          pageSize: withSignals.jobs?.length ?? 0,
+          pageSize: 0,
           hasMore: false,
           filtered: bulk.filtered,
           ranked: false,
         };
       }
       const cards = bulk.rows.map((row) => mapJobRowToCard(row, profile.skills, profile));
-      const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, cards, bulk.total);
       return {
-        jobs: withSignals.jobs,
-        total: withSignals.total,
+        jobs: cards,
+        total: bulk.total,
         page: 1,
-        pageSize: withSignals.jobs?.length ?? 0,
-        hasMore: withSignals.total > (withSignals.jobs?.length ?? 0),
+        pageSize: cards.length,
+        hasMore: bulk.total > (cards.length),
         filtered: bulk.filtered,
         ranked: false,
       };
@@ -465,10 +422,9 @@ export async function loadLiveJobCardsPage(
 
     const result = await fetchLiveJobsPage(supabase, { ...options, pageSize });
     if (result.rows === null) {
-      const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, null, result.total);
       return {
-        jobs: withSignals.jobs,
-        total: withSignals.total,
+        jobs: null,
+        total: result.total,
         page: result.page,
         pageSize: result.pageSize,
         hasMore: false,
@@ -477,10 +433,9 @@ export async function loadLiveJobCardsPage(
       };
     }
     const pageCards = result.rows.map((row) => mapJobRowToCard(row, profile.skills, profile));
-    const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, pageCards, result.total);
     return {
-      jobs: withSignals.jobs,
-      total: withSignals.total,
+      jobs: pageCards,
+      total: result.total,
       page: result.page,
       pageSize: result.pageSize,
       hasMore: result.hasMore,
@@ -509,10 +464,9 @@ export async function loadLiveJobCardsPage(
     }
 
     if (candidates === null) {
-      const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, null, 0);
       return {
-        jobs: withSignals.jobs,
-        total: withSignals.total,
+        jobs: null,
+        total: 0,
         page,
         pageSize,
         hasMore: false,
@@ -527,10 +481,9 @@ export async function loadLiveJobCardsPage(
     const slice = ranked.slice(offset, offset + pageSize);
     const pageCards = slice.map((row) => mapJobRowToCard(row, profile.skills, profile));
     const resultTotal = filtered && filteredTotal !== null ? filteredTotal : ranked.length;
-    const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, pageCards, resultTotal);
     return {
-      jobs: withSignals.jobs,
-      total: withSignals.total,
+      jobs: pageCards,
+      total: resultTotal,
       page,
       pageSize,
       hasMore: offset + slice.length < ranked.length,
@@ -541,10 +494,9 @@ export async function loadLiveJobCardsPage(
 
   const result = await fetchLiveJobsPage(supabase, options);
   if (result.rows === null) {
-    const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, null, result.total);
     return {
-      jobs: withSignals.jobs,
-      total: withSignals.total,
+      jobs: null,
+      total: result.total,
       page: result.page,
       pageSize: result.pageSize,
       hasMore: false,
@@ -553,10 +505,9 @@ export async function loadLiveJobCardsPage(
     };
   }
   const pageCards = result.rows.map((row) => mapJobRowToCard(row, profileSkills, profile));
-  const withSignals = await maybeAttachHiringSignals(includeHiringSignals, supabase, profile, pageCards, result.total);
   return {
-    jobs: withSignals.jobs,
-    total: withSignals.total,
+    jobs: pageCards,
+    total: result.total,
     page: result.page,
     pageSize: result.pageSize,
     hasMore: result.hasMore,

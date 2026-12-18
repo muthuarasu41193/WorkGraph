@@ -1,14 +1,11 @@
 import type { LucideIcon } from "lucide-react";
 import {
   Bookmark,
-  BookOpen,
-  EyeOff,
   FileText,
   LayoutDashboard,
   MessageSquare,
   Search,
   Send,
-  TrendingUp,
 } from "lucide-react";
 import type { DashboardRouteId } from "@/lib/dashboard-routes";
 
@@ -62,12 +59,6 @@ export const DASHBOARD_NAV_GROUPS: NavGroup[] = [
         icon: Bookmark,
         benefitHint: "Jobs you're excited about",
       },
-      {
-        id: "job-discovery",
-        label: "Community posts",
-        icon: EyeOff,
-        benefitHint: "Hiring posts from Reddit, Hacker News, and GitHub",
-      },
     ],
   },
   {
@@ -97,23 +88,11 @@ export const DASHBOARD_NAV_GROUPS: NavGroup[] = [
         benefitHint: "Track your progress",
       },
       {
-        id: "workgraph-direct",
-        label: "Career Path",
-        icon: TrendingUp,
-        benefitHint: "See your growth trajectory",
-      },
-      {
         id: "interview-vault",
         label: "Interview Vault",
         icon: MessageSquare,
         href: "/interview-vault",
         benefitHint: "Learn from real interview experiences",
-      },
-      {
-        id: "vault",
-        label: "Prep Materials",
-        icon: BookOpen,
-        benefitHint: "Practice and gain confidence",
       },
     ],
   },

@@ -220,7 +220,7 @@ describe("canUse", () => {
     assert.equal(lines.some((line) => line.includes(USER)), false);
   });
 
-  it("does not include job search, matching, tracker, or hidden jobs", () => {
+  it("does not include job search, matching, or tracker", () => {
     const names = PAID_FEATURES.join(" ");
     assert.equal(names.includes("job"), false);
     assert.equal(names.includes("match"), false);
@@ -232,7 +232,6 @@ describe("canUse", () => {
       "app/api/jobs/route.ts",
       "app/api/v2/match-jobs/route.ts",
       "app/api/applications/route.ts",
-      "app/api/hidden-jobs/route.ts",
       "lib/job-match.ts",
     ];
     for (const rel of untouched) {

@@ -35,33 +35,10 @@ const HiddenJobsSection = dynamic(() => import("../../dashboard/sections/HiddenJ
   ssr: false,
 });
 
-const HiddenDiscoverySection = dynamic(() => import("../../hidden-discovery/HiddenDiscoverySection"), {
-  loading: () => <DashboardSectionSkeleton />,
-  ssr: false,
-});
-
-const InterviewVaultSection = dynamic(() => import("../../dashboard/sections/InterviewVaultSection"), {
-  loading: () => <DashboardSectionSkeleton />,
-  ssr: false,
-});
-
-const JobNewsSection = dynamic(() => import("../../dashboard/sections/JobNewsSection"), {
-  loading: () => <DashboardSectionSkeleton />,
-  ssr: false,
-});
-
 const ApplicationsTracker = dynamic(() => import("../../applications/ApplicationsTracker"), {
   loading: () => <DashboardSectionSkeleton />,
   ssr: false,
 });
-
-const WorkgraphDirectSection = dynamic(
-  () => import("../../employer/seeker/WorkgraphDirectSection"),
-  {
-    loading: () => <DashboardSectionSkeleton />,
-    ssr: false,
-  },
-);
 
 const ResumeIntelligenceSection = dynamic(
   () => import("../../talent-intelligence/ResumeIntelligenceSection"),
@@ -174,8 +151,6 @@ function ProfileShellInner({
         />
       ),
       "hidden-jobs": <HiddenJobsSection />,
-      "job-discovery": <HiddenDiscoverySection />,
-      vault: <InterviewVaultSection />,
       profile: (
         <div className="space-y-6">
           <PageHero
@@ -193,20 +168,6 @@ function ProfileShellInner({
           />
           <ResumeAnalyzer />
         </div>
-      ),
-      "job-news": <JobNewsSection />,
-      "workgraph-direct": (
-        <WorkgraphDirectSection
-          skills={profile.skills}
-          headline={profile.headline}
-          summary={profile.summary}
-          profileCompleteness={profile.profile_completeness ?? 0}
-          resumeUrl={profile.resume_url}
-          linkedinUrl={profile.linkedin_url}
-          githubUrl={profile.github_url}
-          websiteUrl={profile.website_url}
-          stackoverflowUrl={profile.stackoverflow_url}
-        />
       ),
       "resume-intelligence": (
         <div className="space-y-6">

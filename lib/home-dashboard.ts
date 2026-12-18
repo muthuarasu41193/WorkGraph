@@ -1,6 +1,4 @@
-import { fetchAllHiddenOpportunities } from "@/lib/hidden-opportunities/aggregate";
 import { formatCurrencyAmount } from "@/lib/currency";
-import type { HiddenOpportunity } from "@/lib/hidden-opportunities/types";
 import type { JobPipelineCounts, RecommendedJobCard } from "@/lib/job-dashboard";
 import type { JobMatchPreview } from "@/lib/profile-mock-data";
 import { toSentenceCase } from "@/lib/sentence-case";
@@ -14,7 +12,6 @@ export type HomeStatCards = {
   newMatches: number;
   followUpsDue: number;
   applicationsThisWeek: number;
-  hiddenJobsFound: number;
   pendingApplications: number;
   vaultEarningsInr: number;
   vaultEarningsCurrency: string;
@@ -72,8 +69,6 @@ export type HomeDashboardData = {
   greeting: string;
   stats: HomeStatCards;
   topMatches: JobMatchPreviewExt[];
-  hiddenFeed: HiddenOpportunity[];
-  hiddenFeedLive: boolean;
   vault: HomeVaultStats;
   marketPulse: JobMarketPulse;
   feedKind: "live" | "demo";
@@ -173,17 +168,6 @@ export function buildJobMarketPulse(
   };
 }
 
-export async function loadHiddenJobsFeed(limit = 5): Promise<{
-  items: HiddenOpportunity[];
-  total: number;
-}> {
-  const payload = await fetchAllHiddenOpportunities({ sort: "newest", limit: 50 });
-  return {
-    items: payload.opportunities.slice(0, limit),
-    total: payload.meta.total,
-  };
-}
-
 export async function loadWalletSnapshot(): Promise<WalletSummary | null> {
   if (!workgraphApiEnabled()) return null;
   try {
@@ -199,7 +183,6 @@ export async function loadWalletSnapshot(): Promise<WalletSummary | null> {
 export function buildHomeStats(input: {
   matchedListings: number;
   pipeline: JobPipelineCounts;
-  hiddenTotal: number;
   wallet: WalletSummary | null;
   vaultEarningsInrOverride?: number | null;
   followUpsDue?: number;
@@ -213,7 +196,6 @@ export function buildHomeStats(input: {
     newMatches: Math.max(0, input.matchedListings),
     followUpsDue: input.followUpsDue ?? 0,
     applicationsThisWeek: input.applicationsThisWeek ?? 0,
-    hiddenJobsFound: input.hiddenTotal,
     pendingApplications: input.pipeline.applied,
     vaultEarningsInr,
     vaultEarningsCurrency: "INR",
@@ -238,8 +220,6 @@ export type BuildHomeDashboardInput = {
   /** Catalog-wide profile match count — same query as the Jobs tab. */
   matchedListings: number;
   feedKind: "live" | "demo";
-  hiddenFeed: HiddenOpportunity[];
-  hiddenTotal: number;
   wallet: WalletSummary | null;
   vaultEarningsInr?: number | null;
   followUpsDue?: number;
@@ -255,7 +235,6 @@ export function buildHomeDashboardData(input: BuildHomeDashboardInput): HomeDash
   const stats = buildHomeStats({
     matchedListings: input.matchedListings,
     pipeline: input.jobPipeline,
-    hiddenTotal: input.hiddenTotal,
     wallet: input.wallet,
     vaultEarningsInrOverride: input.vaultEarningsInr,
     followUpsDue: input.followUpsDue ?? 0,
@@ -267,8 +246,6 @@ export function buildHomeDashboardData(input: BuildHomeDashboardInput): HomeDash
     greeting: getTimeGreeting(),
     stats,
     topMatches,
-    hiddenFeed: input.hiddenFeed,
-    hiddenFeedLive: input.hiddenFeed.length > 0,
     vault: buildVaultStats(input.wallet),
     marketPulse: buildJobMarketPulse(input.profile, input.recommendedJobs),
     feedKind: input.feedKind,

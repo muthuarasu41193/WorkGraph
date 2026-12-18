@@ -1,7 +1,5 @@
 import { Suspense } from "react";
 import type { JobMatchPreviewExt } from "@/lib/home-dashboard";
-import HomeDashboardSkeleton from "@/components/dashboard/home/HomeDashboardSkeleton";
-import HomeHiddenJobsFeed from "@/components/dashboard/home/HomeHiddenJobsFeed";
 import HomeJobMatchesSection from "@/components/dashboard/home/HomeJobMatchesSection";
 import HomeStatCards from "@/components/dashboard/home/HomeStatCards";
 import HomeWelcomeHeader from "@/components/dashboard/home/HomeWelcomeHeader";
@@ -10,7 +8,6 @@ import {
   countApplicationsThisWeek,
   getProfileFirstName,
   getTimeGreeting,
-  loadHiddenJobsFeed,
   loadWalletSnapshot,
 } from "@/lib/home-dashboard";
 import { listApplicationsForUser } from "@/lib/applications-server";
@@ -57,8 +54,7 @@ async function HomeStatsAndMatches(props: HomeDashboardProps) {
   const applicationsPromise = supabaseConfigured()
     ? listApplicationsForUser().catch(() => [])
     : Promise.resolve([]);
-  const [hidden, wallet, vaultHome, applications] = await Promise.all([
-    loadHiddenJobsFeed(5),
+  const [wallet, vaultHome, applications] = await Promise.all([
     loadWalletSnapshot(),
     vaultHomePromise,
     applicationsPromise,
@@ -72,8 +68,6 @@ async function HomeStatsAndMatches(props: HomeDashboardProps) {
     jobPipeline: props.jobPipeline,
     matchedListings: props.matchedListings,
     feedKind: props.feedKind,
-    hiddenFeed: hidden.items,
-    hiddenTotal: hidden.total,
     wallet,
     vaultEarningsInr: vaultHome.earningsInr,
     followUpsDue,
@@ -98,16 +92,6 @@ export default function HomeDashboard(props: HomeDashboardProps) {
 
       <Suspense fallback={<StatCardsSkeleton />}>
         <HomeStatsAndMatches {...props} />
-      </Suspense>
-
-      <Suspense
-        fallback={
-          <section aria-label="Loading hidden jobs feed">
-            <HomeDashboardSkeleton />
-          </section>
-        }
-      >
-        <HomeHiddenJobsFeed />
       </Suspense>
     </div>
   );
