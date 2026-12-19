@@ -113,6 +113,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   resume_report: "Resume reports",
   resume_parse: "Resume parsing",
   resume_analysis: "Resume analysis",
+  question_unlock: "Interview questions",
 };
 
 export function describeUsage(feature: string, used: number, limit: number): { label: string; usage: string } {

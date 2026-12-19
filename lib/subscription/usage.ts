@@ -2,6 +2,7 @@
  * Server-only usage ledger. Callers must pass the authenticated session user id.
  * Never accept a user id from the client body.
  */
+import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { uuidSchema } from "@/lib/validation/primitives";
 
@@ -30,13 +31,14 @@ async function defaultCount(userId: string, feature: PaidFeature, sinceIso: stri
   const admin = createSupabaseAdminClient();
   if (!admin) throw new UsageError("usage_count_failed");
 
-  const { count, error } = await admin
-    .from("feature_usage")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", userId)
-    .eq("feature", feature)
-    .gte("created_at", sinceIso);
+  // Question unlocks are their own ledger. Before its migration runs, nothing has been used.
+  const query =
+    feature === "question_unlock"
+      ? admin.from("question_unlocks").select("question_id", { count: "exact", head: true })
+      : admin.from("feature_usage").select("id", { count: "exact", head: true }).eq("feature", feature);
+  const { count, error } = await query.eq("user_id", userId).gte("created_at", sinceIso);
 
+  if (error && feature === "question_unlock" && isMissingRelationError(error)) return 0;
   if (error) throw new UsageError("usage_count_failed");
   if (typeof count !== "number" || !Number.isFinite(count) || count < 0) {
     throw new UsageError("usage_count_failed");

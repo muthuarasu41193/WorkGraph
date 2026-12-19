@@ -21,6 +21,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/subscriptions", label: "Subscriptions" },
     { href: "/admin/plans", label: "Plans" },
     { href: "/admin/features", label: "Features" },
+    { href: "/admin/questions", label: "Questions" },
   ];
   if (can(role, "read_audit")) {
     links.push(

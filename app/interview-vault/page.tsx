@@ -1,4 +1,7 @@
+import Link from "next/link";
+
 import VaultMarketplace from "@/components/vault/VaultMarketplace";
+import { questionBankAvailable } from "@/lib/questions/server";
 import { listPublishedExperiences } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 
@@ -19,5 +22,19 @@ export default async function InterviewVaultPage() {
     }
   }
 
-  return <VaultMarketplace initialExperiences={experiences} loadError={loadError} />;
+  const showQuestions = await questionBankAvailable();
+
+  return (
+    <div className="space-y-6">
+      {showQuestions ? (
+        <Link href="/interview-vault/questions" className="block rounded-xl border bg-card p-4 hover:bg-muted">
+          <span className="block font-semibold">Interview questions by company</span>
+          <span className="block text-sm text-muted-foreground">
+            Practise by role and round. 5 full questions free each month.
+          </span>
+        </Link>
+      ) : null}
+      <VaultMarketplace initialExperiences={experiences} loadError={loadError} />
+    </div>
+  );
 }

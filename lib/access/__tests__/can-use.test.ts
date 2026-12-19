@@ -138,7 +138,7 @@ describe("helper functions over canUse", () => {
     const all = await getUserEntitlements(USER, d);
     assert.equal(all.cover_letter.reason, "limit_reached");
     assert.deepEqual(await getAvailableFeatures(USER, deps(fakeDb(), { subscription: PASS })), [
-      "cover_letter", "tailoring", "talent_intelligence", "ats_score", "resume_report", "resume_parse", "resume_analysis",
+      "cover_letter", "tailoring", "talent_intelligence", "ats_score", "resume_report", "resume_parse", "resume_analysis", "question_unlock",
     ]);
   });
 });

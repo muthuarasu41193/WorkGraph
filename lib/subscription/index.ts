@@ -25,9 +25,11 @@ export const LIMITS = {
     resumeAnalysesPerMonth: 20,
     atsScoresPerMonth: 20,
     talentIntelligencePerMonth: 10,
+    // Interview questions whose full text a free account can open.
+    questionUnlocksPerMonth: 5,
   },
-  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1 },
-  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1 },
+  premium: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1, questionUnlocksPerMonth: -1 },
+  pro: { coverLettersPerMonth: -1, interviewQuestionsPerWeek: -1, tailoringPerMonth: -1, resumeReportsPerMonth: -1, resumeParsesPerMonth: -1, resumeAnalysesPerMonth: -1, atsScoresPerMonth: -1, talentIntelligencePerMonth: -1, questionUnlocksPerMonth: -1 },
 } as const;
 
 const TIERS = new Set<SubscriptionTier>(["free", "premium", "pro"]);
