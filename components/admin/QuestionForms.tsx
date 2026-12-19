@@ -187,7 +187,7 @@ export function CompanyForm() {
       <div className="grid gap-3 sm:grid-cols-3">
         <TextField name="slug" label="Address name, e.g. tcs" value="" required />
         <TextField name="name" label="Company name" value="" required />
-        <TextField name="jobKeys" label="Job company names, comma separated" value="" />
+        <TextField name="jobKeys" label="Job company names, comma separated (blank keeps saved)" value="" />
       </div>
       <Button type="submit" variant="outline" disabled={busy}>
         {busy ? "Saving..." : "Save company"}

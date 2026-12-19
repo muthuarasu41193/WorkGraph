@@ -34,7 +34,8 @@ async function defaultCount(userId: string, feature: PaidFeature, sinceIso: stri
   // Question unlocks are their own ledger. Before its migration runs, nothing has been used.
   const query =
     feature === "question_unlock"
-      ? admin.from("question_unlocks").select("question_id", { count: "exact", head: true })
+      ? // Not a HEAD request: a missing table then comes back with no error to recognise.
+        admin.from("question_unlocks").select("question_id", { count: "exact" }).limit(1)
       : admin.from("feature_usage").select("id", { count: "exact", head: true }).eq("feature", feature);
   const { count, error } = await query.eq("user_id", userId).gte("created_at", sinceIso);
 

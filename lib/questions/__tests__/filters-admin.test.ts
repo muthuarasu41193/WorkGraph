@@ -108,3 +108,23 @@ describe("question admin actions", () => {
     assert.deepEqual(calls, []);
   });
 });
+
+describe("company job names", () => {
+  it("are stored the way jobs.company_key spells them", async () => {
+    let saved: string[] = [];
+    const store: QuestionAdminStore = {
+      insertAudit: async () => ({ kind: "ok", value: null }),
+      saveQuestion: async () => ({ kind: "ok", value: { id: "x" } }),
+      setReviewed: async () => ({ kind: "ok", value: true }),
+      saveCompany: async (input) => ((saved = input.jobKeys), { kind: "ok", value: null }),
+    };
+    const result = await handleQuestionAdminAction({ store }, { id: "admin", role: "admin" }, {
+      action: "save_company",
+      slug: "monday",
+      name: "Monday.com",
+      jobKeys: ["Monday.com", "monday com"],
+    });
+    assert.equal(result.ok, true);
+    assert.deepEqual(saved, ["monday com"]);
+  });
+});

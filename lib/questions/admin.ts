@@ -8,6 +8,7 @@ import { can } from "@/lib/admin/permissions";
 import { fail, setupRequired, type ActionResult, type AuditEntry, type Result } from "@/lib/admin/store";
 import type { Actor } from "@/lib/admin/user-actions";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
+import { companyKey } from "@/lib/jobs-search/filters";
 import { logRouteError } from "@/lib/security/log";
 
 import { DIFFICULTIES, DRIVE_TYPES, EXPERIENCE_LEVELS, LABELS, ROUNDS, STATUSES } from "./taxonomy";
@@ -46,7 +47,11 @@ const actionSchema = z.union([
     action: z.literal("save_company"),
     slug,
     name: z.string().trim().min(1).max(80),
-    jobKeys: z.array(z.string().trim().min(1).max(80)).max(20),
+    // Spelled like jobs.company_key, or the company page finds no jobs.
+    jobKeys: z
+      .array(z.string().trim().min(1).max(80))
+      .max(20)
+      .transform((keys) => [...new Set(keys.map(companyKey).filter(Boolean))]),
   }),
 ]);
 

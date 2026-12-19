@@ -40,7 +40,12 @@ export const questionAdminStore: QuestionAdminStore = {
     let id = input.id;
     if (id) {
       // Hidden while the text changes, so a half-saved edit is never shown.
-      const { data, error } = await db.from("questions").update({ ...row, status: "draft" }).eq("id", id).select("id");
+      // A review covers the text that was read, so an edit clears it.
+      const { data, error } = await db
+        .from("questions")
+        .update({ ...row, status: "draft", reviewed_at: null, reviewed_by: null })
+        .eq("id", id)
+        .select("id");
       if (error) return failure("update", error);
       if (!data?.length) return { kind: "error" };
     } else {
@@ -51,7 +56,11 @@ export const questionAdminStore: QuestionAdminStore = {
     const content = await db
       .from("question_content")
       .upsert({ question_id: id, body: input.body, checklist: input.checklist, updated_at: now.toISOString() });
-    if (content.error) return failure("content", content.error);
+    if (content.error) {
+      // A new question with no text would block the retry on the unique title.
+      if (!input.id) await db.from("questions").delete().eq("id", id);
+      return failure("content", content.error);
+    }
     if (input.status === "published") {
       const { error } = await db.from("questions").update({ status: "published" }).eq("id", id);
       if (error) return failure("publish", error);
@@ -72,7 +81,8 @@ export const questionAdminStore: QuestionAdminStore = {
   async saveCompany(input) {
     const { error } = await client()
       .from("question_companies")
-      .upsert({ slug: input.slug, name: input.name, job_keys: input.jobKeys });
+      // Blank job names keep the saved ones.
+      .upsert({ slug: input.slug, name: input.name, ...(input.jobKeys.length ? { job_keys: input.jobKeys } : {}) });
     return error ? failure("company", error) : { kind: "ok", value: null };
   },
 };
