@@ -11,6 +11,7 @@ export function useMediaQuery(query: string): boolean {
 
   useEffect(() => {
     const mq = window.matchMedia(query);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     setMatches(mq.matches);
     const onChange = (event: MediaQueryListEvent) => setMatches(event.matches);
     mq.addEventListener("change", onChange);

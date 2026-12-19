@@ -31,6 +31,7 @@ export function ConsentManager() {
   const [anonymousId, setAnonymousId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     setMounted(true);
     const existing = readConsent();
     if (existing) {

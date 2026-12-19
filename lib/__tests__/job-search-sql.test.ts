@@ -3,10 +3,25 @@ import { before, describe, it } from "node:test";
 
 import { createJobsDb, type JobsDb, type TestJob } from "./helpers/jobs-db";
 
+type Counts = Record<string, number>;
+
+type Facets = {
+  work_mode: Counts;
+  country: Counts;
+  experience: Counts;
+  posted: Counts;
+  currency: Counts;
+  job_type: Counts;
+  pay_stated: number;
+  direct: number;
+  visa: number;
+  company: { key: string; name: string; count: number; domain: string | null; logo_url: string | null }[];
+};
+
 type Result = {
   total: number;
   jobs: { title: string; company: string; logo_url: string | null; company_domain: string | null }[];
-  facets: Record<string, any>;
+  facets: Facets;
 };
 
 /** One posting per thing a filter can ask for. Titles are the handle tests assert on. */

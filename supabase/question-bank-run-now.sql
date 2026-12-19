@@ -1,0 +1,15 @@
+-- Interview question bank and creator marketplace: database changes to run by hand.
+--
+-- How to use
+--   1. Take a backup first: scripts/backup-database.ps1 (see docs/ops/database-backup.md).
+--   2. Run supabase/verify-live-schema.sql (read-only). Any "vault ..." row marked
+--      "missing" means an Interview Vault migration is not applied yet: run
+--      supabase/migrations/20261213120000_vault_lock_paid_body.sql and then
+--      supabase/migrations/20261228120000_vault_protect_columns.sql.
+--   3. Paste this whole file into the Supabase SQL editor and run it.
+--
+-- Each build phase appends its migration below, oldest first. Every block is
+-- additive and safe to run again. The app keeps its old behaviour until the
+-- tables exist. The database is on the free plan: check its size before running.
+
+-- No migrations yet.

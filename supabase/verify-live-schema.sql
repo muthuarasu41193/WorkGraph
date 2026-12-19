@@ -63,11 +63,34 @@ checks as (
            select 1 from pg_constraint
            where conrelid = to_regclass('public.payments') and conname = 'payments_status_check')
          then 'ok' else 'missing' end
+),
+-- Interview Vault access rules. A "missing" row here means that migration is not applied.
+vault_columns as (
+  select column_name from information_schema.columns
+  where table_schema = 'public' and table_name = 'vault_experiences'
+),
+vault as (
+  -- 20261213120000_vault_lock_paid_body.sql
+  select 'vault paid text hidden: ' || r.role || ' cannot read ' || v.column_name as check_name,
+         case when has_column_privilege(r.role, to_regclass('public.vault_experiences'), v.column_name, 'SELECT')
+              then 'missing' else 'ok' end as status
+  from vault_columns v
+  cross join (values ('anon'),('authenticated')) r(role)
+  where v.column_name in ('questions_html','tips_html','rounds_data')
+  union all
+  -- 20261228120000_vault_protect_columns.sql
+  select 'vault column protected: authenticated cannot ' || a.action || ' ' || v.column_name,
+         case when has_column_privilege('authenticated', to_regclass('public.vault_experiences'), v.column_name, a.action)
+              then 'missing' else 'ok' end
+  from vault_columns v
+  cross join (values ('INSERT'),('UPDATE')) a(action)
+  where v.column_name in ('removed_at','view_count','sales_count','avg_rating')
 )
 select check_name, status from (
   select check_name, status from t
   union all select check_name, status from rls
   union all select check_name, status from cols
   union all select check_name, status from checks
+  union all select check_name, status from vault
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

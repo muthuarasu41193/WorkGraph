@@ -125,7 +125,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <BillingPeriodToggle
           period={period}
           onChange={setPeriod}
-          annualSavingsLabel={period === "annual" ? "Save $2.98 vs three 30-day Passes" : null}
+          annualSavingsLabel={period === "annual" ? "Save ₹498 vs three 30-day Passes" : null}
         />
       </Block>
 
@@ -133,7 +133,7 @@ export function SeekerPricingGallery({ pricing }: { pricing: PricingView }) {
         <BillingPeriodToggle
           period="annual"
           onChange={() => undefined}
-          annualSavingsLabel="Save $2.98 vs three 30-day Passes"
+          annualSavingsLabel="Save ₹498 vs three 30-day Passes"
           disabled
         />
       </Block>

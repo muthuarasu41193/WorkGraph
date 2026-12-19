@@ -128,6 +128,7 @@ export default function Navbar() {
   }, [mobileOpen]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     if (isMdUp) setMobileOpen(false);
   }, [isMdUp]);
 

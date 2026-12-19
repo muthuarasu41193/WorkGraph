@@ -155,6 +155,7 @@ export default function JobCard({
     source: job.source,
     isCommunity: job.source === "reddit" || job.source === "hackernews" || job.source === "rss",
   });
+  // eslint-disable-next-line react-hooks/purity -- the age label is meant to follow the current time
   const freshnessLabel = formatJobFreshness(job.postedAtIso, Date.now(), job.source);
   const chips = [job.workMode, job.employmentType, job.experience, job.location].filter(isUsefulChip);
   const summary = buildJobSummary({
