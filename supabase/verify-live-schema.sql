@@ -85,6 +85,21 @@ vault as (
   from vault_columns v
   cross join (values ('INSERT'),('UPDATE')) a(action)
   where v.column_name in ('removed_at','view_count','sales_count','avg_rating')
+),
+-- Interview question bank (20261229120000_question_bank.sql).
+question_bank as (
+  select 'question bank table: ' || name as check_name,
+         case when to_regclass('public.' || name) is null then 'missing' else 'ok' end as status
+  from (values ('questions'),('question_unlocks')) as q(name)
+  union all
+  select 'question bank locked text hidden from ' || r.role,
+         case when to_regclass('public.question_content') is null
+                or has_table_privilege(r.role, to_regclass('public.question_content'), 'SELECT')
+              then 'missing' else 'ok' end
+  from (values ('anon'),('authenticated')) r(role)
+  union all
+  select 'question bank function unlock_question',
+         case when to_regprocedure('public.unlock_question(uuid,uuid,integer)') is null then 'missing' else 'ok' end
 )
 select check_name, status from (
   select check_name, status from t
@@ -92,5 +107,6 @@ select check_name, status from (
   union all select check_name, status from cols
   union all select check_name, status from checks
   union all select check_name, status from vault
+  union all select check_name, status from question_bank
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

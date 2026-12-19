@@ -4,6 +4,7 @@ import VaultNav from "@/components/vault/VaultNav";
 import WorkGraphProviders from "@/components/providers/WorkGraphProviders";
 import Footer from "@/components/layout/Footer";
 import { SignedInShell } from "@/components/shell/SignedInShell";
+import { questionBankAvailable } from "@/lib/questions/server";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { routeShareMetadata } from "@/lib/seo";
 
@@ -43,7 +44,7 @@ export default async function InterviewVaultLayout({ children }: { children: Rea
     <WorkGraphProviders>
       <div className="min-h-dvh bg-background">
         <SkipLink />
-        <VaultNav />
+        <VaultNav showQuestions={await questionBankAvailable()} />
         <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 outline-none">{children}</main>
         <Footer />
       </div>

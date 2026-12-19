@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
+import { LabelKey } from "@/components/questions/QuestionList";
+import { parseFilters } from "@/lib/questions/filters";
+import { loadQuestionBank } from "@/lib/questions/server";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Interview questions by company | WorkGraph",
+  description: "Practise interview questions by company, role and round.",
+};
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function QuestionsPage({ searchParams }: Props) {
+  const bank = await loadQuestionBank();
+  if (bank.questions.length === 0) redirect("/interview-vault");
+
+  const filters = parseFilters(await searchParams);
+  const companyNames = new Map(bank.companies.map((company) => [company.slug, company.name]));
+
+  return (
+    <div className="space-y-6">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight">Interview questions</h1>
+        <p className="text-sm text-muted-foreground">
+          Every title is free to browse. A free account opens 5 full questions with answer checklists each month; a
+          Pass opens all of them. <Link href="/pricing" className="underline">See prices</Link>
+        </p>
+        <LabelKey hasReported={bank.questions.some((question) => question.label === "reported")} />
+      </header>
+
+      <nav aria-label="Companies" className="flex flex-wrap gap-2">
+        {bank.companies.map((company) => (
+          <Link
+            key={company.slug}
+            href={`/interview-vault/companies/${company.slug}`}
+            className="rounded-full border px-3 py-2 text-sm hover:bg-muted"
+          >
+            {company.name}
+          </Link>
+        ))}
+      </nav>
+
+      <QuestionBrowser
+        path="/interview-vault/questions"
+        questions={bank.questions}
+        filters={filters}
+        companyNames={companyNames}
+      />
+    </div>
+  );
+}

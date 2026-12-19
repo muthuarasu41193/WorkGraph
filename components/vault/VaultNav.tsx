@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, PlusCircle, Store } from "lucide-react";
+import { ClipboardList, LayoutDashboard, MessageCircleQuestion, PlusCircle, Store } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import { WorkGraphLogo } from "@/components/brand/WorkGraphLogo";
 import { Button } from "@/components/ui/button";
@@ -15,8 +15,11 @@ const NAV_LINKS = [
   { href: "/interview-vault/dashboard", label: "Dashboard", icon: LayoutDashboard },
 ] as const;
 
-export default function VaultNav() {
+const QUESTIONS_LINK = { href: "/interview-vault/questions", label: "Questions", icon: MessageCircleQuestion } as const;
+
+export default function VaultNav({ showQuestions = false }: { showQuestions?: boolean }) {
   const pathname = usePathname();
+  const links = showQuestions ? [NAV_LINKS[0], QUESTIONS_LINK, ...NAV_LINKS.slice(1)] : NAV_LINKS;
 
   return (
     <header className="sticky top-0 z-modal border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
@@ -27,13 +30,13 @@ export default function VaultNav() {
         </Link>
 
         <nav className="flex items-center gap-1" aria-label="Interview Vault">
-          {NAV_LINKS.map(({ href, label, icon: Icon }) => {
+          {links.map(({ href, label, icon: Icon }) => {
             const active = pathname === href || (href !== "/interview-vault" && pathname.startsWith(href));
             return (
               <Button key={href} variant={active ? "secondary" : "ghost"} size="sm" asChild>
                 <Link href={href} className={cn("gap-1.5", active && "font-medium")}>
                   <Icon className={iconClass()} />
-                  <span className="hidden md:inline">{label}</span>
+                  <span className="sr-only md:not-sr-only">{label}</span>
                 </Link>
               </Button>
             );

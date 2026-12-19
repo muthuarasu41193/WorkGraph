@@ -308,6 +308,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Your notes and to-dos",
   },
   {
+    table: "question_unlocks",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Interview questions you opened, with the date",
+  },
+  {
     table: "profiles",
     ownerColumn: "id",
     export: true,

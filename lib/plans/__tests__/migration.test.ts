@@ -37,6 +37,8 @@ describe("plans migration", () => {
 
   it("the seed equals the built-in plans, prices and limits the code falls back to", async () => {
     const db = await plansDb();
+    // Later migrations that add a limited feature seed its rows too.
+    await db.exec(readRepoFile("supabase/migrations/20261229120000_question_bank.sql"));
     const plans = await db.query<Record<string, unknown>>("select * from public.plans order by key");
     const byKey = new Map(plans.rows.map((row) => [String(row.key), row]));
     for (const plan of fallbackPlans()) {
