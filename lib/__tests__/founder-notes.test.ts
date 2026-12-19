@@ -24,4 +24,8 @@ describe("FOUNDER_NOTES", () => {
       if (/income|earn/i.test(note.quote)) assert.match(note.quote, /Payouts are not open yet/, note.id);
     }
   });
+
+  it("never quotes US dollars, since charging is in rupees", () => {
+    for (const note of FOUNDER_NOTES) assert.doesNotMatch(note.quote, /dollar|USD|\$/i, note.id);
+  });
 });

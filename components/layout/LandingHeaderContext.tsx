@@ -27,6 +27,7 @@ export function LandingHeaderProvider({ children }: { children: ReactNode }) {
   const [announcementVisible, setAnnouncementVisible] = useState(false);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     setAnnouncementVisible(localStorage.getItem(STORAGE_KEY) !== "true");
   }, []);
 

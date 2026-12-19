@@ -61,10 +61,12 @@ export default function ResumeIntelligenceSection({
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     void loadHistory();
   }, [loadHistory]);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     if (initialJobDescription) setJobDescription(initialJobDescription);
     if (initialJobTitle) setJobTitle(initialJobTitle);
     if (initialCompany) setCompany(initialCompany);

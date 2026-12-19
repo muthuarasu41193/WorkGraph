@@ -7,7 +7,7 @@ import { Text } from "@/components/ui/text";
 type Props = {
   period: SeekerBillingPeriod;
   onChange: (period: SeekerBillingPeriod) => void;
-  /** Formatted savings for the longer Pass, e.g. "Save $2.98". */
+  /** Formatted savings for the longer Pass, e.g. "Save ₹498". */
   annualSavingsLabel: string | null;
   /** Visible labels. They state the real Pass lengths. */
   shortLabel?: string;

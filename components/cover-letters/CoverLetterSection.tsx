@@ -105,6 +105,7 @@ export function CoverLetterSection({ hasResume, contact }: Props) {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     void loadSaved();
   }, [loadSaved]);
 

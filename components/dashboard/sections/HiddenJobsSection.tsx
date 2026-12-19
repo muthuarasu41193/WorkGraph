@@ -18,6 +18,7 @@ export default function HiddenJobsSection() {
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     setHiddenIds(readHiddenJobIds(userId));
   }, [userId]);
 

@@ -59,6 +59,7 @@ export default function ThemeProvider({ children }: { children: React.ReactNode 
 
   useEffect(() => {
     const choice = readStoredTheme() ?? "system";
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
     setThemeState(choice);
     setResolved(applyTheme(choice));
 

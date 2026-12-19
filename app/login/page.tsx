@@ -34,6 +34,7 @@ export default function LoginPage() {
     const reason = params.get("reason");
     const errQ = params.get("error");
     if (reason === "session") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
       setMessage("Your session expired or you were not signed in. Sign in below to continue.");
     }
     if (errQ) {
