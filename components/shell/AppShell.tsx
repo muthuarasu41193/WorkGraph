@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bookmark, ChevronDown, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
+import { Bookmark, ChevronDown, CircleHelp, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
 import { SkipLink } from "@/components/a11y/SkipLink"
 import { ShellCommandPalette } from "@/components/shell/ShellCommandPalette"
 import { Button } from "@/components/ui/button"
@@ -17,13 +17,14 @@ import { WorkGraphMark } from "@/components/brand/WorkGraphLogo"
 import { useTheme } from "@/components/theme/ThemeProvider"
 import { signOutClient } from "@/lib/auth/client"
 import { readShellScroll, saveShellScroll, shellScrollId } from "@/lib/shell-scroll"
-import { SHELL_DESTINATIONS, shellActive, shellInitials, shellTitle } from "@/lib/shell-nav"
+import { shellActive, shellDestinations, shellInitials, shellTitle } from "@/lib/shell-nav"
 import { cn } from "@/lib/utils"
 
 const ICONS: Record<string, LucideIcon> = {
   "/home": LayoutGrid,
   "/jobs": Search,
   "/interview-vault": Bookmark,
+  "/interview-vault/questions": CircleHelp,
   "/profile?view=cover-letters": FilePenLine,
   "/interview-vault/dashboard": Layers,
   "/tracker": Kanban,
@@ -38,12 +39,14 @@ export function AppShell({
   email,
   name,
   headline,
+  showQuestions,
   children,
 }: {
   userId: string | null
   email: string | null
   name: string | null
   headline: string | null
+  showQuestions: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -55,15 +58,16 @@ export function AppShell({
   const [chord, setChord] = useState<"g" | null>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
   const theme = useTheme()
-  const primary = SHELL_DESTINATIONS.filter((dest) => dest.group === "primary")
-  const account = SHELL_DESTINATIONS.filter((dest) => dest.group === "account")
-  const tabs = SHELL_DESTINATIONS.filter((dest) => dest.tab)
+  const destinations = shellDestinations(showQuestions)
+  const primary = destinations.filter((dest) => dest.group === "primary")
+  const account = destinations.filter((dest) => dest.group === "account")
+  const tabs = destinations.filter((dest) => dest.tab)
   const more = [...primary.filter((dest) => !dest.tab), ...account]
   const initials = shellInitials(name, email)
   const displayName = name?.trim() || email || "Account"
   const title = shellTitle(pathname)
 
-  const accountItems = (items: typeof SHELL_DESTINATIONS) => (
+  const accountItems = (items: typeof destinations) => (
     <>
       {items.map((dest) => (
         <DropdownMenuItem key={dest.href} onSelect={() => router.push(dest.href)}>
@@ -260,7 +264,7 @@ export function AppShell({
             <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="end">{accountItems(more)}</DropdownMenuContent>
           </DropdownMenu>
         </nav>
-        <ShellCommandPalette open={palette} onOpenChange={setPalette} />
+        <ShellCommandPalette open={palette} onOpenChange={setPalette} showQuestions={showQuestions} />
         {help ? (
           <div
             className="fixed inset-0 z-modal flex items-end justify-center bg-scrim/40 p-4 md:items-center"
