@@ -68,7 +68,8 @@ export async function handleAccountExport(input: {
     const tables: Record<string, Record<string, unknown>[]> = {};
     for (const spec of ACCOUNT_TABLES) {
       if (!spec.export) continue;
-      tables[spec.table] = await input.store.selectOwned(spec.table, spec.ownerColumn, input.userId);
+      const rows = await input.store.selectOwned(spec.table, spec.ownerColumn, input.userId);
+      tables[spec.table] = spec.staffColumns ? rows.map((row) => without(row, spec.staffColumns!)) : rows;
     }
     const storage: Record<string, string[]> = {};
     for (const bucket of ACCOUNT_STORAGE_BUCKETS) {
@@ -103,6 +104,10 @@ export async function handleAccountExport(input: {
     logErrorCode("account/export", failed.code);
     return { status: failed.status, body: { error: ACCOUNT_EXPORT_FAILED }, headers: NO_STORE };
   }
+}
+
+function without(row: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(row).filter(([column]) => !columns.includes(column)));
 }
 
 export async function handleAccountDelete(input: {

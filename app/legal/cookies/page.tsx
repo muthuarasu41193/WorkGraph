@@ -26,7 +26,7 @@ export default function CookiePolicyPage() {
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={
         <p>
-          This draft explains cookies and local storage on getworkgraph.com. It should be read with
+          This page explains cookies and local storage on getworkgraph.com. It should be read with
           the{" "}
           <Link className="text-brand underline-offset-4 hover:underline" href="/legal/privacy">
             Privacy Policy

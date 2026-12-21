@@ -5,7 +5,7 @@
  */
 import { cache } from "react";
 
-import { isMissingRelationError } from "@/lib/db/missing-relation";
+import { isMissingColumnError, isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
@@ -155,6 +155,27 @@ export const supabaseQuestionAccessDb: QuestionAccessDb = {
       .maybeSingle();
     if (error) throw error;
     return Boolean(data);
+  },
+
+  async bonusBalance(userId) {
+    const admin = requireAdmin();
+    const [rewards, used] = await Promise.all([
+      admin.from("question_rewards").select("amount").eq("user_id", userId).eq("kind", "unlocks").limit(1000),
+      admin
+        .from("question_unlocks")
+        .select("question_id", { count: "exact" })
+        .eq("user_id", userId)
+        .eq("source", "bonus")
+        .limit(1),
+    ]);
+    // Before the contribute migration there is nothing to earn.
+    const error = rewards.error ?? used.error;
+    if (error) {
+      if (isMissingRelationError(error) || isMissingColumnError(error)) return 0;
+      throw error;
+    }
+    const earned = (rewards.data ?? []).reduce((total, row) => total + Number(row.amount), 0);
+    return Math.max(0, earned - (used.count ?? 0));
   },
 
   async unlock(userId, questionId, limit) {

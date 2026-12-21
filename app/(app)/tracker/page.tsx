@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { PullToRefresh } from "@/components/states/PullToRefresh"
 import { TrackerBoard } from "@/components/tracker/TrackerBoard"
 import { listApplicationsForUser } from "@/lib/applications-server"
+import { contributionsEnabled } from "@/lib/questions/flags"
 import { getSessionUser } from "@/lib/auth/session-server"
 import type { Application } from "@/lib/applications"
 
@@ -30,7 +31,7 @@ export default async function TrackerPage({
 
   return (
     <PullToRefresh>
-      <TrackerBoard initial={applications} loadError={loadError} initialSelectedId={first(raw.application) ?? null} />
+      <TrackerBoard initial={applications} loadError={loadError} initialSelectedId={first(raw.application) ?? null} debriefEnabled={contributionsEnabled()} />
     </PullToRefresh>
   )
 }

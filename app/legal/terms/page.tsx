@@ -1,9 +1,9 @@
-/* LEGAL REVIEW REQUIRED — DO NOT SHIP WITHOUT COUNSEL SIGN-OFF. */
+/* Not reviewed by a lawyer. */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/legal/LegalDocument";
-import { LEGAL_LAST_UPDATED, LEGAL_VERSION, PRIVACY_EMAIL } from "@/lib/legal";
+import { CONTACT_EMAIL, LEGAL_LAST_UPDATED, LEGAL_VERSION, PRIVACY_EMAIL } from "@/lib/legal";
 import { routeShareMetadata } from "@/lib/seo";
 
 const TITLE = "Terms of Service";
@@ -26,9 +26,8 @@ export default function TermsOfServicePage() {
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={
         <p>
-          These draft terms govern access to WorkGraph. They are a placeholder for counsel and are
-          not an offer. By creating an account you will be asked to agree to the version then in
-          force. Related:{" "}
+          These terms govern your use of WorkGraph. By creating an account or using the service you
+          agree to them. You must be 18 or older. Related:{" "}
           <Link className="text-brand underline-offset-4 hover:underline" href="/legal/privacy">
             Privacy Policy
           </Link>{" "}
@@ -90,6 +89,51 @@ export default function TermsOfServicePage() {
           ),
         },
         {
+          id: "contributions",
+          title: "Interview reports and the question bank",
+          content: (
+            <>
+              <p>
+                You may send only what you experienced yourself, in your own words. Do not send
+                anything you agreed to keep confidential, online test or take-home content, internal
+                documents, screenshots, or other people&apos;s personal details.
+              </p>
+              <p>
+                You give WorkGraph a free, worldwide, perpetual, irrevocable and sublicensable
+                licence to edit, publish, and sell access to what you send, without your name. You
+                are responsible for claims and losses that arise because your statements about it
+                were untrue. Nothing is published until a person has reviewed it, and we may refuse
+                or remove anything.
+              </p>
+              <p>
+                Rewards have no cash value, cannot be transferred, are limited each month, and may
+                be withdrawn if a report turns out to be false or copied.
+              </p>
+              <p>
+                Questions come from candidates and from our own practice writing, as their label
+                says. They are not endorsed or verified by any employer and we do not promise any
+                will be asked. Company names and trademarks belong to their owners; we use them only
+                to say which interview a question relates to. WorkGraph is not affiliated with those
+                companies.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: "complaints",
+          title: "Removal requests and grievances",
+          content: (
+            <p>
+              Anyone, with or without an account, can ask us to remove or correct content using the{" "}
+              <Link className="text-brand underline-offset-4 hover:underline" href="/interview-vault/takedown">
+                removal form
+              </Link>{" "}
+              or by emailing {CONTACT_EMAIL}. We acknowledge complaints within 24 hours and aim to
+              resolve them within 15 days, and may hide content while we check.
+            </p>
+          ),
+        },
+        {
           id: "acceptable-use",
           title: "Acceptable use",
           content: (
@@ -108,10 +152,12 @@ export default function TermsOfServicePage() {
           title: "Disclaimers and limitation of liability",
           content: (
             <p>
-              Draft placeholder: the service is provided &quot;as is.&quot; We do not warrant that a
-              listing is still open, that a match score predicts hiring, or that third-party job
-              sources are complete. Counsel will insert the liability cap, consumer-law savings
-              language, and governing law for the jurisdictions we serve.
+              The service is provided &quot;as is.&quot; We do not warrant that a listing is still
+              open, that a match score predicts hiring, that a question will be asked, or that
+              third-party sources are complete. To the extent the law allows, we are not liable for
+              indirect or consequential loss, and our total liability to you is limited to the
+              greater of what you paid us in the last 12 months or ₹1,000. Nothing here removes a
+              right you have under consumer law that cannot be excluded.
             </p>
           ),
         },
@@ -144,9 +190,16 @@ export default function TermsOfServicePage() {
                 Payouts are handled manually by WorkGraph for now.
               </p>
               <p>
-                TODO(founder): Write the refund policy here before charging customers. State whether
-                a WorkGraph Pass or vault unlock is refundable, the time window, and how a person
-                requests a refund.
+                If you buy a WorkGraph Pass by mistake, email {CONTACT_EMAIL} within 14 days of
+                payment. Unused Pass days are refunded to the original payment method after we
+                confirm the charge. A Pass that has already been used for paid features is not
+                refundable for those days.
+              </p>
+              <p>
+                For an Interview Vault guide that you cannot open or that was materially
+                misrepresented, request a refund from the guide page within the window shown there.
+                Requests are reviewed by a person. Charges taken twice, or taken without access
+                being given, are refunded.
               </p>
             </>
           ),
@@ -156,8 +209,9 @@ export default function TermsOfServicePage() {
           title: "Contact",
           content: (
             <p>
-              Legal notices: {PRIVACY_EMAIL} (privacy) or contact@getworkgraph.com. This draft does
-              not specify a governing-law or venue clause until counsel signs off.
+              Legal notices: {PRIVACY_EMAIL} (privacy) or {CONTACT_EMAIL}. These terms are governed
+              by the laws of India, and the courts of India have jurisdiction, without limiting any
+              right you have to bring a consumer complaint where you live.
             </p>
           ),
         },

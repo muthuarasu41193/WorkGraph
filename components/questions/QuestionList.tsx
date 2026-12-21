@@ -32,6 +32,11 @@ export function LabelKey({ hasReported }: { hasReported: boolean }) {
   );
 }
 
+/** Month only: a candidate's exact interview day is never shown. */
+function monthName(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-IN", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
 export function questionFacts(question: QuestionSummary): string {
   return [
     question.role,
@@ -41,7 +46,7 @@ export function questionFacts(question: QuestionSummary): string {
     question.experienceLevel === "any" ? null : EXPERIENCE_NAMES[question.experienceLevel],
     question.driveType === "any" ? null : DRIVE_NAMES[question.driveType],
     question.location,
-    question.lastReportedOn ? `Last reported ${question.lastReportedOn}` : null,
+    question.lastReportedOn ? `Last reported ${monthName(question.lastReportedOn)}` : null,
   ]
     .filter(Boolean)
     .join(" · ");

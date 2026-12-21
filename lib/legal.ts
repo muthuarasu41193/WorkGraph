@@ -1,7 +1,8 @@
-/* LEGAL REVIEW REQUIRED — DO NOT SHIP WITHOUT COUNSEL SIGN-OFF. */
+/* Not reviewed by a lawyer. The owner chose to publish these at MVP stage (December 2026). */
 
-export const LEGAL_VERSION = "0.1.0-draft";
-export const LEGAL_LAST_UPDATED = "25 October 2026";
+export const LEGAL_VERSION = "1.0";
+export const LEGAL_LAST_UPDATED = "21 December 2026";
+export const CONTACT_EMAIL = "contact@getworkgraph.com";
 
 /** Same backup window as the retention strings below. */
 export const BACKUP_RETENTION_SENTENCE =
@@ -53,7 +54,7 @@ export const SUBPROCESSORS = [
   },
   {
     name: "Groq",
-    function: "Large-language-model inference for resume parse, ATS scoring, and matching assistance",
+    function: "Large-language-model inference for resume parse, ATS scoring, matching assistance, and tidying interview reports",
     region: "United States",
   },
   {
@@ -99,6 +100,15 @@ export const DATA_CATEGORIES = [
     lawfulBasis: "Contract; legal obligation to keep tax and accounting records",
     retention:
       "Kept after account deletion with the user id removed, for tax and accounting. Card and UPI details are not stored.",
+  },
+  {
+    category: "Interview question bank",
+    examples:
+      "Interview reports you send (company, role, month, questions, result), questions you open or mark, companies you ask for, rewards, and removal requests with your email",
+    purpose: "Publish reviewed questions without your name, give rewards, and handle complaints",
+    lawfulBasis: "Consent for reports you choose to send; contract; legal obligation for complaints",
+    retention:
+      "Rejected reports: text removed at once, record deleted after 30 days. Approved report text: 180 days. Closed removal requests: 1 year. Published questions stay without your name.",
   },
   {
     category: "Device / analytics",
