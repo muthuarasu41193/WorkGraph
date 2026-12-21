@@ -36,7 +36,7 @@ const MS_PER_DAY = 86_400_000;
 
 /** NEEDS COUNSEL REVIEW — window, criteria, and who bears cost are policy decisions. */
 export const VAULT_REFUND_POLICY_PLACEHOLDER =
-  "Refund requests for inaccessible or materially misrepresented Interview Vault guides may be submitted within a configurable window after purchase. Requests are reviewed manually. WorkGraph does not automatically execute payment refunds or adjust contributor earnings until a verified payment-provider path exists (Milestone D). Who bears the cost of an approved refund is undecided. NEEDS COUNSEL REVIEW.";
+  "You can ask for a refund for a guide you cannot open or that was materially misrepresented, within the window shown after purchase. A person reviews each request. Refunds are not automatic.";
 
 export function isVaultRefundReason(value: string): value is VaultRefundReason {
   return (VAULT_REFUND_REASONS as readonly string[]).includes(value);

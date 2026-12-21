@@ -1,19 +1,15 @@
 /**
  * Contributor firsthand attestation for Interview Vault publishes.
- * Legal wording below is placeholder and MUST be reviewed by counsel before production use.
+ * The wording below has not been reviewed by a lawyer.
  */
 
-export const VAULT_ATTESTATION_VERSION = "2026-11-13-placeholder";
+export const VAULT_ATTESTATION_VERSION = "2026-12-21";
 
-/**
- * NEEDS COUNSEL REVIEW — placeholder contributor attestation.
- * Do not treat this as reviewed legal language.
- */
 export const VAULT_ATTESTATION_COPY = [
-  "NEEDS COUNSEL REVIEW: I confirm this guide is my original, firsthand interview experience (or I have permission from the person who had it).",
-  "NEEDS COUNSEL REVIEW: I have not copied content from LinkedIn, Reddit, Blind, LeetCode Discuss, Glassdoor, GitHub, or other third-party platforms.",
-  "NEEDS COUNSEL REVIEW: This guide does not include confidential employer materials, full offer letters, credentials I am not allowed to share, or personal details of other people.",
-  "NEEDS COUNSEL REVIEW: I understand false or harmful content may be removed and my account may be restricted.",
+  "I confirm this guide is my original, firsthand interview experience (or I have permission from the person who had it).",
+  "I have not copied content from LinkedIn, Reddit, Blind, LeetCode Discuss, Glassdoor, GitHub, or other third-party platforms.",
+  "This guide does not include confidential employer materials, full offer letters, credentials I am not allowed to share, or personal details of other people.",
+  "I understand false or harmful content may be removed and my account may be restricted.",
 ] as const;
 
 export const VAULT_CONTRIBUTOR_GUIDANCE = [

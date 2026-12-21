@@ -85,10 +85,7 @@ export function LegalDocument({
 
   return (
     <article className="measure prose-rhythm mx-auto px-4 py-12 md:px-6 md:py-16">
-      <p className="rounded-lg border border-warning-50 bg-warning-50 px-3 py-2 text-sm font-semibold text-warning">
-        Draft for counsel review. Do not treat this as an in-force legal document.
-      </p>
-      <header className="mt-8">
+      <header>
         <p className="text-role-caption text-accent">Legal</p>
         <h1 className="text-role-title mt-3 text-ink">
           {title}

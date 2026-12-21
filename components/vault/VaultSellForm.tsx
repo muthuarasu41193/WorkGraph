@@ -213,8 +213,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
           attended. Do not include private contact details, confidential questions you are not allowed
           to share, or material copied from other platforms. Guides without independently reviewed
           evidence are labeled &quot;Not independently verified&quot; and can still be published under
-          existing seller rules.{" "}
-          <span className="text-xs">(NEEDS COUNSEL REVIEW)</span>
+          existing seller rules.
         </p>
         <ul className="mt-3 list-disc space-y-1 pl-5 text-xs text-muted-foreground">
           {VAULT_CONTRIBUTOR_GUIDANCE.map((line) => (
@@ -436,8 +435,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
                     aria-required="true"
                   />
                   <span>
-                    I accept this attestation ({VAULT_ATTESTATION_VERSION}). Placeholder legal text is marked NEEDS
-                    COUNSEL REVIEW.
+                    I accept this attestation ({VAULT_ATTESTATION_VERSION}).
                   </span>
                 </label>
               </fieldset>
