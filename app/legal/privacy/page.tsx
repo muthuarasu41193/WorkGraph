@@ -32,6 +32,7 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalDocument
       title={TITLE}
+      draft={false}
       version={LEGAL_VERSION}
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={
@@ -291,7 +292,7 @@ export default function PrivacyPolicyPage() {
                 <Link className="text-brand underline-offset-4 hover:underline" href="/interview-vault/takedown">
                   removal form
                 </Link>
-                . We acknowledge complaints within 24 hours and aim to resolve them within 15 days.
+                . We acknowledge complaints within 24 hours and aim to resolve them within 7 days.
                 {process.env.GRIEVANCE_OFFICER_NAME?.trim()
                   ? ` Grievance officer: ${process.env.GRIEVANCE_OFFICER_NAME.trim()}.`
                   : ""}

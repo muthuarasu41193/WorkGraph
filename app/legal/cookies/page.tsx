@@ -22,6 +22,7 @@ export default function CookiePolicyPage() {
   return (
     <LegalDocument
       title={TITLE}
+      draft={false}
       version={LEGAL_VERSION}
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={

@@ -32,7 +32,10 @@ export async function PATCH(request: Request, context: RouteContext) {
   try {
     const { id } = await context.params;
     const body = (await request.json()) as VaultExperienceInsert & { status?: "draft" | "published" | "archived" };
-    const experience = await updateExperienceForSeller(id, body);
+    const experience = await updateExperienceForSeller(id, body, {
+      ip: request.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+      userAgent: request.headers.get("user-agent"),
+    });
     return NextResponse.json({ ok: true, experience });
   } catch (err) {
     if (err instanceof VaultApiError) {

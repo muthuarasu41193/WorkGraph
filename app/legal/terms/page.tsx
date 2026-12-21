@@ -22,12 +22,17 @@ export default function TermsOfServicePage() {
   return (
     <LegalDocument
       title={TITLE}
+      draft={false}
       version={LEGAL_VERSION}
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={
         <p>
           These terms govern your use of WorkGraph. By creating an account or using the service you
           agree to them. You must be 18 or older. Related:{" "}
+          <Link className="text-brand underline-offset-4 hover:underline" href="/legal/seller-terms">
+            Seller Terms
+          </Link>
+          ,{" "}
           <Link className="text-brand underline-offset-4 hover:underline" href="/legal/privacy">
             Privacy Policy
           </Link>{" "}
@@ -82,9 +87,9 @@ export default function TermsOfServicePage() {
           content: (
             <p>
               Payments, when enabled, are processed by a licensed payment provider named at checkout.
-              Payouts, refunds, and revenue share will be described in-product at checkout. Guides must be your own
-              experience; do not post confidential employer materials you are not allowed to share.
-              We may remove listings that appear fraudulent or that violate Acceptable Use.
+              Guides are written by sellers, who are responsible for them and accept the Seller Terms before
+              publishing. WorkGraph hosts them as an intermediary and does not verify or guarantee their
+              accuracy. We may remove listings that appear fraudulent, unlawful or in breach of these terms.
             </p>
           ),
         },
@@ -129,7 +134,7 @@ export default function TermsOfServicePage() {
                 removal form
               </Link>{" "}
               or by emailing {CONTACT_EMAIL}. We acknowledge complaints within 24 hours and aim to
-              resolve them within 15 days, and may hide content while we check.
+              resolve them within 7 days, and may hide content while we check.
             </p>
           ),
         },

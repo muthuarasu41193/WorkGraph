@@ -75,7 +75,7 @@ export type CompanyEmailValidationResult = CompanyEmailValidationOk | CompanyEma
 
 /** NEEDS COUNSEL REVIEW — contributor-facing privacy and limits copy. */
 export const COMPANY_EMAIL_PRIVACY_NOTE =
-  "We use your work email only to send a one-time confirmation code. After you confirm, we do not keep the email address or its domain. Buyers never see your email. Confirmation shows that you had access to a supported company mailbox at that time — not that your guide matches that employer, and not that the guide is accurate. NEEDS COUNSEL REVIEW.";
+  "We use your work email only to send a one-time confirmation code. After you confirm, we do not keep the email address or its domain. Buyers never see your email. Confirmation shows that you had access to a supported company mailbox at that time — not that your guide matches that employer, and not that the guide is accurate.";
 
 /** NEEDS COUNSEL REVIEW — what is / is not proven. */
 export const COMPANY_EMAIL_WHAT_IT_PROVES =
