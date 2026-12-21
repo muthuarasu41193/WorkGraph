@@ -30,6 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: "/admin/inventory", label: "Inventory" },
       { href: "/admin/vault-refunds", label: "Vault refunds" },
       { href: "/admin/vault-reports", label: "Vault reports" },
+      { href: "/admin/debriefs", label: "Debriefs" },
     );
   }
   if (can(role, "manage_staff")) links.push({ href: "/admin/staff", label: "Staff" });

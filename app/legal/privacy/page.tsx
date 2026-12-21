@@ -32,14 +32,18 @@ export default function PrivacyPolicyPage() {
   return (
     <LegalDocument
       title={TITLE}
+      draft={false}
       version={LEGAL_VERSION}
       lastUpdated={LEGAL_LAST_UPDATED}
       intro={
         <>
           <p>
-            This draft describes how WorkGraph (&quot;we&quot;, &quot;us&quot;) processes personal data when you
-            use getworkgraph.com and related apps. It is a working placeholder for counsel, not a
-            signed-off policy.
+            This policy describes how WorkGraph (&quot;we&quot;, &quot;us&quot;) processes personal data when
+            you use getworkgraph.com and related apps. WorkGraph is for people aged 18 or older. In
+            India we process personal data with your consent or for the other uses the Digital
+            Personal Data Protection Act, 2023 allows; you can withdraw consent, ask to access,
+            correct or erase your data, nominate someone to act for you, and complain to us and then
+            to the Data Protection Board of India.
           </p>
           <p>
             Privacy requests:{" "}
@@ -104,7 +108,7 @@ export default function PrivacyPolicyPage() {
                 <li>
                   <strong>Device / analytics:</strong> cookie consent stored in your browser, IP and
                   user-agent on security-relevant requests, and coarse usage needed to keep the
-                  service running. We do not run a third-party advertising pixel as of this draft.
+                  service running. We do not run a third-party advertising pixel.
                 </li>
               </ul>
             </>
@@ -116,7 +120,7 @@ export default function PrivacyPolicyPage() {
           content: (
             <>
               <p>
-                The table below is the draft mapping we will ask counsel to confirm. Labels such as
+                The table below shows why we use each kind of data. Labels such as
                 &quot;contract&quot; and &quot;legitimate interests&quot; refer to GDPR Article 6 where it applies.
               </p>
               <LegalTable
@@ -162,11 +166,8 @@ export default function PrivacyPolicyPage() {
                 transfer.
               </p>
               <p>
-                Draft mechanism: where required, we rely on the European Commission&apos;s Standard
-                Contractual Clauses (and the UK International Data Transfer Addendum) with
-                subprocessors, plus the security measures described in the DPA. This clause will be
-                replaced with the instruments counsel selects (SCCs, adequacy, DPF certification, or
-                otherwise).
+                The service is currently offered to people in India. Our providers process data under
+                their own data protection terms, plus the security measures described in the DPA.
               </p>
             </>
           ),
@@ -236,10 +237,7 @@ export default function PrivacyPolicyPage() {
                   need to verify that the request comes from the account holder.
                 </li>
               </ol>
-              <p>
-                You may also lodge a complaint with your local supervisory authority. We will name
-                our lead authority here after counsel review.
-              </p>
+              <p>You may also lodge a complaint with your local data protection authority.</p>
             </>
           ),
         },
@@ -260,6 +258,10 @@ export default function PrivacyPolicyPage() {
                 can refrain from uploading a resume and still browse public listings.
               </p>
               <p>
+                If you send an interview report, its text (with email addresses, phone numbers and links
+                removed) is sent to Groq to tidy the wording and flag names before a person reviews it.
+              </p>
+              <p>
                 <strong>Right to object:</strong> email {PRIVACY_EMAIL} with the subject line
                 &quot;Object to automated matching&quot;. There is no switch that turns matching off
                 while the account stays open. Deleting the account removes the profile, resume text,
@@ -271,7 +273,7 @@ export default function PrivacyPolicyPage() {
         },
         {
           id: "contact-and-representatives",
-          title: "Contact for privacy requests and EU Article 27 representative",
+          title: "Contact and grievance redressal",
           content: (
             <>
               <p>
@@ -286,10 +288,14 @@ export default function PrivacyPolicyPage() {
                 .
               </p>
               <p>
-                <strong>EU Article 27 representative:</strong> as of this draft WorkGraph has{" "}
-                <strong>not</strong> appointed an EU Article 27 representative. If counsel determines
-                that Article 27 applies, we will name the representative (name, address, and email)
-                in this section and in the DPA before processing EU personal data at that scale.
+                <strong>Grievances:</strong> email {PRIVACY_EMAIL} or use the{" "}
+                <Link className="text-brand underline-offset-4 hover:underline" href="/interview-vault/takedown">
+                  removal form
+                </Link>
+                . We acknowledge complaints within 24 hours and aim to resolve them within 7 days.
+                {process.env.GRIEVANCE_OFFICER_NAME?.trim()
+                  ? ` Grievance officer: ${process.env.GRIEVANCE_OFFICER_NAME.trim()}.`
+                  : ""}
               </p>
             </>
           ),

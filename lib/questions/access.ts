@@ -17,6 +17,8 @@ export type QuestionAccessDb = {
   unlock(userId: string, questionId: string, limit: number): Promise<{ status: UnlockStatus; used: number }>;
   /** Text of a published question, read with the service role. */
   readContent(questionId: string): Promise<QuestionContent | null>;
+  /** Unlocks earned by contributing and not yet used. Absent means none. */
+  bonusBalance?(userId: string): Promise<number>;
 };
 
 export type QuestionAccessDeps = {
@@ -24,7 +26,7 @@ export type QuestionAccessDeps = {
   entitlement?: (userId: string) => Promise<Entitlement>;
 };
 
-export type Allowance = { used: number; limit: number; resetsAt: string | null };
+export type Allowance = { used: number; limit: number; resetsAt: string | null; bonus?: number };
 
 export type QuestionView =
   | { state: "open"; content: QuestionContent; allowance: Allowance }
@@ -66,7 +68,9 @@ export async function viewQuestion(
   if (entitlement.limit === -1 || (await deps.db.hasUnlock(userId, questionId))) {
     return open(deps, questionId, allowanceOf(entitlement));
   }
-  return { state: entitlement.allowed ? "locked" : "limit", allowance: allowanceOf(entitlement) };
+  const bonus = (await deps.db.bonusBalance?.(userId)) ?? 0;
+  const allowance = bonus > 0 ? { ...allowanceOf(entitlement), bonus } : allowanceOf(entitlement);
+  return { state: entitlement.allowed || bonus > 0 ? "locked" : "limit", allowance };
 }
 
 /** The explicit "open this question" action. */

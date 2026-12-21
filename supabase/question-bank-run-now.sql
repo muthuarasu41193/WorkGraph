@@ -175,3 +175,534 @@ begin
   end if;
 end
 $$;
+
+-- Interview question bank, phase 2 (Contribute). Additive and safe to run again.
+-- Needs the phase 1 migration (20261229120000_question_bank.sql) first.
+--
+-- Everything a person sends stays private: no visitor or signed-in user has any access to these
+-- tables. Only the server (service_role) reads and writes them. Nothing reaches the public
+-- questions table except through approve_debrief() or review_sightings(), which staff trigger.
+--
+-- To undo:
+--   drop function if exists public.submit_debrief(uuid, jsonb, integer, integer),
+--     public.approve_debrief(uuid, uuid, text, text, text, jsonb, integer), public.reject_debrief(uuid, uuid, text),
+--     public.record_sighting(uuid, uuid, integer), public.review_sightings(uuid, uuid, boolean),
+--     public.request_company(uuid, text, text, integer), public.file_takedown(uuid, uuid, text, text, text, integer);
+--   drop table if exists public.takedown_requests, public.question_company_requests,
+--     public.question_sightings, public.question_rewards, public.question_submissions;
+--   (then run the phase 1 file again to restore the older unlock_question)
+
+-- ------------------------------------------------------------------ submissions
+create table if not exists public.question_submissions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  company_name text not null check (char_length(company_name) between 1 and 80),
+  role text not null check (char_length(role) between 2 and 80),
+  interview_month date not null,
+  experience_level text not null default 'any' check (experience_level in ('fresher', 'experienced', 'any')),
+  drive_type text not null default 'any' check (drive_type in ('campus', 'off_campus', 'any')),
+  result text check (result is null or result in ('offer', 'no_offer', 'waiting', 'withdrew')),
+  -- What the person wrote, with emails, phone numbers and links already removed.
+  items jsonb not null check (jsonb_typeof(items) = 'array' and octet_length(items::text) <= 60000),
+  -- The tidied suggestion staff start from. Never published on its own.
+  tidied jsonb not null check (jsonb_typeof(tidied) = 'array' and octet_length(tidied::text) <= 80000),
+  risk_flags text[] not null default '{}' check (cardinality(risk_flags) <= 20),
+  attestation_version text not null check (char_length(attestation_version) between 1 and 60),
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  review_note text check (review_note is null or char_length(review_note) <= 500),
+  reviewed_at timestamptz,
+  reviewed_by uuid,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists question_submissions_queue_idx on public.question_submissions (status, created_at);
+create index if not exists question_submissions_user_idx on public.question_submissions (user_id, created_at);
+
+-- One row per reward. The unique submission makes approval pay out at most once.
+create table if not exists public.question_rewards (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  submission_id uuid unique references public.question_submissions (id) on delete set null,
+  kind text not null check (kind in ('pass_days', 'unlocks')),
+  amount integer not null check (amount between 1 and 100),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists question_rewards_user_idx on public.question_rewards (user_id, created_at);
+
+-- "I got this too". Counts only after a staff member approves it.
+create table if not exists public.question_sightings (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  question_id uuid not null references public.questions (id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  primary key (user_id, question_id)
+);
+
+create table if not exists public.question_company_requests (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  company_key text not null check (char_length(company_key) between 1 and 80),
+  company_name text not null check (char_length(company_name) between 1 and 80),
+  created_at timestamptz not null default now(),
+  primary key (user_id, company_key)
+);
+
+create table if not exists public.takedown_requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users (id) on delete set null,
+  question_id uuid references public.questions (id) on delete set null,
+  reason text not null check (reason in ('confidential', 'personal_data', 'copyright', 'wrong', 'other')),
+  details text not null check (char_length(details) between 10 and 4000),
+  contact_email text not null check (char_length(contact_email) between 3 and 200),
+  status text not null default 'open' check (status in ('open', 'resolved', 'dismissed')),
+  resolution_note text check (resolution_note is null or char_length(resolution_note) <= 500),
+  resolved_at timestamptz,
+  resolved_by uuid,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists takedown_requests_open_idx on public.takedown_requests (status, created_at);
+
+-- A published question can now come from a candidate's debrief.
+alter table public.questions drop constraint if exists questions_origin_check;
+alter table public.questions add constraint questions_origin_check check (origin in ('admin', 'seed', 'debrief'));
+
+-- Which allowance paid for an unlock: the free month, or one earned by contributing.
+alter table public.question_unlocks add column if not exists source text not null default 'free';
+alter table public.question_unlocks drop constraint if exists question_unlocks_source_check;
+alter table public.question_unlocks add constraint question_unlocks_source_check check (source in ('free', 'bonus'));
+
+-- ---------------------------------------------------------------- access rules
+alter table public.question_submissions enable row level security;
+alter table public.question_rewards enable row level security;
+alter table public.question_sightings enable row level security;
+alter table public.question_company_requests enable row level security;
+alter table public.takedown_requests enable row level security;
+
+-- No policies on purpose: only the server reads these.
+revoke all on table public.question_submissions from public, anon, authenticated;
+revoke all on table public.question_rewards from public, anon, authenticated;
+revoke all on table public.question_sightings from public, anon, authenticated;
+revoke all on table public.question_company_requests from public, anon, authenticated;
+revoke all on table public.takedown_requests from public, anon, authenticated;
+
+grant select, insert, update, delete on table public.question_submissions to service_role;
+grant select, insert, update, delete on table public.question_rewards to service_role;
+grant select, insert, update, delete on table public.question_sightings to service_role;
+grant select, insert, update, delete on table public.question_company_requests to service_role;
+grant select, insert, update, delete on table public.takedown_requests to service_role;
+
+-- ------------------------------------------------------ unlocks, with earned ones
+/** Same as phase 1, plus: past the free limit, an unlock earned by contributing is used. */
+create or replace function public.unlock_question(p_user uuid, p_question uuid, p_limit integer)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_month_start timestamptz := date_trunc('month', now() at time zone 'utc') at time zone 'utc';
+  v_used integer;
+  v_bonus integer;
+  v_source text := 'free';
+begin
+  if p_user is null or p_question is null or p_limit is null then
+    return jsonb_build_object('status', 'not_found', 'used', 0);
+  end if;
+  if not exists (select 1 from public.questions q where q.id = p_question and q.status = 'published') then
+    return jsonb_build_object('status', 'not_found', 'used', 0);
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('question_unlock:' || p_user::text, 0));
+
+  select count(*) into v_used from public.question_unlocks u
+   where u.user_id = p_user and u.created_at >= v_month_start and u.source = 'free';
+
+  if exists (select 1 from public.question_unlocks u where u.user_id = p_user and u.question_id = p_question) then
+    return jsonb_build_object('status', 'already', 'used', v_used);
+  end if;
+  if p_limit < 0 then
+    return jsonb_build_object('status', 'unlimited', 'used', v_used);
+  end if;
+  if v_used >= p_limit then
+    select coalesce((select sum(r.amount) from public.question_rewards r where r.user_id = p_user and r.kind = 'unlocks'), 0)
+         - (select count(*) from public.question_unlocks u where u.user_id = p_user and u.source = 'bonus')
+      into v_bonus;
+    if v_bonus <= 0 then
+      return jsonb_build_object('status', 'limit', 'used', v_used);
+    end if;
+    v_source := 'bonus';
+  end if;
+
+  insert into public.question_unlocks (user_id, question_id, source) values (p_user, p_question, v_source);
+  return jsonb_build_object('status', 'unlocked', 'used', v_used + (v_source = 'free')::integer);
+end
+$$;
+
+revoke all on function public.unlock_question(uuid, uuid, integer) from public, anon, authenticated;
+grant execute on function public.unlock_question(uuid, uuid, integer) to service_role;
+
+-- --------------------------------------------------------------------- submitting
+create or replace function public.submit_debrief(p_user uuid, p_row jsonb, p_pending_cap integer, p_daily_cap integer)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_id uuid;
+begin
+  if p_user is null then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('debrief:' || p_user::text, 0));
+  if (select count(*) from public.question_submissions s where s.user_id = p_user and s.status = 'pending') >= p_pending_cap
+     or (select count(*) from public.question_submissions s
+          where s.user_id = p_user and s.created_at > now() - interval '24 hours') >= p_daily_cap
+     or (select count(*) from public.question_submissions s where s.created_at > now() - interval '24 hours') >= 200 then
+    return jsonb_build_object('status', 'too_many');
+  end if;
+  -- No row: only asking whether there is room, before any AI cost is spent.
+  if p_row is null then
+    return jsonb_build_object('status', 'ok');
+  end if;
+
+  insert into public.question_submissions (
+    user_id, company_name, role, interview_month, experience_level, drive_type, result,
+    items, tidied, risk_flags, attestation_version
+  ) values (
+    p_user,
+    p_row->>'company_name',
+    p_row->>'role',
+    (p_row->>'interview_month')::date,
+    p_row->>'experience_level',
+    p_row->>'drive_type',
+    p_row->>'result',
+    p_row->'items',
+    p_row->'tidied',
+    array(select jsonb_array_elements_text(coalesce(p_row->'risk_flags', '[]'::jsonb))),
+    p_row->>'attestation_version'
+  ) returning id into v_id;
+
+  return jsonb_build_object('status', 'ok', 'id', v_id);
+end
+$$;
+
+-- --------------------------------------------------------------------- reviewing
+/**
+ * The only way a debrief becomes public. p_items is what the staff member approved:
+ * [{title, body, round, topic, difficulty}]. A title that matches a published Reported
+ * question of the same company and role counts as another report of it.
+ * The first reward is 7 days of Pass, each later one 10 unlocks, at most p_reward_cap a month.
+ */
+create or replace function public.approve_debrief(
+  p_submission uuid,
+  p_reviewer uuid,
+  p_company_slug text,
+  p_company_name text,
+  p_role text,
+  p_items jsonb,
+  p_reward_cap integer
+)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_sub public.question_submissions%rowtype;
+  v_item jsonb;
+  v_existing uuid;
+  v_id uuid;
+  v_ids uuid[] := '{}';
+  v_month date;
+  v_reward text := 'none';
+  v_paid boolean := false;
+begin
+  if p_submission is null or p_reviewer is null or p_items is null or p_role is null
+     or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and 15 then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+
+  select * into v_sub from public.question_submissions s where s.id = p_submission for update;
+  if not found then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if v_sub.status <> 'pending' then
+    return jsonb_build_object('status', 'already');
+  end if;
+  v_month := date_trunc('month', v_sub.interview_month)::date;
+
+  -- Refuse before writing anything: these titles belong to a draft or a Practice question.
+  if exists (
+    select 1 from jsonb_array_elements(p_items) i
+      join public.questions q
+        on q.company_slug = p_company_slug and lower(q.role) = lower(p_role)
+       and lower(q.title) = lower(i->>'title')
+     where q.label <> 'reported' or q.status <> 'published'
+  ) then
+    return jsonb_build_object('status', 'duplicate_title');
+  end if;
+
+  insert into public.question_companies (slug, name) values (p_company_slug, p_company_name)
+    on conflict (slug) do nothing;
+
+  for v_item in select * from jsonb_array_elements(p_items) loop
+    select q.id into v_existing from public.questions q
+     where q.company_slug = p_company_slug and lower(q.role) = lower(p_role)
+       and lower(q.title) = lower(v_item->>'title')
+     limit 1;
+    if found then
+      update public.questions
+         set last_reported_on = greatest(coalesce(last_reported_on, v_month), v_month), updated_at = now()
+       where id = v_existing;
+      v_ids := v_ids || v_existing;
+    else
+      insert into public.questions (
+        company_slug, title, role, round, topic, difficulty, experience_level, drive_type,
+        label, status, origin, last_reported_on, reviewed_at, reviewed_by
+      ) values (
+        p_company_slug, v_item->>'title', p_role, v_item->>'round', v_item->>'topic', v_item->>'difficulty',
+        v_sub.experience_level, v_sub.drive_type, 'reported', 'published', 'debrief', v_month, now(), p_reviewer
+      ) returning id into v_id;
+      insert into public.question_content (question_id, body) values (v_id, v_item->>'body');
+      v_ids := v_ids || v_id;
+    end if;
+  end loop;
+
+  update public.question_submissions
+     set status = 'approved', reviewed_at = now(), reviewed_by = p_reviewer
+   where id = p_submission;
+
+  perform pg_advisory_xact_lock(hashtextextended('question_reward:' || v_sub.user_id::text, 0));
+  if (select count(*) from public.question_rewards r
+       where r.user_id = v_sub.user_id
+         and r.created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc') < p_reward_cap then
+    -- Someone already on a paid Pass gets unlocks to keep: a 7 day Pass would add nothing.
+    if to_regclass('public.profiles') is not null then
+      begin
+        execute 'select exists (select 1 from public.profiles p where p.id = $1
+                   and p.subscription_tier in (''premium'', ''pro'')
+                   and (p.subscription_expires_at is null or p.subscription_expires_at > now()))'
+          into v_paid using v_sub.user_id;
+      exception when undefined_column then
+        v_paid := false;
+      end;
+    end if;
+    if v_paid or to_regclass('public.access_grants') is null
+       or exists (select 1 from public.question_rewards r where r.user_id = v_sub.user_id) then
+      v_reward := 'unlocks';
+      insert into public.question_rewards (user_id, submission_id, kind, amount)
+        values (v_sub.user_id, p_submission, 'unlocks', 10);
+    else
+      v_reward := 'pass_days';
+      insert into public.question_rewards (user_id, submission_id, kind, amount)
+        values (v_sub.user_id, p_submission, 'pass_days', 7);
+      insert into public.access_grants (user_id, kind, scope_type, scope_key, expires_at, reason, granted_by)
+        values (v_sub.user_id, 'allow', 'plan', 'premium', now() + interval '7 days',
+                'First approved interview report', p_reviewer);
+    end if;
+  end if;
+
+  return jsonb_build_object('status', 'approved', 'question_ids', to_jsonb(v_ids), 'reward', v_reward);
+end
+$$;
+
+create or replace function public.reject_debrief(p_submission uuid, p_reviewer uuid, p_note text)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  update public.question_submissions
+     set status = 'rejected', items = '[]', tidied = '[]', review_note = p_note,
+         reviewed_at = now(), reviewed_by = p_reviewer
+   where id = p_submission and status = 'pending';
+  return jsonb_build_object('status', case when found then 'rejected' else 'not_found' end);
+end
+$$;
+
+-- ----------------------------------------------------------------- "I got this too"
+create or replace function public.record_sighting(p_user uuid, p_question uuid, p_daily_cap integer)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if p_user is null or not exists (
+    select 1 from public.questions q where q.id = p_question and q.status = 'published' and q.label = 'reported'
+  ) then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('sighting:' || p_user::text, 0));
+  if exists (select 1 from public.question_sightings s where s.user_id = p_user and s.question_id = p_question) then
+    return jsonb_build_object('status', 'already');
+  end if;
+  if (select count(*) from public.question_sightings s
+       where s.user_id = p_user and s.created_at > now() - interval '24 hours') >= p_daily_cap then
+    return jsonb_build_object('status', 'too_many');
+  end if;
+  insert into public.question_sightings (user_id, question_id) values (p_user, p_question);
+  return jsonb_build_object('status', 'ok');
+end
+$$;
+
+/** Staff accept or refuse every waiting tap on one question. The date moves to the newest month tapped. */
+create or replace function public.review_sightings(p_question uuid, p_reviewer uuid, p_approve boolean)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_latest date;
+  v_count integer;
+begin
+  if p_reviewer is null or p_approve is null then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+  with changed as (
+    update public.question_sightings
+       set status = case when p_approve then 'approved' else 'rejected' end
+     where question_id = p_question and status = 'pending'
+    returning created_at
+  )
+  select date_trunc('month', max(created_at) at time zone 'utc')::date, count(*) into v_latest, v_count from changed;
+  if v_count = 0 then
+    return jsonb_build_object('status', 'not_found');
+  end if;
+  if p_approve then
+    update public.questions
+       set last_reported_on = greatest(coalesce(last_reported_on, v_latest), v_latest), updated_at = now()
+     where id = p_question and label = 'reported';
+  end if;
+  return jsonb_build_object('status', 'ok', 'count', v_count);
+end
+$$;
+
+-- ----------------------------------------------------- company requests, takedowns
+create or replace function public.request_company(p_user uuid, p_key text, p_name text, p_daily_cap integer)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  if p_user is null then
+    return jsonb_build_object('status', 'invalid');
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('company_request:' || p_user::text, 0));
+  if exists (select 1 from public.question_company_requests r where r.user_id = p_user and r.company_key = p_key) then
+    return jsonb_build_object('status', 'already');
+  end if;
+  if (select count(*) from public.question_company_requests r
+       where r.user_id = p_user and r.created_at > now() - interval '24 hours') >= p_daily_cap
+     or (select count(*) from public.question_company_requests r
+          where r.created_at > now() - interval '24 hours') >= 500 then
+    return jsonb_build_object('status', 'too_many');
+  end if;
+  insert into public.question_company_requests (user_id, company_key, company_name) values (p_user, p_key, p_name);
+  return jsonb_build_object('status', 'ok');
+end
+$$;
+
+/**
+ * Anyone may file. An unknown question id is kept as no id, so the complaint is never lost.
+ * At most 200 a day from people with no account, so a flood cannot fill the database;
+ * signed-in people are not counted against it, and the page also gives an email.
+ */
+create or replace function public.file_takedown(
+  p_user uuid,
+  p_question uuid,
+  p_reason text,
+  p_details text,
+  p_email text,
+  p_daily_cap integer
+)
+returns jsonb
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended('takedown:' || lower(p_email), 0));
+  if (select count(*) from public.takedown_requests t
+       where lower(t.contact_email) = lower(p_email) and t.created_at > now() - interval '24 hours') >= p_daily_cap
+     or (p_user is null and (select count(*) from public.takedown_requests t
+          where t.user_id is null and t.created_at > now() - interval '24 hours') >= 200) then
+    return jsonb_build_object('status', 'too_many');
+  end if;
+  insert into public.takedown_requests (user_id, question_id, reason, details, contact_email)
+    values (p_user, (select q.id from public.questions q where q.id = p_question), p_reason, p_details, p_email);
+  return jsonb_build_object('status', 'ok');
+end
+$$;
+
+-- ------------------------------------------------------------------- retention
+/** Removes what is no longer needed. The privacy page states these periods. */
+create or replace function public.purge_question_bank()
+returns void
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  delete from public.question_submissions
+   where status = 'rejected' and reviewed_at < now() - interval '30 days';
+  update public.question_submissions set items = '[]', tidied = '[]'
+   where status = 'approved' and reviewed_at < now() - interval '180 days' and items <> '[]'::jsonb;
+  delete from public.takedown_requests
+   where status <> 'open' and resolved_at < now() - interval '1 year';
+end
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('question-bank-purge', '17 3 * * *', 'select public.purge_question_bank()');
+  end if;
+end
+$$;
+
+revoke all on function public.purge_question_bank() from public, anon, authenticated;
+grant execute on function public.purge_question_bank() to service_role;
+revoke all on function public.submit_debrief(uuid, jsonb, integer, integer) from public, anon, authenticated;
+revoke all on function public.approve_debrief(uuid, uuid, text, text, text, jsonb, integer) from public, anon, authenticated;
+revoke all on function public.reject_debrief(uuid, uuid, text) from public, anon, authenticated;
+revoke all on function public.record_sighting(uuid, uuid, integer) from public, anon, authenticated;
+revoke all on function public.review_sightings(uuid, uuid, boolean) from public, anon, authenticated;
+revoke all on function public.request_company(uuid, text, text, integer) from public, anon, authenticated;
+revoke all on function public.file_takedown(uuid, uuid, text, text, text, integer) from public, anon, authenticated;
+grant execute on function public.submit_debrief(uuid, jsonb, integer, integer) to service_role;
+grant execute on function public.approve_debrief(uuid, uuid, text, text, text, jsonb, integer) to service_role;
+grant execute on function public.reject_debrief(uuid, uuid, text) to service_role;
+grant execute on function public.record_sighting(uuid, uuid, integer) to service_role;
+grant execute on function public.review_sightings(uuid, uuid, boolean) to service_role;
+grant execute on function public.request_company(uuid, text, text, integer) to service_role;
+grant execute on function public.file_takedown(uuid, uuid, text, text, text, integer) to service_role;
+
+-- Proof of what each Interview Vault seller accepted. Written only by the server;
+-- a seller can read their own rows. The record outlives the guide and the account.
+-- Additive and safe to run again.
+
+create table if not exists public.vault_seller_agreements (
+  id uuid primary key default gen_random_uuid(),
+  seller_id uuid references auth.users (id) on delete set null,
+  seller_email text,
+  guide_id uuid not null,
+  terms_version text not null,
+  attestation_version text not null,
+  terms_text text not null,
+  terms_sha256 text not null,
+  accepted_at timestamptz not null default now(),
+  ip_address text,
+  user_agent text
+);
+
+create index if not exists vault_seller_agreements_seller_idx
+  on public.vault_seller_agreements (seller_id, accepted_at desc);
+
+alter table public.vault_seller_agreements enable row level security;
+
+revoke all on public.vault_seller_agreements from public, anon, authenticated;
+grant select on public.vault_seller_agreements to authenticated;
+grant select, insert, update on public.vault_seller_agreements to service_role;
+
+drop policy if exists vault_seller_agreements_select_own on public.vault_seller_agreements;
+create policy vault_seller_agreements_select_own
+  on public.vault_seller_agreements for select
+  to authenticated
+  using (auth.uid() = seller_id);

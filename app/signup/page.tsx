@@ -180,6 +180,17 @@ export default function SignupPage() {
             {isSubmitting ? "Creating account…" : "Create account"}
             {!isSubmitting ? <ArrowRight className="h-4 w-4" aria-hidden /> : null}
           </Button>
+          <p className="text-center text-xs leading-relaxed text-muted-foreground">
+            By creating an account you confirm you are 18 or older and agree to the{" "}
+            <Link href="/legal/terms" className="underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/legal/privacy" className="underline">
+              Privacy Policy
+            </Link>
+            .
+          </p>
         </form>
 
         {message ? (
