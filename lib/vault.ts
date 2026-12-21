@@ -232,12 +232,14 @@ export function buildFullContent(experience: Pick<VaultExperience, "rounds_data"
   return parts.join("\n");
 }
 
-export function buildPreviewContent(fullHtml: string, ratio = 0.2): string {
+const PREVIEW_SHARE = 0.2;
+const PREVIEW_MAX_CHARS = 300;
+
+/** The free taste of a guide, shown to everyone: a fifth of its text, never more than the cap. */
+export function buildPreviewContent(fullHtml: string): string {
   const plain = stripHtml(fullHtml);
-  if (!plain) return "";
-  const cut = Math.max(120, Math.floor(plain.length * ratio));
-  const preview = plain.slice(0, cut);
-  return preview.length < plain.length ? `${preview}…` : preview;
+  const cut = Math.min(PREVIEW_MAX_CHARS, Math.floor(plain.length * PREVIEW_SHARE));
+  return cut > 0 ? `${plain.slice(0, cut)}…` : "";
 }
 
 function mapSkills(value: unknown): string[] {

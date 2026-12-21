@@ -8,12 +8,15 @@ export type ShellDest = {
   tab: boolean
   /** "primary" is the sidebar; "account" is the menu under the user's name. */
   group: "primary" | "account"
+  /** Listed only once the question bank has published questions. */
+  needsQuestions?: boolean
 }
 
 /** The sidebar items, then the account menu. */
 export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
   { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
+  { href: "/interview-vault/questions", label: "Interview questions", short: "Questions", tab: false, group: "primary", needsQuestions: true },
   { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true, group: "primary" },
   { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume", tab: false, group: "primary" },
@@ -26,6 +29,10 @@ export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/profile?view=profile", label: messages.shellProfile, short: messages.shellProfile, tab: false, group: "account" },
   { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
 ]
+
+export function shellDestinations(showQuestions: boolean): ShellDest[] {
+  return SHELL_DESTINATIONS.filter((dest) => showQuestions || !dest.needsQuestions)
+}
 
 /** Two-letter avatar text from the name, else the email. */
 export function shellInitials(name: string | null | undefined, email: string | null | undefined): string {

@@ -85,6 +85,14 @@ vault as (
   from vault_columns v
   cross join (values ('INSERT'),('UPDATE')) a(action)
   where v.column_name in ('removed_at','view_count','sales_count','avg_rating')
+  union all
+  -- 20261231120000_vault_publish_server_only.sql
+  select 'vault publishing only through the server',
+         case when exists (
+           select 1 from pg_trigger
+           where tgrelid = to_regclass('public.vault_experiences')
+             and tgname = 'vault_experiences_publish_guard' and not tgisinternal)
+         then 'ok' else 'missing' end
 ),
 -- Interview question bank (20261229120000_question_bank.sql).
 question_bank as (

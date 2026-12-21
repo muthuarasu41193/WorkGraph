@@ -96,9 +96,21 @@ export const loadQuestionBank = cache(async (): Promise<QuestionBank> => {
 });
 
 /** Pages and links for the question bank show only when there is something to show. */
-export async function questionBankAvailable(): Promise<boolean> {
-  return (await loadQuestionBank()).questions.length > 0;
-}
+export const questionBankAvailable = cache(async (): Promise<boolean> => {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return false;
+  try {
+    const { data, error } = await admin.from("questions").select("id").eq("status", "published").limit(1);
+    if (error) {
+      if (!isMissingRelationError(error)) logRouteError("questions/available", error);
+      return false;
+    }
+    return (data ?? []).length > 0;
+  } catch (error) {
+    logRouteError("questions/available", error);
+    return false;
+  }
+});
 
 export type CompanyJob = { id: string; title: string; location: string | null; applyUrl: string };
 

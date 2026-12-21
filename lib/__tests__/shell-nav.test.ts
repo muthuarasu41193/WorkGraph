@@ -1,16 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { SHELL_DESTINATIONS, shellActive, shellInitials } from "../shell-nav";
+import { SHELL_DESTINATIONS, shellActive, shellDestinations, shellInitials } from "../shell-nav";
 
 const primary = SHELL_DESTINATIONS.filter((dest) => dest.group === "primary");
 const activeAt = (pathname: string, search = "") =>
   primary.filter((dest) => shellActive(pathname, dest.href, search)).map((dest) => dest.label);
 
 describe("sidebar", () => {
+  it("adds Interview questions under the vault only when there are questions", () => {
+    const labels = (show: boolean) => shellDestinations(show).map((dest) => dest.label);
+    assert.equal(labels(false).includes("Interview questions"), false);
+    assert.deepEqual(labels(true).slice(0, 3), ["Dashboard", "Interview vault", "Interview questions"]);
+    assert.deepEqual(activeAt("/interview-vault/questions/abc"), ["Interview questions"]);
+  });
+
   it("puts the Interview Vault first after the dashboard", () => {
     assert.deepEqual(
-      primary.map((dest) => dest.label),
+      shellDestinations(false).filter((dest) => dest.group === "primary").map((dest) => dest.label),
       ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume Intelligence", "Notes & to-dos", "Cover Letter Builder", "My contributions"],
     );
   });
