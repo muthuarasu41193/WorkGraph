@@ -31,6 +31,20 @@ async function defaultCount(userId: string, feature: PaidFeature, sinceIso: stri
   const admin = createSupabaseAdminClient();
   if (!admin) throw new UsageError("usage_count_failed");
 
+  if (feature === "countdown" || feature === "practice_feedback") {
+    // Phase 4 ledgers. Before their migration runs, nothing has been used.
+    const own = admin
+      .from(feature === "countdown" ? "countdowns" : "practice_attempts")
+      .select("user_id", { count: "exact" })
+      .eq("user_id", userId)
+      .gte("created_at", sinceIso);
+    // A Company Sprint's practice has its own cap and does not use up the free one.
+    const result = await (feature === "practice_feedback" ? own.neq("source", "sprint") : own).limit(1);
+    if (result.error && isMissingRelationError(result.error)) return 0;
+    if (result.error || typeof result.count !== "number") throw new UsageError("usage_count_failed");
+    return result.count;
+  }
+
   // Question unlocks are their own ledger. Before its migration runs, nothing has been used.
   const query =
     feature === "question_unlock"

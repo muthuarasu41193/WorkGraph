@@ -262,6 +262,11 @@ export default function PrivacyPolicyPage() {
                 removed) is sent to Groq to tidy the wording and flag names before a person reviews it.
               </p>
               <p>
+                If you ask for feedback on a practice answer, the answer (with email addresses, phone
+                numbers and links removed) is sent to Groq. We do not save the answer or the feedback,
+                only that you made the request and when.
+              </p>
+              <p>
                 <strong>Right to object:</strong> email {PRIVACY_EMAIL} with the subject line
                 &quot;Object to automated matching&quot;. There is no switch that turns matching off
                 while the account stays open. Deleting the account removes the profile, resume text,

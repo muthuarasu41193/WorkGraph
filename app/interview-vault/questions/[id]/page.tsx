@@ -2,12 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { SprintCheckout } from "@/components/billing/SprintCheckout";
 import { SightingButton } from "@/components/questions/ContributeActions";
+import { PracticeForm } from "@/components/questions/PracticeForm";
 import { LabelBadge, questionFacts } from "@/components/questions/QuestionList";
 import { UnlockButton } from "@/components/questions/UnlockButton";
 import { getSessionUser } from "@/lib/auth/session-server";
+import { paywallActive } from "@/lib/billing/sprint-store";
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
+import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
 import { logRouteError } from "@/lib/security/log";
@@ -44,7 +48,7 @@ function Panel({ children }: { children: React.ReactNode }) {
   return <section className="space-y-3 rounded-xl border bg-card p-5">{children}</section>;
 }
 
-function Body({ view, questionId }: { view: QuestionView | null; questionId: string }) {
+function Body({ view, questionId, offer }: { view: QuestionView | null; questionId: string; offer: React.ReactNode }) {
   if (!view) {
     return (
       <Panel>
@@ -98,6 +102,7 @@ function Body({ view, questionId }: { view: QuestionView | null; questionId: str
         <p>
           <Link className="underline" href="/pricing">Open every question with a Pass</Link>
         </p>
+        {offer}
       </Panel>
     );
   }
@@ -118,6 +123,18 @@ export default async function QuestionPage({ params }: Props) {
   const view = user ? await readView(user.id, question.id) : null;
   const company = bank.companies.find((item) => item.slug === question.companySlug);
 
+  const selling = view?.state === "limit" ? await paywallActive() : false;
+  const offer =
+    selling && company ? (
+      <SprintCheckout
+        companySlug={company.slug}
+        companyName={company.name}
+        signedIn
+        loginHref={`/login?next=${encodeURIComponent(`/interview-vault/questions/${question.id}`)}`}
+      />
+    ) : null;
+  const practise = view?.state === "open" && (await practiceAvailable());
+
   return (
     <article className="mx-auto max-w-3xl space-y-5">
       <header className="space-y-2">
@@ -131,7 +148,8 @@ export default async function QuestionPage({ params }: Props) {
         </p>
         <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>
       </header>
-      <Body view={view} questionId={question.id} />
+      <Body view={view} questionId={question.id} offer={offer} />
+      {practise ? <PracticeForm questionId={question.id} /> : null}
       {user && question.label === "reported" && contributionsEnabled() ? (
         <SightingButton questionId={question.id} />
       ) : null}

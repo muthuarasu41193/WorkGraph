@@ -201,6 +201,20 @@ export default function TermsOfServicePage() {
                 refundable for those days.
               </p>
               <p>
+                A Company Sprint, where offered, is a one-time payment that opens one company for
+                30 days from payment: its interview questions and checklists, the full Countdown
+                plan for its jobs, and up to 100 answer feedbacks on its questions. It opens
+                no other company, does not renew and does not promise that any question will be
+                asked. If you buy one by mistake, email {CONTACT_EMAIL} within 14 days of payment and
+                before using what it opened, and we refund it to the original payment method. After
+                it has been used it is not refundable, except as the line below or the law requires.
+              </p>
+              <p>
+                Where the Countdown is limited, a free account gets one Countdown a month with its
+                first 3 days open. Answer feedback is written by AI, can be wrong and is not advice
+                about your chances.
+              </p>
+              <p>
                 For an Interview Vault guide that you cannot open or that was materially
                 misrepresented, request a refund from the guide page within the window shown there.
                 Requests are reviewed by a person. Charges taken twice, or taken without access

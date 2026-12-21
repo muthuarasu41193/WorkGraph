@@ -1,4 +1,6 @@
 import { getSessionUser } from "@/lib/auth/session-server";
+import { loadQuestionBank } from "@/lib/questions/server";
+import { canUse } from "@/lib/subscription/entitlements";
 
 import { BillingError } from "./errors";
 import { razorpayKeyId, razorpayKeySecret, razorpayWebhookSecret } from "./env";
@@ -16,6 +18,8 @@ import {
   writePremiumUntil,
 } from "./store";
 import { applyRefund } from "./refund";
+import { grantSprint, isSprintPlanId } from "./sprint";
+import { listActiveSprints, paywallActive, readSprintExpiry } from "./sprint-store";
 import { isVaultPlanId } from "./vault-plan";
 import { markPaymentFailed, supabaseRefundStore, supabaseWebhookEvents } from "./webhook-store";
 import {
@@ -64,6 +68,14 @@ async function grantPayment(input: {
   if (isVaultPlanId(payment.planId)) {
     return grantVault(input, vaultGrantStore());
   }
+  if (isSprintPlanId(payment.planId)) {
+    return grantSprint(input, {
+      findByOrderId: findPaymentByOrderId,
+      findByPaymentId: findPaymentByPaymentId,
+      claimCreated: claimCreatedPayment,
+      readSprintExpiry,
+    });
+  }
   const result = await grantPass(input, grantStore());
   return { ...result, kind: "pass" };
 }
@@ -84,6 +96,18 @@ export function productionOrderDeps(): CreateOrderDeps {
     ensurePendingVaultPurchase,
     attachVaultOrderReference,
     resolvePlan: (planId) => resolvePassPlan(planId, "order"),
+    sprint: {
+      selling: paywallActive,
+      companyExists: async (slug) => (await loadQuestionBank()).companies.some((company) => company.slug === slug),
+      alreadyOpen: async (userId, slug) => {
+        const entitlement = await canUse(userId, "countdown");
+        // Never charge an account that would then be refused what it paid for.
+        if (entitlement.reason !== "ok" && entitlement.reason !== "limit_reached") return "refused";
+        if (entitlement.allowed && entitlement.limit === -1) return "pass";
+        const sprints = await listActiveSprints(userId);
+        return sprints.some((sprint) => sprint.companySlug === slug) ? "sprint" : null;
+      },
+    },
   };
 }
 

@@ -5,6 +5,7 @@
  */
 import { cache } from "react";
 
+import { listActiveSprints } from "@/lib/billing/sprint-store";
 import { isMissingColumnError, isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -176,6 +177,24 @@ export const supabaseQuestionAccessDb: QuestionAccessDb = {
     }
     const earned = (rewards.data ?? []).reduce((total, row) => total + Number(row.amount), 0);
     return Math.max(0, earned - (used.count ?? 0));
+  },
+
+  async sprintCovers(userId, questionId) {
+    // A failed read here leaves the free allowance working.
+    try {
+      const sprints = await listActiveSprints(userId);
+      if (sprints.length === 0) return false;
+      const { data, error } = await requireAdmin()
+        .from("questions")
+        .select("company_slug")
+        .eq("id", questionId)
+        .maybeSingle();
+      if (error) throw error;
+      return sprints.some((sprint) => sprint.companySlug === data?.company_slug);
+    } catch (error) {
+      logRouteError("questions/sprint", error);
+      return false;
+    }
   },
 
   async unlock(userId, questionId, limit) {

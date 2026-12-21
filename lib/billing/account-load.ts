@@ -18,6 +18,7 @@ import {
   type PlanStatus,
 } from "./account-view";
 import { getPlan } from "./plans";
+import { paywallActive } from "./sprint-store";
 
 export const PAYMENT_HISTORY_LIMIT = 50;
 
@@ -86,12 +87,13 @@ async function planNames(): Promise<Map<string, string>> {
 }
 
 export async function loadAccountView(userId: string, now: Date = new Date()): Promise<AccountView> {
-  const [subscription, grants, entitlements, paymentRows, names] = await Promise.all([
+  const [subscription, grants, entitlements, paymentRows, names, sellingSprints] = await Promise.all([
     checkSubscription(userId),
     supabaseAccessDb.readGrants(userId),
     getUserEntitlements(userId).catch(() => null),
     readPaymentRows(userId),
     planNames(),
+    paywallActive(),
   ]);
 
   const founder = entitlements ? Object.values(entitlements).some((entitlement) => entitlement.tier === "founder") : false;
@@ -102,7 +104,10 @@ export async function loadAccountView(userId: string, now: Date = new Date()): P
     now,
   });
   const usage = entitlements
-    ? Object.entries(entitlements).map(([feature, entitlement]) => ({
+    ? Object.entries(entitlements)
+        // The countdown limit is not enforced while the paywall is off, so it is not shown.
+        .filter(([feature]) => feature !== "countdown" || sellingSprints)
+        .map(([feature, entitlement]) => ({
         feature,
         resetsAt: entitlement.resetsAt,
         used: entitlement.used,

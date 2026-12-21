@@ -55,7 +55,7 @@ export const SUBPROCESSORS = [
   },
   {
     name: "Groq",
-    function: "Large-language-model inference for resume parse, ATS scoring, matching assistance, and tidying interview reports",
+    function: "Large-language-model inference for resume parse, ATS scoring, matching assistance, tidying interview reports, and feedback on practice answers",
     region: "United States",
   },
   {
@@ -105,7 +105,7 @@ export const DATA_CATEGORIES = [
   {
     category: "Interview question bank",
     examples:
-      "Interview reports you send (company, role, month, questions, result), questions you open or mark, companies you ask for, rewards, and removal requests with your email",
+      "Interview reports you send (company, role, month, questions, result), questions you open or mark, companies you ask for, rewards, removal requests with your email, which free Countdowns you opened, and when you asked for feedback on a practice answer. The answer you type is sent to our AI provider and is not saved by us",
     purpose: "Publish reviewed questions without your name, give rewards, and handle complaints",
     lawfulBasis: "Consent for reports you choose to send; contract; legal obligation for complaints",
     retention:

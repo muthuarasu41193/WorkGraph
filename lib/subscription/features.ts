@@ -8,6 +8,8 @@ export const PAID_FEATURES = [
   "resume_parse",
   "resume_analysis",
   "question_unlock",
+  "countdown",
+  "practice_feedback",
 ] as const;
 
 export type PaidFeature = (typeof PAID_FEATURES)[number];

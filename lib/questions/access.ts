@@ -19,6 +19,8 @@ export type QuestionAccessDb = {
   readContent(questionId: string): Promise<QuestionContent | null>;
   /** Unlocks earned by contributing and not yet used. Absent means none. */
   bonusBalance?(userId: string): Promise<number>;
+  /** A running Company Sprint for this question's company. Absent means none. */
+  sprintCovers?(userId: string, questionId: string): Promise<boolean>;
 };
 
 export type QuestionAccessDeps = {
@@ -65,7 +67,11 @@ export async function viewQuestion(
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
-  if (entitlement.limit === -1 || (await deps.db.hasUnlock(userId, questionId))) {
+  if (
+    entitlement.limit === -1 ||
+    (await deps.db.hasUnlock(userId, questionId)) ||
+    (await deps.db.sprintCovers?.(userId, questionId))
+  ) {
     return open(deps, questionId, allowanceOf(entitlement));
   }
   const bonus = (await deps.db.bonusBalance?.(userId)) ?? 0;
@@ -85,6 +91,11 @@ export async function unlockQuestion(
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
+
+  // A Sprint opens its company without using up a free unlock.
+  if (await deps.db.sprintCovers?.(userId, questionId)) {
+    return open(deps, questionId, allowanceOf(entitlement));
+  }
 
   const result = await deps.db.unlock(userId, questionId, entitlement.limit);
   if (result.status === "not_found") return { state: "not_found" };

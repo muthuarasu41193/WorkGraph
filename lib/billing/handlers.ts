@@ -5,6 +5,7 @@ import { NextResponse } from "next/server";
 import { logErrorCode, logRouteError } from "@/lib/security/log";
 import { isValidationError, parseJsonBody, publicErrorResponse } from "@/lib/validation";
 import {
+  isSprintOrderBody,
   isVaultOrderBody,
   razorpayOrderBodySchema,
   razorpayVerifyBodySchema,
@@ -19,18 +20,21 @@ import { getPlan, type PassPlan } from "./plans";
 import { buyingOpenFrom, CHECKOUT_CLOSED_MESSAGE } from "./region";
 import type { PlanResolution } from "./plan-source";
 import { verifyPaymentSignature, verifyWebhookSignature } from "./signature";
+import { SPRINT_CHARGE, sprintPlanId, type SprintGrantResult } from "./sprint";
 import { processWebhookEvent, type WebhookProcessDeps } from "./webhook";
 import type { VaultListingForOrder, VaultPurchaseForOrder } from "./vault-order";
 import { resolveVaultOrderAmount } from "./vault-order";
 
 const SIGN_IN = "Sign in to buy a WorkGraph Pass.";
 const SIGN_IN_VAULT = "Sign in to unlock this experience.";
+const SIGN_IN_SPRINT = "Sign in to buy a Company Sprint.";
 
 type SessionUser = { id: string };
 
 export type GrantPaymentResult =
   | (GrantResult & { kind?: "pass" })
-  | VaultGrantResult;
+  | VaultGrantResult
+  | SprintGrantResult;
 
 export type CreateOrderDeps = {
   getSessionUser: (request: Request) => Promise<SessionUser | null>;
@@ -65,6 +69,14 @@ export type CreateOrderDeps = {
   newId?: () => string;
   /** Where the plan and its price come from. Defaults to the built-in catalog. Never the browser. */
   resolvePlan?: (planId: string) => Promise<PlanResolution>;
+  /** Company Sprint checks. Absent means Sprints are not sold. */
+  sprint?: {
+    /** The paywall switch is on and the Phase 4 tables exist. */
+    selling: () => Promise<boolean>;
+    companyExists: (companySlug: string) => Promise<boolean>;
+    /** Why this person should not pay: they already have what they would buy. */
+    alreadyOpen: (userId: string, companySlug: string) => Promise<"pass" | "sprint" | "refused" | null>;
+  };
 };
 
 export type VerifyDeps = {
@@ -239,19 +251,68 @@ export async function createVaultCheckoutSession(
   };
 }
 
+/** The amount is the server's constant. The browser only names a company. */
+async function createSprintOrder(
+  userId: string,
+  companySlug: string,
+  buyingOpen: boolean,
+  deps: CreateOrderDeps,
+): Promise<NextResponse> {
+  if (!deps.sprint || !(await deps.sprint.selling())) {
+    throw new BillingError("Company Sprint is not on sale.", 403, "sprint_closed");
+  }
+  assertBuyingOpen(buyingOpen);
+  if (!(await deps.sprint.companyExists(companySlug))) {
+    throw new BillingError("That company is not available.", 400, "unknown_company");
+  }
+  const open = await deps.sprint.alreadyOpen(userId, companySlug);
+  if (open === "refused") {
+    throw new BillingError("Company Sprint cannot be bought on your account right now.", 403, "sprint_refused");
+  }
+  if (open) {
+    const message =
+      open === "pass"
+        ? "Your Pass already opens every company. There is nothing more to buy."
+        : "Your Sprint for this company is still running.";
+    throw new BillingError(message, 409, "already_open");
+  }
+  const keyId = deps.keyId().trim();
+  if (!keyId) {
+    throw new BillingError("Payments are not available right now.", 503, "billing_unconfigured");
+  }
+
+  const id = (deps.newId ?? (() => crypto.randomUUID()))();
+  const planId = sprintPlanId(companySlug);
+  const amountPaise = SPRINT_CHARGE.totalPaise;
+  const created = await deps.createOrder({
+    amountPaise,
+    currency: "INR",
+    receipt: id,
+    notes: { user_id: userId, plan_id: planId },
+  });
+  if (created.amount !== amountPaise || created.currency !== "INR") {
+    throw new BillingError("Could not start the payment. Please try again.", 502, "amount_mismatch");
+  }
+  await deps.insertPayment({ id, userId, planId, amountPaise, currency: "INR", providerOrderId: created.id });
+  return NextResponse.json({ kind: "sprint", orderId: created.id, amount: amountPaise, currency: "INR", keyId });
+}
+
 export async function handleCreateOrder(request: Request, deps: CreateOrderDeps): Promise<NextResponse> {
   const route = "billing/razorpay/order";
   try {
     const body = await parseJsonBody(request, razorpayOrderBodySchema);
     const user = await deps.getSessionUser(request);
     if (!user) {
-      const message = isVaultOrderBody(body) ? SIGN_IN_VAULT : SIGN_IN;
+      const message = isVaultOrderBody(body) ? SIGN_IN_VAULT : isSprintOrderBody(body) ? SIGN_IN_SPRINT : SIGN_IN;
       return NextResponse.json({ error: message }, { status: 401 });
     }
 
     if (isVaultOrderBody(body)) {
       const checkout = await createVaultCheckoutSession(user.id, body.experienceId, buyingOpenFrom(request.headers), deps);
       return NextResponse.json(checkout);
+    }
+    if (isSprintOrderBody(body)) {
+      return await createSprintOrder(user.id, body.companySlug, buyingOpenFrom(request.headers), deps);
     }
     return await createPassOrder(user.id, body.planId, buyingOpenFrom(request.headers), deps);
   } catch (error) {
@@ -291,6 +352,14 @@ export async function handleVerifyPayment(request: Request, deps: VerifyDeps): P
         kind: "vault",
         unlocked: true,
         experienceId: result.experienceId,
+      });
+    }
+    if (result.kind === "sprint") {
+      return NextResponse.json({
+        ok: true,
+        kind: "sprint",
+        companySlug: result.companySlug,
+        grantedUntil: result.grantedUntil,
       });
     }
     return NextResponse.json({
