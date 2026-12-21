@@ -3,6 +3,7 @@ import type { AccessGrant } from "@/lib/access/types";
 
 import { formatPassUntil } from "./display";
 import { formatPaymentAmount } from "./inr";
+import { parseSprintSlug } from "./sprint";
 
 export type PlanStatus =
   | { kind: "founder" }
@@ -82,6 +83,8 @@ export type PaymentRowView = {
 
 export function describePaymentWhat(planId: string, planName: string | null): string {
   if (planId.startsWith("vault:")) return "Interview Vault guide";
+  const sprint = parseSprintSlug(planId);
+  if (sprint) return `Company Sprint (${sprint})`;
   return planName ?? "WorkGraph Pass";
 }
 
@@ -114,6 +117,8 @@ export const FEATURE_LABELS: Record<string, string> = {
   resume_parse: "Resume parsing",
   resume_analysis: "Resume analysis",
   question_unlock: "Interview questions",
+  countdown: "Interview countdowns",
+  practice_feedback: "Answer feedback",
 };
 
 export function describeUsage(feature: string, used: number, limit: number): { label: string; usage: string } {

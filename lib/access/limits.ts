@@ -10,6 +10,8 @@ const LIMIT_KEY: Record<PaidFeature, keyof typeof LIMITS.free> = {
   ats_score: "atsScoresPerMonth",
   talent_intelligence: "talentIntelligencePerMonth",
   question_unlock: "questionUnlocksPerMonth",
+  countdown: "countdownsPerMonth",
+  practice_feedback: "practiceAnswersPerMonth",
 };
 
 /** Built-in free monthly cap. Unconfigured paid features are 0 so the gate fails closed. -1 means unlimited. */

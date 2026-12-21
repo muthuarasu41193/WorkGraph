@@ -12,6 +12,7 @@
  */
 import type { PaymentRecord } from "./grant";
 import type { PlanResolution } from "./plan-source";
+import { isSprintPlanId } from "./sprint";
 import { isVaultPlanId } from "./vault-plan";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -140,7 +141,7 @@ export async function applyRefund(input: RefundInput, deps: RefundDeps): Promise
   const after = await deps.updateRefund({ rowId: row.id, expectStatus: row.status, status: "refunded", refundAmountPaise: total, refundedAt, providerPaymentId });
   if (!after) throw new RefundConflictError();
 
-  if (isVaultPlanId(row.planId)) return { kind: "full", daysRemoved: false, reason: "not_a_pass" };
+  if (isVaultPlanId(row.planId) || isSprintPlanId(row.planId)) return { kind: "full", daysRemoved: false, reason: "not_a_pass" };
   if (!wasApplied) return { kind: "full", daysRemoved: false, reason: "not_applied" };
 
   const plan = await deps.resolvePlan(row.planId);

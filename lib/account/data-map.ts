@@ -324,6 +324,20 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Interview questions you opened, with the date",
   },
   {
+    table: "countdowns",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Interview countdowns you opened on the free plan (employer and role)",
+  },
+  {
+    table: "practice_attempts",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "When you asked for feedback on a practice answer (the answer itself is not saved)",
+  },
+  {
     table: "question_rewards",
     ownerColumn: "user_id",
     export: true,
