@@ -62,7 +62,7 @@ describe("footer legal routes", () => {
     assert.ok(hrefs.every((href) => href !== "#" && href.length > 0));
   });
 
-  it("includes the five legal document routes", () => {
+  it("includes the six legal document routes", () => {
     const hrefs = LEGAL_NAV.map((link) => link.href);
     assert.deepEqual(hrefs, [
       "/legal/privacy",
@@ -70,6 +70,7 @@ describe("footer legal routes", () => {
       "/legal/cookies",
       "/legal/acceptable-use",
       "/legal/dpa",
+      "/legal/seller-terms",
     ]);
     const companyHrefs = FOOTER_LINKS.company.map((link) => link.href);
     for (const href of hrefs) {

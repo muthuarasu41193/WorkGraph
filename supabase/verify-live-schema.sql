@@ -9,7 +9,7 @@ expected_tables(name) as (values
   ('resume_documents'),('resume_versions'),('match_reports'),
   ('vault_experiences'),('vault_purchases'),('vault_reviews'),
   ('vault_guide_reports'),('vault_refund_requests'),
-  ('jobs'),('companies'),('job_places')
+  ('jobs'),('companies'),('job_places'),('vault_seller_agreements')
 ),
 t as (
   select 'table ' || e.name as check_name,

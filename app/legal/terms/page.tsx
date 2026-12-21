@@ -1,9 +1,9 @@
-/* LEGAL REVIEW REQUIRED — DO NOT SHIP WITHOUT COUNSEL SIGN-OFF. */
+/* In force without a lawyer's review. Have one check it. */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/legal/LegalDocument";
-import { LEGAL_LAST_UPDATED, LEGAL_VERSION, PRIVACY_EMAIL } from "@/lib/legal";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 import { routeShareMetadata } from "@/lib/seo";
 
 const TITLE = "Terms of Service";
@@ -22,13 +22,17 @@ export default function TermsOfServicePage() {
   return (
     <LegalDocument
       title={TITLE}
-      version={LEGAL_VERSION}
-      lastUpdated={LEGAL_LAST_UPDATED}
+      draft={false}
+      version="1.0"
+      lastUpdated="21 December 2026"
       intro={
         <p>
-          These draft terms govern access to WorkGraph. They are a placeholder for counsel and are
-          not an offer. By creating an account you will be asked to agree to the version then in
-          force. Related:{" "}
+          These terms govern your use of WorkGraph. By creating an account or using the service you
+          agree to them. Related:{" "}
+          <Link className="text-brand underline-offset-4 hover:underline" href="/legal/seller-terms">
+            Seller Terms
+          </Link>
+          ,{" "}
           <Link className="text-brand underline-offset-4 hover:underline" href="/legal/privacy">
             Privacy Policy
           </Link>{" "}
@@ -83,9 +87,9 @@ export default function TermsOfServicePage() {
           content: (
             <p>
               Payments, when enabled, are processed by a licensed payment provider named at checkout.
-              Payouts, refunds, and revenue share will be described in-product at checkout. Guides must be your own
-              experience; do not post confidential employer materials you are not allowed to share.
-              We may remove listings that appear fraudulent or that violate Acceptable Use.
+              Guides are written by sellers, who are responsible for them and accept the Seller Terms before
+              publishing. WorkGraph hosts them as an intermediary and does not verify or guarantee their
+              accuracy. We may remove listings that appear fraudulent, unlawful or in breach of these terms.
             </p>
           ),
         },
@@ -108,10 +112,11 @@ export default function TermsOfServicePage() {
           title: "Disclaimers and limitation of liability",
           content: (
             <p>
-              Draft placeholder: the service is provided &quot;as is.&quot; We do not warrant that a
-              listing is still open, that a match score predicts hiring, or that third-party job
-              sources are complete. Counsel will insert the liability cap, consumer-law savings
-              language, and governing law for the jurisdictions we serve.
+              The service is provided &quot;as is&quot;. We do not warrant that a listing is still open, that a
+              match score predicts hiring, that third-party job sources are complete, or that a guide is
+              accurate. To the extent the law allows, WorkGraph is not liable for indirect or lost-profit
+              losses, and its total liability to you is limited to the greater of Rs 1,000 and what you paid
+              us in the previous three months. Nothing here removes a right that consumer law gives you.
             </p>
           ),
         },
@@ -144,20 +149,34 @@ export default function TermsOfServicePage() {
                 Payouts are handled manually by WorkGraph for now.
               </p>
               <p>
-                TODO(founder): Write the refund policy here before charging customers. State whether
-                a WorkGraph Pass or vault unlock is refundable, the time window, and how a person
-                requests a refund.
+                Interview Vault: ask for a refund within 14 days if a guide cannot be opened or is
+                materially different from its description. WorkGraph Pass: ask within 7 days if you were
+                charged twice, or paid and did not get access. A Pass that is working is not refundable.
+                Write to contact@getworkgraph.com with your payment reference. Approved refunds go back the
+                way you paid.
               </p>
             </>
           ),
         },
         {
-          id: "contact",
-          title: "Contact",
+          id: "complaints",
+          title: "Complaints and takedowns",
           content: (
             <p>
-              Legal notices: {PRIVACY_EMAIL} (privacy) or contact@getworkgraph.com. This draft does
-              not specify a governing-law or venue clause until counsel signs off.
+              To report content that breaks a law, a confidentiality duty or your rights, write to our
+              Grievance Officer at contact@getworkgraph.com with the page address and the reason. We
+              acknowledge within 24 hours and aim to resolve it within 7 days, and may hide content
+              while we check.
+            </p>
+          ),
+        },
+        {
+          id: "contact",
+          title: "Contact and governing law",
+          content: (
+            <p>
+              Legal notices: {PRIVACY_EMAIL} (privacy) or contact@getworkgraph.com. Indian law governs
+              these terms, and the courts in India have jurisdiction.
             </p>
           ),
         },

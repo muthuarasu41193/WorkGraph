@@ -14,6 +14,7 @@ export const LEGAL_NAV = [
   { href: "/legal/cookies", label: "Cookies" },
   { href: "/legal/acceptable-use", label: "Acceptable use" },
   { href: "/legal/dpa", label: "DPA" },
+  { href: "/legal/seller-terms", label: "Seller terms" },
 ] as const;
 
 export type LegalTocItem = { href: string; title: string };

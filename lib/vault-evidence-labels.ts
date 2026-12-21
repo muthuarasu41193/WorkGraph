@@ -91,7 +91,7 @@ export const VAULT_EVIDENCE_LABEL_DEFINITIONS: Record<
 
 /** NEEDS COUNSEL REVIEW — buyer explainer framing. */
 export const VAULT_EVIDENCE_LABELS_DISCLAIMER =
-  "These labels do not guarantee accuracy, rule out fraud, or lead to a job offer. They describe limited evidence checks when available. NEEDS COUNSEL REVIEW.";
+  "These labels do not guarantee accuracy, rule out fraud, or lead to a job offer. They describe limited evidence checks when available.";
 
 export type VaultEvidenceLabelPublic = {
   id: VaultEvidenceLabelId;

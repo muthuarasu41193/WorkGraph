@@ -1,9 +1,9 @@
-/* LEGAL REVIEW REQUIRED — DO NOT SHIP WITHOUT COUNSEL SIGN-OFF. */
+/* In force without a lawyer's review. Have one check it. */
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDocument } from "@/components/legal/LegalDocument";
-import { LEGAL_LAST_UPDATED, LEGAL_VERSION, PRIVACY_EMAIL } from "@/lib/legal";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 import { routeShareMetadata } from "@/lib/seo";
 
 const TITLE = "Acceptable Use Policy";
@@ -22,8 +22,9 @@ export default function AcceptableUsePage() {
   return (
     <LegalDocument
       title={TITLE}
-      version={LEGAL_VERSION}
-      lastUpdated={LEGAL_LAST_UPDATED}
+      draft={false}
+      version="1.0"
+      lastUpdated="21 December 2026"
       intro={
         <p>
           This policy is part of the{" "}

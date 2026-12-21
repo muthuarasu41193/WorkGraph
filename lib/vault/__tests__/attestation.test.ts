@@ -26,10 +26,10 @@ describe("vault contributor attestation", () => {
     if (ok.ok) assert.equal(ok.version, VAULT_ATTESTATION_VERSION);
   });
 
-  it("marks legal copy as needing counsel review", () => {
+  it("shows sellers no internal review notes", () => {
     assert.ok(VAULT_ATTESTATION_COPY.length >= 3);
     for (const line of VAULT_ATTESTATION_COPY) {
-      assert.match(line, /NEEDS COUNSEL REVIEW/);
+      assert.doesNotMatch(line, /NEEDS COUNSEL/);
     }
     assert.ok(VAULT_CONTRIBUTOR_GUIDANCE.length >= 3);
     const blob = [...VAULT_ATTESTATION_COPY, ...VAULT_CONTRIBUTOR_GUIDANCE].join(" ").toLowerCase();
