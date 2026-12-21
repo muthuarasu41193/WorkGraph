@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { companyKey } from "@/lib/jobs-search/filters"
 import { readSavedSearches, subscribeSavedSearches } from "@/lib/saved-searches"
-import { fuzzyScore, SHELL_DESTINATIONS } from "@/lib/shell-nav"
+import { fuzzyScore, shellDestinations } from "@/lib/shell-nav"
 
 type Item = { id: string; label: string; hint?: string; href?: string; action?: "help" }
 
@@ -39,9 +39,11 @@ const QUICK: Item[] = [
 export function ShellCommandPalette({
   open,
   onOpenChange,
+  showQuestions,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  showQuestions: boolean
 }) {
   const router = useRouter()
   const [query, setQuery] = useState("")
@@ -51,7 +53,7 @@ export function ShellCommandPalette({
   const saved = useSyncExternalStore(subscribeSavedSearches, readSavedSearches, serverSaved)
   const recent = useMemo(() => (open ? readRecent() : []), [open])
 
-  const nav: Item[] = SHELL_DESTINATIONS.map((dest) => ({
+  const nav: Item[] = shellDestinations(showQuestions).map((dest) => ({
     id: dest.href,
     label: dest.label,
     hint: "Go to",
