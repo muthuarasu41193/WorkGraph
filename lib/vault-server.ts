@@ -76,6 +76,12 @@ import { logRouteError } from "@/lib/security/log";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { sendWorkgraphEmail } from "@/lib/email/workgraph-mail";
+import {
+  buildSellerAgreementEmail,
+  recordSellerAgreement,
+  type AgreementContext,
+} from "@/lib/vault/seller-agreements";
 
 const VERIFICATION_SELECT =
   "contributor_id,experience_id,claim_type,status,method,verified_at,expires_at";
@@ -481,6 +487,7 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
 export async function updateExperienceForSeller(
   id: string,
   input: VaultExperienceInsert & { status?: "draft" | "published" | "archived" },
+  context: AgreementContext = {},
 ): Promise<VaultExperience> {
   const { user, supabase } = await requireUser();
 
@@ -535,8 +542,21 @@ export async function updateExperienceForSeller(
     }
   }
 
+  // Proof of acceptance is saved first: no record, no publish.
+  const admin = input.status === "published" ? createSupabaseAdminClient() : null;
+  const acceptedAt = String(patch.attestation_accepted_at ?? "");
+  if (admin) {
+    await recordSellerAgreement(admin, {
+      ...context,
+      sellerId: user.id,
+      sellerEmail: user.email ?? null,
+      guideId: id,
+      acceptedAt,
+    });
+  }
+
   // The database lets only the server publish. Ownership was checked above.
-  const writer = input.status === "published" ? (createSupabaseAdminClient() ?? supabase) : supabase;
+  const writer = admin ?? supabase;
   const { data, error } = await writer
     .from("vault_experiences")
     .update(patch)
@@ -545,6 +565,11 @@ export async function updateExperienceForSeller(
     .select(VAULT_ROW_SELECT)
     .single();
   if (error) throw new VaultApiError(error.message, 500);
+
+  if (input.status === "published" && user.email) {
+    const sent = await sendWorkgraphEmail(buildSellerAgreementEmail({ to: user.email, guideId: id, acceptedAt }));
+    if (!sent.ok) logRouteError("vault/seller-terms-email", new Error("seller terms email not sent"));
+  }
   return toExperience(supabase, data);
 }
 

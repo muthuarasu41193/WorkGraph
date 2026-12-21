@@ -14,6 +14,7 @@ const PUBLIC_PATHS = [
   "/legal/cookies",
   "/legal/acceptable-use",
   "/legal/dpa",
+  "/legal/seller-terms",
 ] as const;
 
 export default function sitemap(): MetadataRoute.Sitemap {

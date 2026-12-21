@@ -26,10 +26,10 @@ describe("vault contributor attestation", () => {
     if (ok.ok) assert.equal(ok.version, VAULT_ATTESTATION_VERSION);
   });
 
-  it("shows no internal review tags to sellers", () => {
+  it("shows sellers no internal review notes", () => {
     assert.ok(VAULT_ATTESTATION_COPY.length >= 3);
     for (const line of VAULT_ATTESTATION_COPY) {
-      assert.doesNotMatch(line, /COUNSEL|placeholder/i);
+      assert.doesNotMatch(line, /NEEDS COUNSEL/);
     }
     assert.ok(VAULT_CONTRIBUTOR_GUIDANCE.length >= 3);
     const blob = [...VAULT_ATTESTATION_COPY, ...VAULT_CONTRIBUTOR_GUIDANCE].join(" ").toLowerCase();

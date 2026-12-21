@@ -64,6 +64,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "WorkGraph Pass payment records (kept with your user id removed, for tax and accounting)",
   },
   {
+    table: "vault_seller_agreements",
+    ownerColumn: "seller_id",
+    export: true,
+    deleteStrategy: "keep-for-legal",
+    label: "Seller terms you accepted (kept with your user id removed; your email and the date stay, for legal claims)",
+  },
+  {
     table: "resume_intelligence_feedback",
     ownerColumn: "user_id",
     export: true,

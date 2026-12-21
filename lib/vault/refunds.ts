@@ -34,9 +34,9 @@ export const VAULT_REFUND_WINDOW_DAYS_DEFAULT = 14;
 
 const MS_PER_DAY = 86_400_000;
 
-/** NEEDS COUNSEL REVIEW — window, criteria, and who bears cost are policy decisions. */
+/** Matches the Refunds section of the Seller Terms. */
 export const VAULT_REFUND_POLICY_PLACEHOLDER =
-  "You can ask for a refund for a guide you cannot open or that was materially misrepresented, within the window shown after purchase. A person reviews each request. Refunds are not automatic.";
+  "You can ask for a refund within 14 days of buying if an Interview Vault guide cannot be opened or is materially different from its description. A person reviews each request, and an approved refund is paid back to you.";
 
 export function isVaultRefundReason(value: string): value is VaultRefundReason {
   return (VAULT_REFUND_REASONS as readonly string[]).includes(value);

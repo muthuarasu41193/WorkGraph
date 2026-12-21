@@ -131,6 +131,7 @@ export const FOOTER_LINKS = {
     { label: "Cookie Policy", href: "/legal/cookies" },
     { label: "Acceptable Use", href: "/legal/acceptable-use" },
     { label: "Data Processing Addendum", href: "/legal/dpa" },
+    { label: "Seller Terms", href: "/legal/seller-terms" },
   ],
 } as const;
 

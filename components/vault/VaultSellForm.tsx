@@ -2,6 +2,7 @@
 
 import { DEFAULT_GUIDE_PRICE_INR, formatChargeLine } from "@/lib/billing/inr";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
@@ -420,7 +421,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
                 <p className="text-xs text-muted-foreground">Whole rupees, ₹299–₹999 recommended. Buyers pay {formatChargeLine((Math.round(Number(priceInr)) || DEFAULT_GUIDE_PRICE_INR) * 100)}; you earn on the price before GST. The platform fee is not final.</p>
               </div>
               <fieldset className="space-y-2 rounded-lg border p-3">
-                <legend className="px-1 text-sm font-medium">Contributor attestation</legend>
+                <legend className="px-1 text-sm font-medium">Seller agreement</legend>
                 <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
                   {VAULT_ATTESTATION_COPY.map((line) => (
                     <li key={line}>{line}</li>
@@ -435,7 +436,11 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
                     aria-required="true"
                   />
                   <span>
-                    I accept this attestation ({VAULT_ATTESTATION_VERSION}).
+                    I have read and agree to the{" "}
+                    <Link className="text-brand underline" href="/legal/seller-terms" target="_blank">
+                      Seller Terms
+                    </Link>{" "}
+                    and confirm the statements above. A copy is emailed to you.
                   </span>
                 </label>
               </fieldset>
