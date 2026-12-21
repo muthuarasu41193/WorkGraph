@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { FollowUpBadge, FollowUpSuggestion } from "@/components/applications/FollowUpBadge";
 import { companyLogoUrl, type Application } from "@/lib/applications";
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink";
 
 type Props = {
   application: Application;
@@ -81,6 +82,9 @@ export default function ApplicationCard({ application, onOpen }: Props) {
             </dl>
             <FollowUpBadge application={application} />
             <FollowUpSuggestion application={application} className="mt-1" />
+            {application.status === "rejected" || application.status === "offer" ? null : (
+              <PrepForThisLink applicationId={application.id} />
+            )}
           </div>
         </div>
       </CardContent>

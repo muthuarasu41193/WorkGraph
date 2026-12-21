@@ -23,6 +23,7 @@ import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary"
 import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { trackApplied } from "@/lib/track-applied"
 import { cn } from "@/lib/utils"
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
 
 function subscribeCollapse(onStoreChange: () => void) {
   window.addEventListener("wg-shell-collapse", onStoreChange)
@@ -154,6 +155,7 @@ export function JobDecision({
           ) : (
             <Button type="button" className="min-h-11" onClick={apply}>{view.applyLabel}</Button>
           )}
+          <PrepForThisLink jobId={item.id} className="ml-3" />
         </div>
       </JobHeader>
 

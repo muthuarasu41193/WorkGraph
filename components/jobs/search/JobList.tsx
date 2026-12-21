@@ -10,6 +10,7 @@ import { isMaybeClosed } from "@/lib/job-staleness"
 import { ageLabel } from "@/lib/jobs-search/format"
 import type { JobItem } from "@/lib/jobs-search/types"
 import { cn } from "@/lib/utils"
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
 
 const SKILLS_SHOWN = 3
 
@@ -62,7 +63,8 @@ function Row({
         </span>
         {job.matchPercent === null ? null : <MatchRing percent={job.matchPercent} />}
       </a>
-      <div className="flex justify-end px-2 pb-1">
+      <div className="flex items-center justify-end px-2 pb-1">
+        <PrepForThisLink jobId={job.id} className="mr-auto px-2" />
         <button
           type="button"
           className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:text-ink"

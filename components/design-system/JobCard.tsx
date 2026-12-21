@@ -17,6 +17,7 @@ import { AIProvenance } from "@/components/product/AIProvenance";
 import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary";
 import { iconClass } from "@/lib/icon-styles";
 import { cn } from "@/lib/utils";
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink";
 import "./job-card.css";
 
 export type { JobCardData } from "@/lib/job-card-data";
@@ -272,6 +273,7 @@ export default function JobCard({
           onKeyDown={(event) => event.stopPropagation()}
         >
           {onSave ? <BookmarkButton saved={saved} onSave={() => onSave(job.id)} /> : <span />}
+          <PrepForThisLink jobId={job.id} className="ml-auto" />
           {renderApply()}
         </div>
       ) : null}
