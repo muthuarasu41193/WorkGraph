@@ -29,7 +29,7 @@ export default async function TakedownPage({ searchParams }: Props) {
       </header>
       <TakedownForm questionId={questionId} />
       <p className="text-sm text-muted-foreground">
-        {officer ? `Grievance officer: ${officer}. ` : ""}You can also email{" "}
+        {officer ? `Grievance officer: ${officer}. ` : ""}We acknowledge a request within 24 hours and aim to resolve it within 15 days. You can also email{" "}
         <a className="underline" href={`mailto:${PRIVACY_EMAIL}`}>
           {PRIVACY_EMAIL}
         </a>

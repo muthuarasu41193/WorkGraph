@@ -57,6 +57,7 @@ describe("honest pricing and privacy copy", () => {
     assert.match(terms, /licensed payment provider named at checkout/);
     assert.match(terms, /Razorpay/);
     assert.match(terms, /do not send resume/);
-    assert.match(terms, /TODO\(founder\): Write the refund policy/);
+    assert.match(terms, /within 14 days of\s+payment/);
+    assert.doesNotMatch(terms, /TODO/);
   });
 });

@@ -54,13 +54,14 @@ export const RISK_NAMES: Record<string, string> = {
 };
 
 /**
- * PLACEHOLDER WORDING. A lawyer must review this before the form is opened
- * (QUESTION_CONTRIBUTIONS_ENABLED). Change the version whenever the text changes.
+ * Not reviewed by a lawyer. Change the version whenever the text changes.
+ * The Terms page (#contributions) says the same things at more length.
  */
-export const DEBRIEF_ATTESTATION_VERSION = "debrief-2026-12-19-placeholder";
+export const DEBRIEF_ATTESTATION_VERSION = "debrief-2026-12-21";
 export const DEBRIEF_ATTESTATION = [
-  "I attended this interview myself and wrote this in my own words.",
+  "I am 18 or older, I attended this interview myself and I wrote this in my own words.",
   "I did not agree to keep this interview confidential (for example in an NDA).",
   "It contains no online test text, take-home files, internal documents, screenshots or other people's personal details.",
-  "WorkGraph may edit it and publish it without my name, and may remove it later.",
+  "I give WorkGraph a free, worldwide, lasting licence to edit, publish and sell access to it without my name.",
+  "I accept the Terms, including that I am responsible if these statements are not true.",
 ] as const;

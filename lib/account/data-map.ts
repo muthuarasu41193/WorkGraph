@@ -17,6 +17,8 @@ export type AccountTable = {
   /** Column that identifies this account. Every query must filter on it. */
   ownerColumn: string;
   export: boolean;
+  /** Staff-only columns left out of the download: they are about the review, not the person. */
+  staffColumns?: readonly string[];
   deleteStrategy: DeleteStrategy;
   /** Short label for Settings and the privacy policy. */
   label: string;
@@ -325,6 +327,7 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     table: "question_submissions",
     ownerColumn: "user_id",
     export: true,
+    staffColumns: ["review_note", "reviewed_by"],
     deleteStrategy: "delete",
     label: "Interview reports you sent for review (a question already published from one stays, without your name)",
   },
@@ -346,6 +349,7 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     table: "takedown_requests",
     ownerColumn: "user_id",
     export: true,
+    staffColumns: ["resolution_note", "resolved_by"],
     deleteStrategy: "keep-for-legal",
     label: "Removal requests you filed (kept with your user id removed, as a record of the complaint)",
   },

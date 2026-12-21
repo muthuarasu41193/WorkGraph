@@ -133,6 +133,9 @@ async function safely(scope: string, run: () => Promise<NextResponse>): Promise<
   }
 }
 
+/** People with a report being processed right now, so parallel sends cost one AI call. */
+const sending = new Set<string>();
+
 export function handleDebrief(request: Request, deps: ContributeDeps = {}) {
   return safely("questions/debrief", async () => {
     if (!(deps.enabled ?? contributionsEnabled())) return fail(404, "This is not open yet.");
@@ -148,7 +151,11 @@ export function handleDebrief(request: Request, deps: ContributeDeps = {}) {
     const room = await rpc("submit_debrief", { ...caps, p_row: null });
     if (room.status !== "ok") return fromStore(room, full);
 
-    const tidy = await tidyDebrief(input.lines, passed.user.id, deps.complete);
+    if (sending.has(passed.user.id)) return fail(429, TOO_FAST);
+    sending.add(passed.user.id);
+    const tidy = await tidyDebrief(input.lines, passed.user.id, deps.complete).finally(() =>
+      sending.delete(passed.user.id),
+    );
     const result = await rpc("submit_debrief", {
       ...caps,
       p_row: {
@@ -217,7 +224,10 @@ export function handleTakedown(request: Request, deps: ContributeDeps = {}) {
     const address = (deps.ip ?? clientIp)(request);
     const rate = (deps.rateLimit ?? checkRateLimit)(`takedown:${address}`, { limit: 5, windowMs: 10 * 60_000 });
     if (!rate.allowed) return fail(429, TOO_FAST);
-    const parsed = takedownSchema.safeParse(await request.json().catch(() => null));
+    const body: unknown = await request.json().catch(() => null);
+    // A field people never see. Only a script fills it, and it is told all went well.
+    if ((body as { website?: unknown } | null)?.website) return answer({ ok: true, state: "ok" }, 200);
+    const parsed = takedownSchema.safeParse(body);
     if (!parsed.success) return fail(400, parsed.error.issues[0]?.message ?? "Check the form.");
     const user = await (deps.getUser ?? getSessionUser)().catch(() => null);
     const result = await (deps.rpc ?? supabaseRpc)("file_takedown", {

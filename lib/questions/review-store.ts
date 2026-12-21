@@ -81,6 +81,21 @@ export type ReviewQueue =
 
 const QUEUE_PAGE = 20;
 const COUNT_ROWS = 1000;
+const MAX_PAGES = 50;
+
+type Page = { data: unknown[] | null; error: { code?: string; message: string } | null };
+
+/** The database returns at most 1000 rows a read, so the demand counts are read in pages. */
+async function allRows(read: (from: number, to: number) => PromiseLike<Page>): Promise<Page> {
+  const rows: unknown[] = [];
+  for (let page = 0; page < MAX_PAGES; page += 1) {
+    const { data, error } = await read(page * COUNT_ROWS, (page + 1) * COUNT_ROWS - 1);
+    if (error) return { data: null, error };
+    rows.push(...(data ?? []));
+    if ((data?.length ?? 0) < COUNT_ROWS) break;
+  }
+  return { data: rows, error: null };
+}
 
 export async function readReviewQueue(): Promise<ReviewQueue> {
   const admin = createSupabaseAdminClient();
@@ -100,12 +115,17 @@ export async function readReviewQueue(): Promise<ReviewQueue> {
       .eq("status", "open")
       .order("created_at")
       .limit(50),
-    admin
-      .from("question_sightings")
-      .select("question_id, questions!inner(title)")
-      .eq("status", "pending")
-      .limit(COUNT_ROWS),
-    admin.from("question_company_requests").select("company_key, company_name").limit(COUNT_ROWS),
+    allRows((from, to) =>
+      admin
+        .from("question_sightings")
+        .select("question_id, questions!inner(title)")
+        .eq("status", "pending")
+        .order("created_at")
+        .range(from, to),
+    ),
+    allRows((from, to) =>
+      admin.from("question_company_requests").select("company_key, company_name").order("created_at").range(from, to),
+    ),
   ]);
   const error = submissions.error ?? takedowns.error ?? sightings.error ?? requests.error;
   if (error) {
@@ -120,7 +140,7 @@ export async function readReviewQueue(): Promise<ReviewQueue> {
     taps.set(row.question_id, { ...entry, count: entry.count + 1 });
   }
   const demand = new Map<string, { name: string; count: number }>();
-  for (const row of requests.data ?? []) {
+  for (const row of (requests.data ?? []) as { company_key: string; company_name: string }[]) {
     const key = String(row.company_key);
     const entry = demand.get(key) ?? { name: String(row.company_name), count: 0 };
     demand.set(key, { ...entry, count: entry.count + 1 });

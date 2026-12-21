@@ -414,6 +414,7 @@ declare
   v_ids uuid[] := '{}';
   v_month date;
   v_reward text := 'none';
+  v_paid boolean := false;
 begin
   if p_submission is null or p_reviewer is null or p_items is null or p_role is null
      or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) not between 1 and 15 then
@@ -474,7 +475,18 @@ begin
   if (select count(*) from public.question_rewards r
        where r.user_id = v_sub.user_id
          and r.created_at >= date_trunc('month', now() at time zone 'utc') at time zone 'utc') < p_reward_cap then
-    if to_regclass('public.access_grants') is null
+    -- Someone already on a paid Pass gets unlocks to keep: a 7 day Pass would add nothing.
+    if to_regclass('public.profiles') is not null then
+      begin
+        execute 'select exists (select 1 from public.profiles p where p.id = $1
+                   and p.subscription_tier in (''premium'', ''pro'')
+                   and (p.subscription_expires_at is null or p.subscription_expires_at > now()))'
+          into v_paid using v_sub.user_id;
+      exception when undefined_column then
+        v_paid := false;
+      end;
+    end if;
+    if v_paid or to_regclass('public.access_grants') is null
        or exists (select 1 from public.question_rewards r where r.user_id = v_sub.user_id) then
       v_reward := 'unlocks';
       insert into public.question_rewards (user_id, submission_id, kind, amount)
@@ -620,6 +632,33 @@ begin
 end
 $$;
 
+-- ------------------------------------------------------------------- retention
+/** Removes what is no longer needed. The privacy page states these periods. */
+create or replace function public.purge_question_bank()
+returns void
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  delete from public.question_submissions
+   where status = 'rejected' and reviewed_at < now() - interval '30 days';
+  update public.question_submissions set items = '[]', tidied = '[]'
+   where status = 'approved' and reviewed_at < now() - interval '180 days' and items <> '[]'::jsonb;
+  delete from public.takedown_requests
+   where status <> 'open' and resolved_at < now() - interval '1 year';
+end
+$$;
+
+do $$
+begin
+  if exists (select 1 from pg_extension where extname = 'pg_cron') then
+    perform cron.schedule('question-bank-purge', '17 3 * * *', 'select public.purge_question_bank()');
+  end if;
+end
+$$;
+
+revoke all on function public.purge_question_bank() from public, anon, authenticated;
+grant execute on function public.purge_question_bank() to service_role;
 revoke all on function public.submit_debrief(uuid, jsonb, integer, integer) from public, anon, authenticated;
 revoke all on function public.approve_debrief(uuid, uuid, text, text, text, jsonb, integer) from public, anon, authenticated;
 revoke all on function public.reject_debrief(uuid, uuid, text) from public, anon, authenticated;

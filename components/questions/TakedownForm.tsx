@@ -27,6 +27,7 @@ export function TakedownForm({ questionId }: { questionId: string | null }) {
           reason: form.get("reason"),
           details: form.get("details"),
           email: form.get("email"),
+          website: form.get("website"),
         }),
       });
       const json = (await response.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
@@ -67,6 +68,7 @@ export function TakedownForm({ questionId }: { questionId: string | null }) {
         <Label htmlFor="email">Your email, so we can reply</Label>
         <Input id="email" name="email" type="email" required maxLength={200} autoComplete="email" />
       </div>
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

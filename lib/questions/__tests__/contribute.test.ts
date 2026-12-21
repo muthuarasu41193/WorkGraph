@@ -77,3 +77,14 @@ describe("the public form flag", () => {
     assert.equal(contributionsEnabled({ QUESTION_CONTRIBUTIONS_ENABLED: "true" }), true);
   });
 });
+
+describe("redaction of short links and other digits", () => {
+  it("removes a short link and a number written in non-ASCII digits", () => {
+    const out = redact("Form at forms.gle/abc123, call \u096f\u096e\u096d\u096c\u096b\u096a\u0969\u0968\u0967\u0966 today");
+    assert.equal(out.text, "Form at [link removed], call [number removed] today");
+  });
+
+  it("leaves a technology name with a slash alone", () => {
+    assert.equal(redact("Compare node.js/express with others").removed, false);
+  });
+});

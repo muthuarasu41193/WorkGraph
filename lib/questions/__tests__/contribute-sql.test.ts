@@ -368,6 +368,41 @@ describe("contributing, from form to published page", () => {
     assert.equal((await handleTakedown(post(complaint), from)).status, 200);
   });
 
+  it("drops a filled hidden field without saving anything", async () => {
+    const before = await db.query("select count(*)::int as n from public.takedown_requests");
+    const bot = { questionId: null, reason: "other", details: "Buy my things right now.", email: "b@spam.test", website: "x" };
+    assert.equal((await handleTakedown(post(bot), deps(db, U2))).status, 200);
+    const after = await db.query("select count(*)::int as n from public.takedown_requests");
+    assert.deepEqual(after.rows, before.rows);
+  });
+
+  it("removes rejected reports after 30 days and keeps recent ones", async () => {
+    await db.exec(`update public.question_submissions set status = 'rejected', reviewed_at = now() - interval '31 days'
+      where id = (select id from public.question_submissions limit 1)`);
+    const count = async () =>
+      (await db.query<{ n: number }>("select count(*)::int as n from public.question_submissions")).rows[0].n;
+    const before = await count();
+    await db.exec("select public.purge_question_bank()");
+    assert.equal(await count(), before - 1);
+  });
+
+  it("gives someone already on a paid Pass unlocks, not Pass days", async () => {
+    const U4 = "5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a";
+    await db.query("insert into auth.users (id, email) values ($1, 'd@x.test')", [U4]);
+    await db.exec(`create table if not exists public.profiles (id uuid primary key);
+      alter table public.profiles add column if not exists subscription_tier text,
+        add column if not exists subscription_expires_at timestamptz;
+      grant select on public.profiles to service_role;
+      insert into public.profiles (id, subscription_tier) values ('${U4}', 'premium')
+        on conflict (id) do update set subscription_tier = 'premium'`);
+    await db.exec("delete from public.question_submissions where status = 'pending'");
+    assert.equal((await handleDebrief(post(report), deps(db, U4))).status, 200);
+    const [{ id }] = await pending(db, U4);
+    const done = await handleReviewAction({ store: reviewStore(db) }, STAFF, approval(id, ["A paid user question"]));
+    assert.ok(done.ok);
+    assert.equal(done.data.reward, "unlocks");
+  });
+
   it("shows up as applied in verify-live-schema.sql", async () => {
     const checks = await rows<{ check_name: string; status: string }>(db, readRepoFile("supabase/verify-live-schema.sql"));
     const contribute = checks.filter((row) => row.check_name.startsWith("contribute "));
