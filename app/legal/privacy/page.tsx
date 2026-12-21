@@ -260,6 +260,10 @@ export default function PrivacyPolicyPage() {
                 can refrain from uploading a resume and still browse public listings.
               </p>
               <p>
+                If you send an interview report, its text (with email addresses, phone numbers and links
+                removed) is sent to Groq to tidy the wording and flag names before a person reviews it.
+              </p>
+              <p>
                 <strong>Right to object:</strong> email {PRIVACY_EMAIL} with the subject line
                 &quot;Object to automated matching&quot;. There is no switch that turns matching off
                 while the account stays open. Deleting the account removes the profile, resume text,

@@ -2,7 +2,7 @@
  * Server-only usage ledger. Callers must pass the authenticated session user id.
  * Never accept a user id from the client body.
  */
-import { isMissingRelationError } from "@/lib/db/missing-relation";
+import { isMissingColumnError, isMissingRelationError } from "@/lib/db/missing-relation";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { uuidSchema } from "@/lib/validation/primitives";
 
@@ -37,7 +37,18 @@ async function defaultCount(userId: string, feature: PaidFeature, sinceIso: stri
       ? // Not a HEAD request: a missing table then comes back with no error to recognise.
         admin.from("question_unlocks").select("question_id", { count: "exact" }).limit(1)
       : admin.from("feature_usage").select("id", { count: "exact", head: true }).eq("feature", feature);
-  const { count, error } = await query.eq("user_id", userId).gte("created_at", sinceIso);
+  const scoped = query.eq("user_id", userId).gte("created_at", sinceIso);
+  // Unlocks earned by contributing do not use up the free month.
+  let { count, error } = await (feature === "question_unlock" ? scoped.eq("source", "free") : scoped);
+  // Before the contribute migration there is no source column: every unlock was a free one.
+  if (error && feature === "question_unlock" && isMissingColumnError(error)) {
+    ({ count, error } = await admin
+      .from("question_unlocks")
+      .select("question_id", { count: "exact" })
+      .eq("user_id", userId)
+      .gte("created_at", sinceIso)
+      .limit(1));
+  }
 
   if (error && feature === "question_unlock" && isMissingRelationError(error)) return 0;
   if (error) throw new UsageError("usage_count_failed");

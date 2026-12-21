@@ -22,6 +22,7 @@ import { toast } from "@/hooks/use-toast"
 import { messages } from "@/lib/messages"
 import { enqueueOfflineAction } from "@/lib/offline-queue"
 import { FollowUpBadge, FollowUpSuggestion } from "@/components/applications/FollowUpBadge"
+import { isReadyForDebrief } from "@/lib/questions/prefill"
 import {
   APPLICATION_COLUMNS,
   APPLICATION_STATUSES,
@@ -98,10 +99,12 @@ export function TrackerBoard({
   initial,
   loadError,
   initialSelectedId,
+  debriefEnabled = false,
 }: {
   initial: Application[]
   loadError: string | null
   initialSelectedId: string | null
+  debriefEnabled?: boolean
 }) {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -528,6 +531,11 @@ export function TrackerBoard({
             <Text role="caption" className="text-ink-muted">{messages.trackerQuietDays(daysBetween(detail.updated_at) ?? 0)}</Text>
           ) : null}
           {detail.status === "rejected" ? <Text role="body-small">{messages.trackerRejected}</Text> : null}
+          {debriefEnabled && isReadyForDebrief(detail, new Date()) ? (
+            <Button variant="secondary" className="mt-3 min-h-11" asChild>
+              <Link href={`/interview-vault/debrief?application=${detail.id}`}>How did the interview go?</Link>
+            </Button>
+          ) : null}
           <Text role="body-small" className="mt-3">Next step: {detail.next_step || "None recorded"}</Text>
           <Text role="body-small">Next step date: {detail.next_step_date || "None recorded"}{detail.next_step && /interview/i.test(detail.next_step) ? "" : ". Interview rounds are not stored separately."}</Text>
           <Text role="body-small">Contact: {detail.contact_person || "None recorded"}</Text>

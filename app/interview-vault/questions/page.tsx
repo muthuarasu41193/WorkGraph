@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { CompanyRequestForm } from "@/components/questions/ContributeActions";
 import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
 import { LabelKey } from "@/components/questions/QuestionList";
+import { getSessionUser } from "@/lib/auth/session-server";
 import { parseFilters } from "@/lib/questions/filters";
+import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank } from "@/lib/questions/server";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +24,7 @@ export default async function QuestionsPage({ searchParams }: Props) {
   if (bank.questions.length === 0) redirect("/interview-vault");
 
   const filters = parseFilters(await searchParams);
+  const user = await getSessionUser();
   const companyNames = new Map(bank.companies.map((company) => [company.slug, company.name]));
 
   return (
@@ -32,6 +36,15 @@ export default async function QuestionsPage({ searchParams }: Props) {
           Pass opens all of them. <Link href="/pricing" className="underline">See prices</Link>
         </p>
         <LabelKey hasReported={bank.questions.some((question) => question.label === "reported")} />
+        {contributionsEnabled() ? (
+          <p className="text-sm">
+            Interviewed lately?{" "}
+            <Link href="/interview-vault/debrief" className="underline">
+              Tell us what you were asked
+            </Link>{" "}
+            and earn Pass days or unlocks once it is approved.
+          </p>
+        ) : null}
       </header>
 
       <nav aria-label="Companies" className="flex flex-wrap gap-2">
@@ -52,6 +65,8 @@ export default async function QuestionsPage({ searchParams }: Props) {
         filters={filters}
         companyNames={companyNames}
       />
+
+      {user ? <CompanyRequestForm /> : null}
     </div>
   );
 }

@@ -100,6 +100,22 @@ question_bank as (
   union all
   select 'question bank function unlock_question',
          case when to_regprocedure('public.unlock_question(uuid,uuid,integer)') is null then 'missing' else 'ok' end
+  union all
+  -- Phase 2, contribute (20261230120000_question_contribute.sql).
+  select 'contribute table private from ' || r.role || ': ' || name,
+         case when to_regclass('public.' || name) is null
+                or has_table_privilege(r.role, to_regclass('public.' || name), 'SELECT')
+              then 'missing' else 'ok' end
+  from (values ('question_submissions'),('question_rewards'),('question_sightings'),
+               ('question_company_requests'),('takedown_requests')) q(name)
+  cross join (values ('anon'),('authenticated')) r(role)
+  union all
+  select 'contribute function approve_debrief closed to ' || r.role,
+         case when to_regprocedure('public.approve_debrief(uuid,uuid,text,text,text,jsonb,integer)') is null
+                or has_function_privilege(r.role,
+                     to_regprocedure('public.approve_debrief(uuid,uuid,text,text,text,jsonb,integer)'), 'EXECUTE')
+              then 'missing' else 'ok' end
+  from (values ('anon'),('authenticated')) r(role)
 )
 select check_name, status from (
   select check_name, status from t

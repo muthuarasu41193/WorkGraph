@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
+import { SightingButton } from "@/components/questions/ContributeActions";
 import { LabelBadge, questionFacts } from "@/components/questions/QuestionList";
 import { UnlockButton } from "@/components/questions/UnlockButton";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
+import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
 import { logRouteError } from "@/lib/security/log";
@@ -73,11 +75,13 @@ function Body({ view, questionId }: { view: QuestionView | null; questionId: str
     );
   }
   if (view.state === "locked") {
-    const left = view.allowance.limit - view.allowance.used;
+    const left = Math.max(0, view.allowance.limit - view.allowance.used);
+    const earned = view.allowance.bonus ?? 0;
     return (
       <Panel>
         <p>
-          The full question and answer checklist are locked. You have {left} of {view.allowance.limit} left this month.
+          The full question and answer checklist are locked. You have {left} of {view.allowance.limit} free ones left
+          this month{earned > 0 ? `, and ${earned} earned by sharing` : ""}.
           Opening one is permanent.
         </p>
         <UnlockButton questionId={questionId} label="Open this question" />
@@ -128,6 +132,14 @@ export default async function QuestionPage({ params }: Props) {
         <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>
       </header>
       <Body view={view} questionId={question.id} />
+      {user && question.label === "reported" && contributionsEnabled() ? (
+        <SightingButton questionId={question.id} />
+      ) : null}
+      <p className="text-sm">
+        <Link href={`/interview-vault/takedown?question=${question.id}`} className="underline">
+          Report a problem or ask for removal
+        </Link>
+      </p>
     </article>
   );
 }
