@@ -14,6 +14,7 @@ const root = join(import.meta.dirname, "../../..");
 const MIGRATIONS = [
   "20261213120000_vault_lock_paid_body.sql",
   "20261228120000_vault_protect_columns.sql",
+  "20261231120000_vault_publish_server_only.sql",
 ];
 
 const SERVER_ONLY = ["removed_at", "view_count", "sales_count", "avg_rating"];
@@ -84,11 +85,29 @@ describe("vault_experiences rights in Postgres", () => {
     await as("authenticated", "update public.vault_experiences set company = 'Acme Ltd' where id = 'g1'");
   });
 
+  it("refuses publishing or signing the promise around the server", async () => {
+    for (const sql of [
+      "update public.vault_experiences set status = 'published' where id = 'g1'",
+      "update public.vault_experiences set published_at = 'now' where id = 'g1'",
+      "update public.vault_experiences set attestation_accepted_at = 'now' where id = 'g1'",
+      "insert into public.vault_experiences (status) values ('published')",
+    ]) {
+      await assert.rejects(as("authenticated", sql), /only the server/, sql);
+    }
+  });
+
+  it("still lets a seller draft and archive, and the server publish", async () => {
+    await as("authenticated", "insert into public.vault_experiences (company, status) values ('New', 'draft')");
+    await db.exec("update public.vault_experiences set status = 'published' where company = 'New'");
+    await as("authenticated", "update public.vault_experiences set company = 'B' where company = 'New'");
+    await as("authenticated", "update public.vault_experiences set status = 'archived' where company = 'B'");
+  });
+
   it("shows up as applied in verify-live-schema.sql", async () => {
     const sql = readFileSync(join(root, "supabase/verify-live-schema.sql"), "utf8");
     const { rows } = await db.query<{ check_name: string; status: string }>(sql);
     const vault = rows.filter((row) => row.check_name.startsWith("vault "));
-    assert.equal(vault.length, 14);
+    assert.equal(vault.length, 15);
     assert.deepEqual(vault.filter((row) => row.status !== "ok"), []);
   });
 

@@ -535,7 +535,15 @@ export async function updateExperienceForSeller(
     }
   }
 
-  const { data, error } = await supabase.from("vault_experiences").update(patch).eq("id", id).select(VAULT_ROW_SELECT).single();
+  // The database lets only the server publish. Ownership was checked above.
+  const writer = input.status === "published" ? (createSupabaseAdminClient() ?? supabase) : supabase;
+  const { data, error } = await writer
+    .from("vault_experiences")
+    .update(patch)
+    .eq("id", id)
+    .eq("seller_id", user.id)
+    .select(VAULT_ROW_SELECT)
+    .single();
   if (error) throw new VaultApiError(error.message, 500);
   return toExperience(supabase, data);
 }
