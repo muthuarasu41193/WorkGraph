@@ -79,7 +79,7 @@ export const COMPANY_EMAIL_PRIVACY_NOTE =
 
 /** NEEDS COUNSEL REVIEW — what is / is not proven. */
 export const COMPANY_EMAIL_WHAT_IT_PROVES =
-  "What this proves: access to a non–free-mail inbox at confirmation time. What it does not prove: employment status, identity match to the guide’s company, interview accuracy, or a hiring outcome. NEEDS COUNSEL REVIEW.";
+  "What this proves: access to a non–free-mail inbox at confirmation time. What it does not prove: employment status, identity match to the guide’s company, interview accuracy, or a hiring outcome.";
 
 const EMAIL_RE = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i;
 
