@@ -41,6 +41,7 @@ import {
   todayDateOnly,
 } from "@/lib/applications-followup"
 import { cn } from "@/lib/utils"
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
 
 const VIEW_KEY = "wg-tracker-view"
 
@@ -340,7 +341,7 @@ export function TrackerBoard({
               <td className="p-2">
                 <input type="checkbox" aria-label={`Select ${row.role}`} checked={selected.includes(row.id)} onChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} />
               </td>
-              <td className="p-2"><button type="button" className="min-h-11 text-left" onClick={() => setDetailId(row.id)}>{row.role}</button></td>
+              <td className="p-2"><button type="button" className="min-h-11 text-left" onClick={() => setDetailId(row.id)}>{row.role}</button>{canPrep(row) ? <PrepForThisLink applicationId={row.id} className="flex" /> : null}</td>
               <td className="p-2">{row.company}</td>
               <td className="p-2">
                 <select className="min-h-11 bg-surface" aria-label={`Stage for ${row.role}`} value={row.status} onChange={(event) => void move(row.id, event.target.value as ApplicationStatus)}>
@@ -486,20 +487,22 @@ export function TrackerBoard({
         <>
           <div className="space-y-2 md:hidden">
             {visible.map((row) => (
-              <SwipeRow
-                key={row.id}
-                title={row.role}
-                detail={row.company}
-                onOpen={() => setDetailId(row.id)}
-                onBack={() => {
-                  const status = neighbor(row.status, -1)
-                  if (status) void move(row.id, status)
-                }}
-                onForward={() => {
-                  const status = neighbor(row.status, 1)
-                  if (status) void move(row.id, status)
-                }}
-              />
+              <div key={row.id}>
+                <SwipeRow
+                  title={row.role}
+                  detail={row.company}
+                  onOpen={() => setDetailId(row.id)}
+                  onBack={() => {
+                    const status = neighbor(row.status, -1)
+                    if (status) void move(row.id, status)
+                  }}
+                  onForward={() => {
+                    const status = neighbor(row.status, 1)
+                    if (status) void move(row.id, status)
+                  }}
+                />
+                {canPrep(row) ? <PrepForThisLink applicationId={row.id} className="px-3" /> : null}
+              </div>
             ))}
           </div>
           <div className="hidden overflow-x-auto md:block">{table}</div>
@@ -536,6 +539,7 @@ export function TrackerBoard({
               <Link href={`/interview-vault/debrief?application=${detail.id}`}>How did the interview go?</Link>
             </Button>
           ) : null}
+          {canPrep(detail) ? <PrepForThisLink applicationId={detail.id} className="mt-2" /> : null}
           <Text role="body-small" className="mt-3">Next step: {detail.next_step || "None recorded"}</Text>
           <Text role="body-small">Next step date: {detail.next_step_date || "None recorded"}{detail.next_step && /interview/i.test(detail.next_step) ? "" : ". Interview rounds are not stored separately."}</Text>
           <Text role="body-small">Contact: {detail.contact_person || "None recorded"}</Text>
@@ -617,6 +621,11 @@ export function TrackerBoard({
   )
 }
 
+/** Nothing to prepare for once the employer has answered. */
+function canPrep(application: Application): boolean {
+  return application.status !== "rejected" && application.status !== "offer"
+}
+
 function Column({ status, active, children }: { status: ApplicationStatus; active: boolean; children: React.ReactNode }) {
   const { setNodeRef } = useDroppable({ id: columnDroppableId(status), data: { type: "column", status } })
   return (
@@ -659,6 +668,7 @@ function TrackerCard({
       </p>
       <FollowUpBadge application={application} />
       <FollowUpSuggestion application={application} className="mt-1" />
+      {canPrep(application) ? <PrepForThisLink applicationId={application.id} /> : null}
       {quiet ? <p className="text-role-caption text-ink-muted">{messages.trackerQuiet}</p> : null}
       <label className="mt-1 block text-role-caption text-ink-subtle">
         Stage

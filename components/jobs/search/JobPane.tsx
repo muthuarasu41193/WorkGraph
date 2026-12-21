@@ -18,6 +18,7 @@ import type { JobItem } from "@/lib/jobs-search/types"
 
 import type { RowState } from "./JobList"
 import { useJobDescription } from "./useJobDescription"
+import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
 
 async function copyLink(id: string) {
   const url = `${window.location.origin}/jobs/${encodeURIComponent(id)}`
@@ -68,6 +69,7 @@ export function JobPane({
           <Button type="button" variant="outline" className="min-h-11" onClick={() => void copyLink(job.id)}>
             Copy link
           </Button>
+          <PrepForThisLink jobId={job.id} className="px-2" />
           <Button type="button" variant="ghost" className="min-h-11" onClick={onDismiss}>
             Not interested
           </Button>
