@@ -1,6 +1,12 @@
 {
   "framework": "nextjs",
   "regions": ["bom1"],
+  "git": {
+    "deploymentEnabled": {
+      "**": false,
+      "main": true
+    }
+  },
   "buildCommand": "npm run build",
   "devCommand": "npm run dev",
   "installCommand": "npm install",
