@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { after } from "next/server";
 import { SkipLink } from "@/components/a11y/SkipLink";
 import VaultNav from "@/components/vault/VaultNav";
 import WorkGraphProviders from "@/components/providers/WorkGraphProviders";
 import Footer from "@/components/layout/Footer";
 import { SignedInShell } from "@/components/shell/SignedInShell";
+import { syncOpenQuestions } from "@/lib/questions/open-source/sync-server";
 import { questionBankAvailable } from "@/lib/questions/server";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { routeShareMetadata } from "@/lib/seo";
@@ -30,6 +32,9 @@ export const metadata: Metadata = {
 };
 
 export default async function InterviewVaultLayout({ children }: { children: React.ReactNode }) {
+  // Loads the bundled open-source questions after the page is sent. Nothing to do once loaded.
+  after(syncOpenQuestions);
+
   if (await getSessionUser()) {
     return (
       <WorkGraphProviders>

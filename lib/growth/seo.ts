@@ -3,6 +3,7 @@
  * already sees: titles, tags and labels. Never the text of a question, a checklist, a report or a person.
  */
 import { siteUrl } from "@/lib/site-url";
+import { isOpenBank } from "@/lib/questions/open-source/sources";
 import { LABEL_NAMES, ROUND_NAMES, type QuestionCompany, type QuestionSummary } from "@/lib/questions/taxonomy";
 
 export const SITEMAP_QUESTION_CAP = 2000;
@@ -51,6 +52,7 @@ export function questionSitemapEntries(bank: { companies: QuestionCompany[]; que
   return [
     { path: "/interview-vault/questions", priority: 0.7 },
     ...bank.companies.map((company) => ({ path: `/interview-vault/companies/${company.slug}`, priority: 0.7 })),
-    ...bank.questions.slice(0, SITEMAP_QUESTION_CAP).map((question) => ({ path: `/interview-vault/questions/${question.id}`, priority: 0.5 })),
+    // Company questions first, so imports are what the cap cuts.
+    ...[...bank.questions].sort((a, b) => Number(isOpenBank(a)) - Number(isOpenBank(b))).slice(0, SITEMAP_QUESTION_CAP).map((question) => ({ path: `/interview-vault/questions/${question.id}`, priority: 0.5 })),
   ];
 }

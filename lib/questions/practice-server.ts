@@ -10,6 +10,8 @@ import { canUse } from "@/lib/subscription/entitlements";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 import { viewQuestion } from "./access";
+import { openQuestion } from "./open-source/data";
+import { OPEN_BANK } from "./open-source/sources";
 import type { PracticeDeps } from "./practice";
 import { supabaseQuestionAccessDb } from "./server";
 
@@ -33,7 +35,15 @@ function requireAdmin() {
 
 export function productionPracticeDeps(): PracticeDeps {
   return {
-    view: (userId, questionId) => viewQuestion(userId, questionId, { db: supabaseQuestionAccessDb }),
+    // Imported text is third-party data with no checklist: it is never sent to the AI.
+    view: async (userId, questionId) => {
+      if (openQuestion(questionId)) return { state: "refused", reason: "disabled" };
+      // A row from an older bundle is still imported text.
+      const { data, error } = await requireAdmin().from("questions").select("company_slug").eq("id", questionId).maybeSingle();
+      if (error) throw error;
+      if (data?.company_slug === OPEN_BANK.slug) return { state: "refused", reason: "disabled" };
+      return viewQuestion(userId, questionId, { db: supabaseQuestionAccessDb });
+    },
     entitlement: (userId) => canUse(userId, "practice_feedback"),
     sprintCovers: async (userId, questionId) =>
       (await supabaseQuestionAccessDb.sprintCovers?.(userId, questionId)) ?? false,

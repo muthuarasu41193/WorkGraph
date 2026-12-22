@@ -1,4 +1,5 @@
 /** Service-role reads and writes for the question admin pages. Server-only. */
+import { OPEN_BANK } from "./open-source/sources";
 import { supabaseAdminStore } from "@/lib/admin/store-supabase";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
@@ -122,7 +123,8 @@ export async function listAdminQuestions(options: { unreviewedOnly: boolean; pag
     .order("created_at")
     .order("id")
     .range(from, from + ADMIN_PAGE_SIZE - 1);
-  if (options.unreviewedOnly) query = query.is("reviewed_at", null);
+  // Imports publish unreviewed by design and would bury what staff need to check.
+  if (options.unreviewedOnly) query = query.is("reviewed_at", null).neq("company_slug", OPEN_BANK.slug);
   const { data, error, count } = await query;
   if (error) return failure("list", error);
   return { kind: "ok", rows: (data ?? []) as AdminQuestionRow[], total: count ?? 0 };

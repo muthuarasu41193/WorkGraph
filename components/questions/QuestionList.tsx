@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { openQuestion } from "@/lib/questions/open-source/data";
+import { OPEN_BANK, OPEN_SOURCES, isOpenBank } from "@/lib/questions/open-source/sources";
 import {
   DIFFICULTY_NAMES,
   DRIVE_NAMES,
@@ -17,7 +19,11 @@ export function LabelBadge({ label }: { label: QuestionLabel }) {
   return <Badge variant={label === "reported" ? "default" : "outline"}>{LABEL_NAMES[label]}</Badge>;
 }
 
-export function LabelKey({ hasReported }: { hasReported: boolean }) {
+export function OpenSourceBadge() {
+  return <Badge variant="secondary">Open source</Badge>;
+}
+
+export function LabelKey({ hasReported, hasOpenSource }: { hasReported: boolean; hasOpenSource?: boolean }) {
   return (
     <dl className="space-y-1 text-sm text-muted-foreground">
       {LABELS.filter((label) => label === "practice" || hasReported).map((label) => (
@@ -28,6 +34,14 @@ export function LabelKey({ hasReported }: { hasReported: boolean }) {
           <dd>{LABEL_MEANINGS[label]}</dd>
         </div>
       ))}
+      {hasOpenSource ? (
+        <div className="flex items-baseline gap-2">
+          <dt>
+            <OpenSourceBadge />
+          </dt>
+          <dd>From a public project, credited on the question. It is not a question any company asked.</dd>
+        </div>
+      ) : null}
     </dl>
   );
 }
@@ -63,13 +77,17 @@ export function QuestionList({
   if (questions.length === 0) {
     return (
       <p className="rounded-xl border p-6 text-sm text-muted-foreground">
-        No questions match these filters. Remove a filter to see more.
+        No questions match these filters. Remove a filter, or choose All rounds, to see more.
       </p>
     );
   }
   return (
     <ul className="divide-y rounded-xl border bg-card">
-      {questions.map((question) => (
+      {questions.map((question) => {
+        const open = openQuestion(question.id);
+        const source = open ? OPEN_SOURCES[open.source] : null;
+        const company = isOpenBank(question) ? OPEN_BANK.name : companyNames?.get(question.companySlug);
+        return (
         <li key={question.id}>
           <Link
             href={`/interview-vault/questions/${question.id}`}
@@ -77,16 +95,18 @@ export function QuestionList({
             className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
           >
             <span className="flex flex-wrap items-center gap-2">
-              <LabelBadge label={question.label} />
+              {isOpenBank(question) ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
               <span className="font-medium">{question.title}</span>
             </span>
             <span className="text-sm text-muted-foreground">
-              {companyNames ? `${companyNames.get(question.companySlug) ?? question.companySlug} · ` : ""}
+              {companyNames ? `${company ?? question.companySlug} · ` : ""}
               {questionFacts(question)}
+              {source ? ` · Source: ${source.name} (${source.licence})` : ""}
             </span>
           </Link>
         </li>
-      ))}
+        );
+      })}
     </ul>
   );
 }

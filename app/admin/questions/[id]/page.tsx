@@ -6,6 +6,7 @@ import { QuestionForm, ReviewToggle, type QuestionFormValues } from "@/component
 import { requireStaffPage } from "@/lib/access/require-staff";
 import { listAdminCompanies, readAdminQuestion } from "@/lib/questions/admin-store";
 import { uuidSchema } from "@/lib/validation/primitives";
+import { OPEN_BANK } from "@/lib/questions/open-source/sources";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,7 @@ export default async function AdminQuestionPage({ params }: { params: Promise<{ 
         body: found.body,
         checklist: found.checklist,
       }
-    : { ...BLANK, companySlug: companies[0]?.slug ?? "" };
+    : { ...BLANK, companySlug: companies.find((company) => company.slug !== OPEN_BANK.slug)?.slug ?? "" };
 
   return (
     <main id="main-content" className="mx-auto max-w-3xl space-y-6 px-4 py-8">

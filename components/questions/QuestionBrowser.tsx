@@ -21,7 +21,14 @@ import {
   type QuestionSummary,
 } from "@/lib/questions/taxonomy";
 
-function Select(props: { name: string; label: string; value: string; options: readonly (readonly [string, string])[] }) {
+function Select(props: {
+  name: string;
+  label: string;
+  value: string;
+  options: readonly (readonly [string, string])[];
+  /** What the empty choice does. */
+  empty?: string;
+}) {
   if (props.options.length === 0) return null;
   const id = `filter-${props.name}`;
   return (
@@ -35,7 +42,7 @@ function Select(props: { name: string; label: string; value: string; options: re
         defaultValue={props.value}
         className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
       >
-        <option value="">Any</option>
+        <option value="">{props.empty ?? "Any"}</option>
         {props.options.map(([value, text]) => (
           <option key={value} value={value}>
             {text}
@@ -73,7 +80,13 @@ export function QuestionBrowser({
             <Select name="company" label="Company" value={filters.company ?? ""} options={[...companyNames]} />
           ) : null}
           <Select name="role" label="Role" value={filters.role ?? ""} options={same(options.roles)} />
-          <Select name="round" label="Round" value={filters.round ?? ""} options={ROUNDS.map((v) => [v, ROUND_NAMES[v]] as const)} />
+          <Select
+            name="round"
+            label="Round"
+            empty="Technical rounds"
+            value={filters.round ?? ""}
+            options={[["all", "All rounds"], ...ROUNDS.map((v) => [v, ROUND_NAMES[v]] as const)]}
+          />
           <Select name="topic" label="Topic" value={filters.topic ?? ""} options={same(options.topics)} />
           <Select name="difficulty" label="Difficulty" value={filters.difficulty ?? ""} options={DIFFICULTIES.map((v) => [v, DIFFICULTY_NAMES[v]] as const)} />
           {options.hasExperienceChoice ? (

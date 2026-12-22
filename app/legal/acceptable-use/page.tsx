@@ -53,6 +53,7 @@ export default function AcceptableUsePage() {
             <ul className="list-disc space-y-2 pl-5">
               <li>Uploading another person&apos;s resume or personal data without a lawful basis and their knowledge.</li>
               <li>Scraping, bulk harvesting, or circumventing rate limits, paywalls, or access controls.</li>
+              <li>Questions marked Open source stay under their own licences; nothing here limits the rights those licences give you.</li>
               <li>Attempting to probe, reverse engineer, or overload the service or its subprocessors.</li>
               <li>Publishing fabricated interview guides, leaked take-home exams, or confidential employer materials you are not allowed to share.</li>
               <li>Using match scores, Talent Intelligence, or vault content to make automated hiring decisions that unlawfully discriminate, or to infer protected characteristics.</li>

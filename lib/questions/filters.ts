@@ -15,11 +15,14 @@ import {
 
 export const RECENCY_DAYS = [30, 90, 365] as const;
 export const PAGE_SIZE = 30;
+/** Shown until a round is chosen: aptitude, managerial and HR stay out of the way. */
+export const TECHNICAL_ROUNDS: readonly Round[] = ["coding", "technical", "system_design"];
 
 export type QuestionFilters = {
   company?: string;
   role?: string;
-  round?: Round;
+  /** Unset means the technical rounds; "all" means every round. */
+  round?: Round | "all";
   topic?: string;
   difficulty?: Difficulty;
   experience?: Exclude<ExperienceLevel, "any">;
@@ -50,7 +53,7 @@ export function parseFilters(params: Params): QuestionFilters {
   return {
     company: one(params, "company"),
     role: one(params, "role"),
-    round: oneOf(one(params, "round"), ROUNDS),
+    round: oneOf<Round | "all">(one(params, "round"), [...ROUNDS, "all"]),
     topic: one(params, "topic"),
     difficulty: oneOf(one(params, "difficulty"), DIFFICULTIES),
     experience: oneOf(one(params, "experience"), EXPERIENCE_LEVELS.filter((v) => v !== "any")) as QuestionFilters["experience"],
@@ -74,7 +77,7 @@ export function filterQuestions(
     (q) =>
       (!filters.company || q.companySlug === filters.company) &&
       (!filters.role || q.role === filters.role) &&
-      (!filters.round || q.round === filters.round) &&
+      (filters.round === "all" || (filters.round ? q.round === filters.round : TECHNICAL_ROUNDS.includes(q.round))) &&
       (!filters.topic || q.topic === filters.topic) &&
       (!filters.difficulty || q.difficulty === filters.difficulty) &&
       (!filters.experience || q.experienceLevel === "any" || q.experienceLevel === filters.experience) &&
