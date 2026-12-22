@@ -8,6 +8,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 export const VAULT_BODY_COLUMNS = ["questions_html", "tips_html", "rounds_data"] as const;
 
+/** Public guide studio columns, read apart (./studio-store.ts) so pages work before their SQL is run. */
+export const VAULT_STUDIO_COLUMNS = ["guide_type", "preview_summary"] as const;
+
 /** Every other column of vault_experiences. Use this instead of "*". */
 export const VAULT_ROW_SELECT =
   "id,seller_id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,status,draft_step,view_count,sales_count,avg_rating,created_at,updated_at,published_at,content_confirmed_at,attestation_accepted_at,attestation_version,removed_at";

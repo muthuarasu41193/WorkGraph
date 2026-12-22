@@ -124,6 +124,27 @@ question_bank as (
                      to_regprocedure('public.approve_debrief(uuid,uuid,text,text,text,jsonb,integer)'), 'EXECUTE')
               then 'missing' else 'ok' end
   from (values ('anon'),('authenticated')) r(role)
+),
+-- Guide studio and price bands (20261231160000_vault_guide_studio.sql).
+guide_studio as (
+  select 'guide studio column: ' || q.name as check_name,
+         case when exists (
+           select 1 from information_schema.columns
+           where table_schema = 'public' and table_name = 'vault_experiences' and column_name = q.name)
+         then 'ok' else 'missing' end as status
+  from (values ('guide_type'),('preview_summary')) q(name)
+  union all
+  select 'guide studio price band trigger',
+         case when exists (
+           select 1 from pg_trigger
+           where tgrelid = to_regclass('public.vault_experiences') and tgname = 'vault_experiences_price_band')
+         then 'ok' else 'missing' end
+  union all
+  select 'guide studio seller check closed to ' || r.role,
+         case when to_regprocedure('public.vault_seller_is_proven(uuid)') is null
+                or has_function_privilege(r.role, to_regprocedure('public.vault_seller_is_proven(uuid)'), 'EXECUTE')
+              then 'missing' else 'ok' end
+  from (values ('anon'),('authenticated')) r(role)
 )
 select check_name, status from (
   select check_name, status from t
@@ -132,5 +153,6 @@ select check_name, status from (
   union all select check_name, status from checks
   union all select check_name, status from vault
   union all select check_name, status from question_bank
+  union all select check_name, status from guide_studio
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

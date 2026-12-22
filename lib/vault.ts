@@ -23,6 +23,11 @@ export type VaultRound = {
   name: string;
   description: string;
   duration?: string;
+  /** Guide studio template fields. Plain text. */
+  when?: string;
+  asked?: string;
+  answered?: string;
+  mistakes?: string;
 };
 
 export type VaultExperience = {
@@ -109,6 +114,9 @@ export type VaultExperienceInsert = {
   draft_step?: number;
   attestation_accepted?: boolean;
   attestation_version?: string | null;
+  /** Guide studio. Saved once the studio columns exist. */
+  guide_type?: "single_round" | "full_guide";
+  preview_summary?: string;
 };
 
 export type VaultReview = {
@@ -175,8 +183,8 @@ export const VAULT_SELL_STEPS = [
   { id: 1, label: "Role" },
   { id: 2, label: "Rounds" },
   { id: 3, label: "Questions" },
-  { id: 4, label: "Tips" },
-  { id: 5, label: "Pricing" },
+  { id: 4, label: "Prep plan" },
+  { id: 5, label: "Preview and price" },
 ] as const;
 
 export function isVaultDifficulty(value: string): value is VaultDifficulty {
@@ -207,6 +215,10 @@ function escapeText(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
+function plainBlock(value: string): string {
+  return `<p>${escapeText(value).replace(/\r?\n/g, "<br>")}</p>`;
+}
+
 export function buildFullContent(experience: Pick<VaultExperience, "rounds_data" | "questions_html" | "tips_html">): string {
   const parts: string[] = [];
 
@@ -214,8 +226,21 @@ export function buildFullContent(experience: Pick<VaultExperience, "rounds_data"
     parts.push("<h2>Interview Rounds</h2>");
     for (const round of experience.rounds_data) {
       parts.push(`<h3>${escapeText(String(round.name ?? ""))}</h3>`);
+      if (round.when) parts.push(`<p><em>When: ${escapeText(String(round.when))}</em></p>`);
       if (round.duration) parts.push(`<p><em>Duration: ${escapeText(String(round.duration))}</em></p>`);
-      if (round.description) parts.push(`<p>${escapeText(String(round.description))}</p>`);
+      // Older descriptions hold editor HTML; sanitizeGuideHtml cleans it before display.
+      if (round.description) {
+        const description = String(round.description);
+        const isHtml = /^\s*<(p|h\d|ul|ol|blockquote|pre)\b/i.test(description);
+        parts.push(isHtml ? description : plainBlock(description));
+      }
+      for (const [label, value] of [
+        ["What was asked", round.asked],
+        ["How I answered", round.answered],
+        ["Mistakes", round.mistakes],
+      ]) {
+        if (value) parts.push(`<h4>${label}</h4>`, plainBlock(String(value)));
+      }
     }
   }
 
@@ -235,9 +260,12 @@ export function buildFullContent(experience: Pick<VaultExperience, "rounds_data"
 const PREVIEW_SHARE = 0.2;
 const PREVIEW_MAX_CHARS = 300;
 
+/** Far more than a preview needs; stripHtml is slow on very long hostile text. */
+const PREVIEW_SOURCE_MAX = 20_000;
+
 /** The free taste of a guide, shown to everyone: a fifth of its text, never more than the cap. */
 export function buildPreviewContent(fullHtml: string): string {
-  const plain = stripHtml(fullHtml);
+  const plain = stripHtml(fullHtml.slice(0, PREVIEW_SOURCE_MAX));
   const cut = Math.min(PREVIEW_MAX_CHARS, Math.floor(plain.length * PREVIEW_SHARE));
   return cut > 0 ? `${plain.slice(0, cut)}…` : "";
 }
@@ -248,6 +276,21 @@ function mapSkills(value: unknown): string[] {
     .map((item) => String(item).trim())
     .filter(Boolean)
     .slice(0, 40);
+}
+
+/** A seller can write this column directly, so a bad value must not break the page for everyone. */
+function mapRounds(value: unknown): VaultRound[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((round) => Boolean(round) && typeof round === "object")
+    .map((round: Record<string, unknown>) =>
+      Object.fromEntries(
+        ["name", "description", "duration", "when", "asked", "answered", "mistakes"].map((key) => [
+          key,
+          typeof round[key] === "string" ? round[key] : "",
+        ]),
+      ) as VaultRound,
+    );
 }
 
 export function mapVaultExperienceRow(row: Record<string, unknown>): VaultExperience {
@@ -263,7 +306,7 @@ export function mapVaultExperienceRow(row: Record<string, unknown>): VaultExperi
     rounds: typeof row.rounds === "number" ? row.rounds : row.rounds != null ? Number(row.rounds) : null,
     result: row.result != null && isVaultResult(String(row.result)) ? (row.result as VaultResult) : null,
     interview_date: row.interview_date != null ? String(row.interview_date) : null,
-    rounds_data: Array.isArray(row.rounds_data) ? (row.rounds_data as VaultRound[]) : [],
+    rounds_data: mapRounds(row.rounds_data),
     questions_html: String(row.questions_html ?? ""),
     tips_html: String(row.tips_html ?? ""),
     price_inr: Number(row.price_inr ?? 0),
@@ -316,6 +359,16 @@ export type VaultListFilters = {
   sort?: "relevance" | "freshness";
 };
 
+/** The automatic preview for guides with no free summary. Never the answers or mistakes. */
+export function buildAutoPreview(experience: Pick<VaultExperience, "rounds_data" | "questions_html" | "tips_html">): string {
+  return buildPreviewContent(
+    buildFullContent({
+      ...experience,
+      rounds_data: experience.rounds_data.map((round) => ({ ...round, answered: "", mistakes: "" })),
+    }),
+  );
+}
+
 export function redactVaultExperience(experience: VaultExperience): VaultExperience {
   return {
     ...experience,
@@ -329,7 +382,7 @@ export function publicVaultListItem(
   experience: VaultExperience,
   evidenceLabels: VaultEvidenceLabelPublic[] = [],
 ): VaultExperienceListItem {
-  const preview = buildPreviewContent(buildFullContent(experience));
+  const preview = buildAutoPreview(experience);
   const freshness = vaultFreshnessDisplay({
     updatedAt: experience.updated_at,
     contentConfirmedAt: experience.content_confirmed_at ?? experience.published_at,

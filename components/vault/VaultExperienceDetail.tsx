@@ -8,6 +8,7 @@ import Script from "next/script";
 import { Lock, Star, Unlock } from "lucide-react";
 import { GuideResources } from "@/components/vault/GuideResources";
 import type { ResourceLink } from "@/lib/vault/resources";
+import { GUIDE_TYPE_LABELS, type GuideType } from "@/lib/vault/price-bands";
 import { iconClass } from "@/lib/icon-styles";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelChips } from "@/components/vault/VaultEvidenceLabels";
@@ -52,6 +53,9 @@ type Props = {
   experience: VaultExperience;
   preview: string;
   fullContent: string;
+  /** The first part of round one, for guides with a free summary. */
+  previewOpening?: string;
+  guideType?: GuideType | null;
   /** Empty unless the viewer has access. */
   resources?: ResourceLink[];
   /** How many seller links a locked guide holds. */
@@ -134,6 +138,8 @@ export default function VaultExperienceDetail({
   experience,
   preview,
   fullContent,
+  previewOpening = "",
+  guideType = null,
   resources = [],
   resourceCount = 0,
   unlocked: initialUnlocked,
@@ -387,6 +393,7 @@ export default function VaultExperienceDetail({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          {guideType ? <Badge variant="outline">{GUIDE_TYPE_LABELS[guideType]}</Badge> : null}
           {experience.interview_round ? (
             <Badge variant="outline">{experience.interview_round}</Badge>
           ) : null}
@@ -451,6 +458,12 @@ export default function VaultExperienceDetail({
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm leading-relaxed text-muted-foreground">{preview || "No preview available."}</p>
+          {previewOpening && !unlocked ? (
+            <div className="space-y-1">
+              <h3 className="text-sm font-medium">How round one starts</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{previewOpening}</p>
+            </div>
+          ) : null}
 
           {!unlocked && !isOwner ? (
             <p role="note" className="rounded-card border border-accent bg-accent-wash p-4 text-role-body text-ink">
@@ -470,11 +483,8 @@ export default function VaultExperienceDetail({
               <GuideResources links={resources} />
             </>
           ) : (
-            <div className="relative overflow-hidden rounded-lg border bg-muted/30 p-6">
-              <p className="select-none text-sm leading-relaxed text-muted-foreground blur-sm" aria-hidden>
-                {preview}
-              </p>
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-t from-background via-background/90 to-transparent">
+            <div className="rounded-lg border bg-muted/30 p-6">
+              <div className="flex flex-col items-center justify-center gap-3">
                 <Lock className="h-8 w-8 text-muted-foreground" />
                 <p className="text-sm font-medium">Premium content locked</p>
                 {!isOwner && !buyingOpen ? (

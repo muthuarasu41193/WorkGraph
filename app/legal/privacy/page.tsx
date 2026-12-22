@@ -277,6 +277,11 @@ export default function PrivacyPolicyPage() {
                 only that you made the request and when.
               </p>
               <p>
+                If you are writing an Interview Vault guide and press Proofread, that part of your
+                text is sent to Groq to fix spelling and grammar. We record only that you made the
+                request and when.
+              </p>
+              <p>
                 <strong>Right to object:</strong> email {PRIVACY_EMAIL} with the subject line
                 &quot;Object to automated matching&quot;. There is no switch that turns matching off
                 while the account stays open. Deleting the account removes the profile, resume text,
