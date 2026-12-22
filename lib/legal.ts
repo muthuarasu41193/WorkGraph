@@ -79,6 +79,13 @@ export const DATA_CATEGORIES = [
     retention: "Until you delete the account, then up to 30 days in backups",
   },
   {
+    category: "Reminders, ambassador and device records",
+    examples: "Reminder consent and send log, unsubscribe secret, ambassador college name and referral counts, hashed browser id",
+    purpose: "Send the reminders you asked for, run the ambassador programme, limit shared logins",
+    lawfulBasis: "Consent for reminders (withdraw any time); legitimate interests in preventing account sharing",
+    retention: "Until you delete the account; browser ids not seen for 30 days are dropped",
+  },
+  {
     category: "Resume content",
     examples: "Uploaded files, parsed text, skills, experience, education, portfolio links",
     purpose: "Profile, ATS scoring, job matching, cover letters, Talent Intelligence",

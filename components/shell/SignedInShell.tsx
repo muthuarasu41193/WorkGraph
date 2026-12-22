@@ -1,7 +1,9 @@
 import { Suspense } from "react"
 
+import { RefClaim } from "@/components/growth/RefClaim"
 import { AppShell } from "@/components/shell/AppShell"
 import { getSessionUser } from "@/lib/auth/session-server"
+import { ambassadorsEnabled } from "@/lib/growth/flags"
 import { loadUserProfile } from "@/lib/load-profile"
 import { questionBankAvailable } from "@/lib/questions/server"
 
@@ -20,6 +22,7 @@ export async function SignedInShell({ children }: { children: React.ReactNode })
         headline={profile?.headline ?? null}
         showQuestions={showQuestions}
       >
+        {ambassadorsEnabled() ? <RefClaim /> : null}
         {children}
       </AppShell>
     </Suspense>

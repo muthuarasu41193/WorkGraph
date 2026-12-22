@@ -14,6 +14,10 @@
     {
       "path": "/api/sync-community-jobs",
       "schedule": "0 6 * * *"
+    },
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "0 3 * * *"
     }
   ]
 }

@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 
 import { SprintCheckout } from "@/components/billing/SprintCheckout";
+import { DeviceReset } from "@/components/growth/DeviceReset";
+import { ReminderConsent } from "@/components/growth/ReminderConsent";
 import { InterviewDateForm } from "@/components/prep-pack/InterviewDateForm";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,9 @@ import {
 import { countdownAccess, countdownKey, FREE_OPEN_DAYS } from "@/lib/prep-pack/countdown-access";
 import { buildSubjectPack, loadApplicationSubject, loadJobSubject } from "@/lib/prep-pack/countdown-server";
 import { buildCountdownView, type CountdownView } from "@/lib/prep-pack/countdown-view";
+import { deviceAllowed } from "@/lib/growth/devices";
+import { remindersEnabled } from "@/lib/growth/flags";
+import { remindersAvailable, supabaseReminderStore } from "@/lib/growth/reminder-store";
 import { loadQuestionBank } from "@/lib/questions/server";
 import { logRouteError } from "@/lib/security/log";
 import { canUse } from "@/lib/subscription/entitlements";
@@ -191,6 +196,18 @@ function Locked(props: {
   );
 }
 
+/** Shown to a signed-in person with a tracker row, once the flag is on and the tables exist. */
+async function reminderChoice(userId: string | null, hasApplication: boolean): Promise<boolean | null> {
+  if (!userId || !hasApplication || !remindersEnabled()) return null;
+  try {
+    if (!(await remindersAvailable())) return null;
+    return (await supabaseReminderStore.getPref(userId))?.enabled ?? false;
+  } catch (error) {
+    logRouteError("countdown/reminders", error);
+    return null;
+  }
+}
+
 export default async function CountdownPage({ searchParams }: Props) {
   const params = await searchParams;
   const applicationId = first(params.application);
@@ -200,6 +217,20 @@ export default async function CountdownPage({ searchParams }: Props) {
   if (applicationId && !user) {
     const next = `/prep-pack/countdown?application=${encodeURIComponent(applicationId)}`;
     redirect(`/login?next=${encodeURIComponent(next)}`);
+  }
+
+  // Off unless DEVICE_LIMITS_ENABLED=true. Plans are one person's, so a shared login stops here.
+  if (user && !(await deviceAllowed(user.id))) {
+    return (
+      <PageContainer className="max-w-xl space-y-3 py-8">
+        <h1 className="text-xl font-semibold">Too many browsers on this account</h1>
+        <p role="alert" className="text-role-body text-fg-secondary">
+          This account has been used on too many browsers lately, so plans are paused here. Use a browser you used
+          before, or sign out the others.
+        </p>
+        <DeviceReset />
+      </PageContainer>
+    );
   }
 
   const ip = clientIp(new Request("http://countdown.local", { headers: await headers() }));
@@ -264,6 +295,7 @@ export default async function CountdownPage({ searchParams }: Props) {
     ? `/prep-pack/countdown?application=${encodeURIComponent(application.id)}`
     : `/prep-pack/countdown?job=${encodeURIComponent(jobId ?? "")}`;
 
+  const reminders = await reminderChoice(user?.id ?? null, Boolean(application));
   const renameStep = !application?.next_step || application.next_step === DEFAULT_FOLLOWUP_NEXT_STEP;
 
   return (
@@ -288,6 +320,7 @@ export default async function CountdownPage({ searchParams }: Props) {
             renameStep={renameStep}
           />
         </div>
+        {reminders !== null ? <ReminderConsent initiallyOn={reminders} /> : null}
       </div>
 
       <Gaps

@@ -21,6 +21,8 @@ export type QuestionAccessDb = {
   bonusBalance?(userId: string): Promise<number>;
   /** A running Company Sprint for this question's company. Absent means none. */
   sprintCovers?(userId: string, questionId: string): Promise<boolean>;
+  /** False when this browser is over the account's device limit. Absent means allowed. */
+  deviceAllowed?(userId: string): Promise<boolean>;
 };
 
 export type QuestionAccessDeps = {
@@ -35,7 +37,7 @@ export type QuestionView =
   | { state: "locked"; allowance: Allowance }
   | { state: "limit"; allowance: Allowance }
   | { state: "not_found" }
-  | { state: "refused"; reason: "suspended" | "blocked" | "disabled" | "unavailable" };
+  | { state: "refused"; reason: "suspended" | "blocked" | "disabled" | "unavailable" | "devices" };
 
 const readEntitlement = (userId: string) => canUse(userId, "question_unlock");
 
@@ -67,6 +69,7 @@ export async function viewQuestion(
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
+  if (!(await deps.db.deviceAllowed?.(userId) ?? true)) return { state: "refused", reason: "devices" };
   if (
     entitlement.limit === -1 ||
     (await deps.db.hasUnlock(userId, questionId)) ||
@@ -91,6 +94,7 @@ export async function unlockQuestion(
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
+  if (!(await deps.db.deviceAllowed?.(userId) ?? true)) return { state: "refused", reason: "devices" };
 
   // A Sprint opens its company without using up a free unlock.
   if (await deps.db.sprintCovers?.(userId, questionId)) {

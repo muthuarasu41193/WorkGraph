@@ -28,9 +28,9 @@ describe("routeShareMetadata", () => {
 });
 
 describe("sitemap and robots", () => {
-  it("emits only canonical-host URLs", () => {
+  it("emits only canonical-host URLs", async () => {
     delete process.env.NEXT_PUBLIC_SITE_URL;
-    const entries = sitemap();
+    const entries = await sitemap();
     assert.ok(entries.length > 0);
     for (const entry of entries) {
       const parsed = new URL(entry.url);

@@ -3,12 +3,14 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { SprintCheckout } from "@/components/billing/SprintCheckout";
+import { DeviceReset } from "@/components/growth/DeviceReset";
 import { SightingButton } from "@/components/questions/ContributeActions";
 import { PracticeForm } from "@/components/questions/PracticeForm";
 import { LabelBadge, questionFacts } from "@/components/questions/QuestionList";
 import { UnlockButton } from "@/components/questions/UnlockButton";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { paywallActive } from "@/lib/billing/sprint-store";
+import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle } from "@/lib/growth/seo";
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { practiceAvailable } from "@/lib/questions/practice-server";
@@ -26,8 +28,17 @@ async function findQuestion(id: string) {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { question } = await findQuestion((await params).id);
-  return { title: question ? `${question.title} | WorkGraph` : "Interview question | WorkGraph" };
+  const { bank, question } = await findQuestion((await params).id);
+  if (!question) return { title: "Interview question | WorkGraph", robots: { index: false, follow: false } };
+  const companyName = bank.companies.find((item) => item.slug === question.companySlug)?.name ?? "this company";
+  const description = questionDescription(question, companyName);
+  const path = `/interview-vault/questions/${question.id}`;
+  return {
+    title: questionPageTitle(question),
+    description,
+    alternates: { canonical: path },
+    openGraph: { title: question.title, description, url: path },
+  };
 }
 
 async function readView(userId: string, questionId: string): Promise<QuestionView> {
@@ -106,6 +117,17 @@ function Body({ view, questionId, offer }: { view: QuestionView | null; question
       </Panel>
     );
   }
+  if (view.state === "refused" && view.reason === "devices") {
+    return (
+      <Panel>
+        <p role="alert">
+          This account has been used on too many browsers lately, so questions are paused here. Use a browser you used
+          before, or sign out the others from your account.
+        </p>
+        <DeviceReset />
+      </Panel>
+    );
+  }
   return (
     <Panel>
       <p role="alert">This question cannot be opened on your account right now. Try again shortly.</p>
@@ -135,8 +157,15 @@ export default async function QuestionPage({ params }: Props) {
     ) : null;
   const practise = view?.state === "open" && (await practiceAvailable());
 
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Interview Vault", path: "/interview-vault" },
+    { name: `${company?.name ?? "Company"} interview preparation`, path: `/interview-vault/companies/${question.companySlug}` },
+    { name: question.title, path: `/interview-vault/questions/${question.id}` },
+  ]);
+
   return (
     <article className="mx-auto max-w-3xl space-y-5">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <header className="space-y-2">
         <Link href={`/interview-vault/companies/${question.companySlug}`} className="text-sm underline">
           {company?.name ?? "Company"} questions
