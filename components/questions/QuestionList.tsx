@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_BANK, OPEN_SOURCES } from "@/lib/questions/open-source/sources";
+import { OPEN_BANK, OPEN_SOURCES, isOpenBank } from "@/lib/questions/open-source/sources";
 import {
   DIFFICULTY_NAMES,
   DRIVE_NAMES,
@@ -77,7 +77,7 @@ export function QuestionList({
   if (questions.length === 0) {
     return (
       <p className="rounded-xl border p-6 text-sm text-muted-foreground">
-        No questions match these filters. Remove a filter to see more.
+        No questions match these filters. Remove a filter, or choose All rounds, to see more.
       </p>
     );
   }
@@ -86,7 +86,7 @@ export function QuestionList({
       {questions.map((question) => {
         const open = openQuestion(question.id);
         const source = open ? OPEN_SOURCES[open.source] : null;
-        const company = question.companySlug === OPEN_BANK.slug ? OPEN_BANK.name : companyNames?.get(question.companySlug);
+        const company = isOpenBank(question) ? OPEN_BANK.name : companyNames?.get(question.companySlug);
         return (
         <li key={question.id}>
           <Link
@@ -95,7 +95,7 @@ export function QuestionList({
             className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
           >
             <span className="flex flex-wrap items-center gap-2">
-              {source ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
+              {isOpenBank(question) ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
               <span className="font-medium">{question.title}</span>
             </span>
             <span className="text-sm text-muted-foreground">

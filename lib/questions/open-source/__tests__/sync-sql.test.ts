@@ -38,6 +38,11 @@ function openDb(db: PGlite): OpenBankDb {
       asService(`select id, status, created_at::text as "createdAt", updated_at::text as "updatedAt" from public.questions`),
     contentIds: async () =>
       (await asService<{ question_id: string }>("select question_id from public.question_content")).map((r) => r.question_id),
+    rows: (ids) =>
+      asService(
+        `select id, status, created_at::text as "createdAt", updated_at::text as "updatedAt" from public.questions where id = any($1)`,
+        [ids],
+      ),
     ensureCompany: (slug, name) => insert("question_companies", "slug", [{ slug, name }]),
     insertQuestions: (rows) => insert("questions", "id", rows),
     insertContent: (rows) => insert("question_content", "question_id", rows),

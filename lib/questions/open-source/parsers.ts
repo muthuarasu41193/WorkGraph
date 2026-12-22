@@ -65,6 +65,7 @@ export function parseReact(readme: string): RawQuestion[] {
         topic: group.topic,
         difficulty: "medium" as const,
         skills: skillTags(title, ["react", "javascript", ...group.skills]),
+        answered: true,
         sourceUrl: blobUrl(source, "README.md", githubSlug(heading[1])),
       }];
     });
@@ -89,6 +90,7 @@ export function parseJavascript(readme: string): RawQuestion[] {
       topic: "JavaScript",
       difficulty: "medium" as const,
       skills: ["javascript"],
+      answered: true,
       sourceUrl: blobUrl(source, "README.md", githubSlug(`${number}. ${heading}`)),
     }];
   });
@@ -112,7 +114,7 @@ function bullets(markdown: string): Bullet[] {
   return out;
 }
 
-function listQuestion(item: Bullet, shared: Omit<RawQuestion, "title" | "body" | "skills">, base: string[]): RawQuestion[] {
+function listQuestion(item: Bullet, shared: Omit<RawQuestion, "title" | "body" | "skills" | "answered">, base: string[]): RawQuestion[] {
   // A line ending in a colon only introduces what follows it.
   if (PERSONAL.test(item.question) || item.question.trim().endsWith(":")) return [];
   const title = cleanTitle(item.question);
@@ -122,7 +124,7 @@ function listQuestion(item: Bullet, shared: Omit<RawQuestion, "title" | "body" |
     followUps.length ? `Follow-ups:\n${followUps.join("\n")}` : "",
     "The source lists this question without a written answer.",
   ].filter(Boolean).join("\n\n");
-  return [{ ...shared, title, body: clipBody(body), skills: skillTags(title, base) }];
+  return [{ ...shared, title, body: clipBody(body), skills: skillTags(title, base), answered: false }];
 }
 
 const LINUX_SECTIONS: Record<string, { topic: string; difficulty: RawQuestion["difficulty"]; skills: string[]; role?: string }> = {
@@ -197,6 +199,7 @@ function designQuestion(title: string, body: string, path: string, extra: Partia
     topic: "System design",
     difficulty: "hard",
     skills: skillTags(title, ["system design"]),
+    answered: true,
     sourceUrl: blobUrl("system-design-primer", path),
     ...extra,
   };
@@ -229,9 +232,10 @@ export function parseDesignReadme(readme: string): RawQuestion[] {
 
   const further = [...readme.matchAll(/^\| (Design [^|[\]]+?|Return the top [^|]+?) \| \[/gm)].map((match) => {
     const title = cleanTitle(match[1]);
-    const body = `${title}.\n\nState the use cases and constraints, sketch the high-level design, detail the core components, then explain how you would scale it. The source links to reading for this question.`;
+    const body = `${title}.\n\nWorkGraph note: state the use cases and constraints, sketch the high-level design, detail the core components, then explain how you would scale it. The source links to reading for this question.`;
     return designQuestion(title, body, "README.md", {
       checklist: DESIGN_STEPS,
+      answered: false,
       sourceUrl: blobUrl("system-design-primer", "README.md", "additional-system-design-interview-questions"),
     });
   });
@@ -239,8 +243,8 @@ export function parseDesignReadme(readme: string): RawQuestion[] {
   const objects = [...readme.matchAll(/^\| (Design [^|]+?) \| \[[^\]]*\]\((solutions\/object_oriented_design\/[^)]+)\)/gm)].map(
     (match) => {
       const title = `${cleanTitle(match[1])} (object-oriented design)`;
-      const body = `${cleanTitle(match[1])} as a set of classes.\n\nName the objects, what each is responsible for, and how they work together. The source has a worked solution in Python.`;
-      return designQuestion(title, body, match[2], { topic: "Object-oriented design", difficulty: "medium" });
+      const body = `${cleanTitle(match[1])} as a set of classes.\n\nWorkGraph note: name the objects, what each is responsible for, and how they work together. The source has a worked solution in Python.`;
+      return designQuestion(title, body, match[2], { topic: "Object-oriented design", difficulty: "medium", answered: false });
     },
   );
   return [...topics, ...further, ...objects];
@@ -272,6 +276,7 @@ export function parseAlgorithm(name: string, markdown: string): RawQuestion[] {
     topic: "Data structures and algorithms",
     difficulty: "medium",
     skills: skillTags(title, ["data structures", "algorithms", subject]),
+    answered: true,
     sourceUrl: blobUrl(source, `apps/website/contents/algorithms/${name}.md`),
   }];
 }
@@ -294,6 +299,7 @@ export function parseExercise(slug: string, files: { metadata: string; descripti
     topic: "Coding exercises",
     difficulty: "medium",
     skills: skillTags(title, ["programming", "algorithms"]),
+    answered: true,
     sourceUrl: `${repoUrl(source)}/tree/HEAD/exercises/${slug}`,
   }];
 }

@@ -20,7 +20,7 @@ export default function CreditsPage() {
         <h1 className="text-2xl font-bold tracking-tight">Question credits and licences</h1>
         <p className="text-sm text-muted-foreground">
           Questions marked Open source come from these public projects. WorkGraph reformatted them as plain text and added
-          tags, and shortened the longest ones. Each question links to its original, which is free to read. None of them
+          tags, retitled some, added notes marked as WorkGraph notes, and shortened the longest ones. Each question links to its original, which is free to read. None of them
           says what any company asks, and none of these authors endorses WorkGraph.
         </p>
       </header>

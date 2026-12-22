@@ -20,6 +20,7 @@ const sample: RawQuestion = {
   difficulty: "medium",
   skills: ["react"],
   sourceUrl: "https://github.com/sudheerj/reactjs-interview-questions",
+  answered: true,
 };
 
 describe("cleaning source text", () => {
@@ -104,6 +105,23 @@ describe("quality and duplicates", () => {
 
   it("names a licence that allows commercial use for every source", () => {
     for (const source of Object.values(OPEN_SOURCES)) assert.match(source.licence, /^(MIT|CC BY 4\.0|Unlicense)$/);
+  });
+});
+
+describe("importing again", () => {
+  it("keeps the id when a title changes upstream, and keeps rows that disappeared", () => {
+    const gone = { ...sample, title: "What is a portal used for?", body: "A portal renders children elsewhere." };
+    const first = buildBank([sample, gone]);
+    const second = buildBank([{ ...sample, title: "What exactly is a higher-order component?" }], first);
+    assert.deepEqual(second.index.map((q) => q.id), first.index.map((q) => q.id));
+    assert.equal(second.index[0].title, sample.title);
+  });
+});
+
+describe("source links and reference links", () => {
+  it("keeps attribution addresses and drops reference definitions", () => {
+    assert.equal(cleanMarkdown("Source: [Patterns](https://example.com/p)"), "Source: Patterns (https://example.com/p)");
+    assert.equal(cleanMarkdown("Read [this][a] and [b].\n\n[a]: https://x.test\n[b]: https://y.test"), "Read this and b.");
   });
 });
 

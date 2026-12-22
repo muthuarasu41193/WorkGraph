@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { SprintCheckout } from "@/components/billing/SprintCheckout";
 import { DeviceReset } from "@/components/growth/DeviceReset";
 import { SightingButton } from "@/components/questions/ContributeActions";
-import { OpenSourceCredit } from "@/components/questions/OpenSourceCredit";
+import { OpenSourceCredit, OpenSourceFallbackCredit } from "@/components/questions/OpenSourceCredit";
 import { PracticeForm } from "@/components/questions/PracticeForm";
 import { LabelBadge, OpenSourceBadge, questionFacts } from "@/components/questions/QuestionList";
 import { QuestionText } from "@/components/questions/QuestionText";
@@ -16,7 +16,7 @@ import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle 
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_SOURCES } from "@/lib/questions/open-source/sources";
+import { OPEN_SOURCES, isOpenBank } from "@/lib/questions/open-source/sources";
 import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
@@ -36,8 +36,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!question) return { title: "Interview question | WorkGraph", robots: { index: false, follow: false } };
   const companyName = bank.companies.find((item) => item.slug === question.companySlug)?.name ?? "this company";
   const open = openQuestion(question.id);
-  const description = open
-    ? `${question.topic} interview practice question from ${OPEN_SOURCES[open.source].name} (${OPEN_SOURCES[open.source].licence}).`
+  const from = open ? `${OPEN_SOURCES[open.source].name} (${OPEN_SOURCES[open.source].licence})` : "a public project";
+  const description = isOpenBank(question)
+    ? `${question.topic} interview practice question from ${from}.`
     : questionDescription(question, companyName);
   const path = `/interview-vault/questions/${question.id}`;
   return {
@@ -46,6 +47,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     alternates: { canonical: path },
     openGraph: { title: question.title, description, url: path },
   };
+}
+
+/** A question its source gives no answer to is shown to everyone: there is nothing more to unlock. */
+async function freeText(id: string): Promise<string | null> {
+  if (openQuestion(id)?.answered !== false) return null;
+  const content = (await import("@/lib/questions/open-source/data/content.json")).default;
+  return (content as Record<string, { body: string }>)[id]?.body ?? null;
 }
 
 async function readView(userId: string, questionId: string): Promise<QuestionView> {
@@ -159,9 +167,11 @@ export default async function QuestionPage({ params }: Props) {
   if (!question) notFound();
 
   const user = await getSessionUser();
-  const view = user ? await readView(user.id, question.id) : null;
+  const view = user && openQuestion(question.id)?.answered !== false ? await readView(user.id, question.id) : null;
   const company = bank.companies.find((item) => item.slug === question.companySlug);
   const open = openQuestion(question.id);
+  const imported = isOpenBank(question);
+  const shownFree = await freeText(question.id);
   // Questions outside a real company have no company page to go back to.
   const back = company
     ? { name: `${company.name} interview preparation`, label: `${company.name} questions`, path: `/interview-vault/companies/${company.slug}` }
@@ -178,7 +188,7 @@ export default async function QuestionPage({ params }: Props) {
       />
     ) : null;
   // Answer feedback marks against a WorkGraph checklist, which imported questions do not have.
-  const practise = !open && view?.state === "open" && (await practiceAvailable());
+  const practise = !imported && view?.state === "open" && (await practiceAvailable());
 
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Interview Vault", path: "/interview-vault" },
@@ -195,13 +205,19 @@ export default async function QuestionPage({ params }: Props) {
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{question.title}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          {open ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
+          {imported ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
           {questionFacts(question)}
         </p>
-        {open ? null : <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>}
+        {imported ? null : <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>}
       </header>
-      {open ? <OpenSourceCredit question={open} /> : null}
-      <Body view={view} questionId={question.id} offer={offer} imported={Boolean(open)} />
+      {imported ? open ? <OpenSourceCredit question={open} /> : <OpenSourceFallbackCredit /> : null}
+      {shownFree ? (
+        <Panel>
+          <QuestionText text={shownFree} />
+        </Panel>
+      ) : (
+        <Body view={view} questionId={question.id} offer={offer} imported={imported} />
+      )}
       {practise ? <PracticeForm questionId={question.id} /> : null}
       {user && question.label === "reported" && contributionsEnabled() ? (
         <SightingButton questionId={question.id} />

@@ -27,6 +27,15 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data
   }
 }
 
+type StoredRow = { id: unknown; status: unknown; created_at: unknown; updated_at: unknown };
+
+const toRow = (row: StoredRow): ExistingRow => ({
+  id: String(row.id),
+  status: String(row.status),
+  createdAt: String(row.created_at),
+  updatedAt: String(row.updated_at),
+});
+
 export function supabaseOpenBankDb(admin: Admin): OpenBankDb {
   return {
     async existing(): Promise<ExistingRow[]> {
@@ -34,12 +43,12 @@ export function supabaseOpenBankDb(admin: Admin): OpenBankDb {
         admin.from("questions").select("id, status, created_at, updated_at")
           .eq("company_slug", OPEN_BANK.slug).order("id").range(from, to),
       );
-      return rows.map((row) => ({
-        id: String(row.id),
-        status: String(row.status),
-        createdAt: String(row.created_at),
-        updatedAt: String(row.updated_at),
-      }));
+      return rows.map(toRow);
+    },
+    async rows(ids) {
+      const { data, error } = await admin.from("questions").select("id, status, created_at, updated_at").in("id", ids);
+      check(error);
+      return (data ?? []).map(toRow);
     },
     async contentIds() {
       const rows = await readAll((from, to) =>

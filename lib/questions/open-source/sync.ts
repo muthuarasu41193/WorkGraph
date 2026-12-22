@@ -29,6 +29,8 @@ export type OpenBankDb = {
   ensureCompany(slug: string, name: string): Promise<void>;
   insertQuestions(rows: QuestionInsert[]): Promise<void>;
   insertContent(rows: ContentInsert[]): Promise<void>;
+  /** The current rows for these ids. */
+  rows(ids: string[]): Promise<ExistingRow[]>;
   /** Draft rows only. Must move updated_at, which is how a later run knows it was published. */
   publish(ids: string[]): Promise<void>;
 };
@@ -76,11 +78,9 @@ export async function syncOpenBank(
     if (lacking.length) {
       await db.insertContent(lacking.map((q) => ({ question_id: q.id, ...bank.content[q.id] })));
     }
-    const publish = batch.filter((q) => {
-      const row = rows.get(q.id);
-      return !row || neverPublished(row);
-    });
-    if (publish.length) await db.publish(publish.map((q) => q.id));
+    // Read again: another server may have published one, and staff taken it down, since the start.
+    const publish = (await db.rows(batch.map((q) => q.id))).filter(neverPublished).map((row) => row.id);
+    if (publish.length) await db.publish(publish);
     await pause();
   }
   return { written: work.length };

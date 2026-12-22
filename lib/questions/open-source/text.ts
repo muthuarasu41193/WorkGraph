@@ -36,10 +36,21 @@ function prose(text: string): string {
   // Inline code is set aside so that `<div>` in backticks survives the tag removal.
   const kept: string[] = [];
   let out = text.replace(/`([^`\n]+)`/g, (_, code: string) => `\u0000${kept.push(code) - 1}\u0000`);
+  const references = new Set<string>();
   out = out
     .replace(/<!--[\s\S]*?-->/g, "")
+    // [name]: https://... definitions, and the links that point at them.
+    .replace(/^ {0,3}\[([^\]\n]+)\]:[ \t]*\S+.*$/gm, (_, name: string) => (references.add(name.toLowerCase()), ""))
+    // Credit the source itself gave keeps its address.
+    .replace(/<a\s[^>]*href=["']?(https?:\/\/[^"'\s>]+)[^>]*>\s*(Source[^<]*)<\/a>/gi, "$2 ($1)")
+    .replace(/(Sources?(?:\(s\))?:[ \t]*)\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, "$1$2 ($3)")
+    .replace(/\[(Sources?:[^\]]*)\]\((https?:\/\/[^)\s]+)\)/g, "$1 ($2)")
     .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
     .replace(/\[((?:[^\[\]]|\[[^\]]*\])*)\]\((?:[^()]|\([^()]*\))*\)/g, "$1")
+    .replace(/\[([^\]\n]+)\]\[([^\]\n]*)\]/g, (all: string, label: string, name: string) =>
+      references.has((name || label).toLowerCase()) ? label : all,
+    )
+    .replace(/\[([^\]\n]+)\]/g, (all: string, label: string) => (references.has(label.toLowerCase()) ? label : all))
     .replace(/<\/?[a-zA-Z][^<>]*>/g, "")
     .replace(/&(lt|gt|quot|#39|nbsp|amp);/g, (entity) => ENTITIES[entity] ?? entity)
     .replace(/^\s{0,3}#{1,6}\s+/gm, "")
@@ -65,6 +76,8 @@ export function cleanMarkdown(markdown: string): string {
   const safe = markdown
     .replace(/\r\n?/g, "\n")
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    // Exercism wraps notes in ~~~~ fences. They are prose, not code.
+    .replace(/^[ \t]*~~~~.*$/gm, "")
     // ```x``` on one line is inline code, not the start of a block.
     .replace(/```([^`\n]+)```/g, "`$1`");
   return splitBlocks(safe)

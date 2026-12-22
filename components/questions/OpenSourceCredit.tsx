@@ -18,14 +18,26 @@ export function OpenSourceCredit({ question }: { question: Pick<OpenQuestionMeta
       <a href={LICENCE_URLS[source.licence]} target="_blank" rel="noopener noreferrer" className="underline">
         {source.licence}
       </a>
-      . WorkGraph reformatted the text and added tags. It is not a question any company asked, and the authors do not
-      endorse WorkGraph.{" "}
+      . Adapted by WorkGraph: edited into plain text, sometimes shortened or retitled, with tags and marked WorkGraph
+      notes added. It is not a question any company asked, and the authors do not endorse WorkGraph.{" "}
       <a href={question.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">
         Read the original free
       </a>
       {" · "}
       <Link href={CREDITS_PATH} className="underline">
         Licence notices
+      </Link>
+    </p>
+  );
+}
+
+/** For an imported row that the current bundle no longer describes. */
+export function OpenSourceFallbackCredit() {
+  return (
+    <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+      From a public open-source project, adapted by WorkGraph. It is not a question any company asked.{" "}
+      <Link href={CREDITS_PATH} className="underline">
+        Sources and licence notices
       </Link>
     </p>
   );

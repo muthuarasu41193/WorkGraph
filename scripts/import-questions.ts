@@ -73,7 +73,11 @@ const raw: RawQuestion[] = [
   ...parseLinux(read("linux-sysadmin-interview-questions", "README.md")),
 ];
 
-const bank = buildBank(raw);
+const previous = <T>(name: string): T => JSON.parse(readFileSync(join(out, name), "utf8")) as T;
+const bank = buildBank(
+  raw,
+  existsSync(join(out, "index.json")) ? { index: previous("index.json"), content: previous("content.json") } : undefined,
+);
 const write = (name: string, value: unknown) => writeFileSync(join(out, name), `${JSON.stringify(value, null, 1)}\n`);
 write("index.json", bank.index);
 write("content.json", bank.content);

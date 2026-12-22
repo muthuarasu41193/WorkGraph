@@ -76,6 +76,9 @@ export const OPEN_SOURCES = {
   },
 } as const satisfies Record<string, OpenSource>;
 
+/** True for an imported row, even one a later bundle no longer lists. */
+export const isOpenBank = (question: { companySlug: string }) => question.companySlug === OPEN_BANK.slug;
+
 export type OpenSourceId = keyof typeof OPEN_SOURCES;
 
 export function repoUrl(id: OpenSourceId): string {

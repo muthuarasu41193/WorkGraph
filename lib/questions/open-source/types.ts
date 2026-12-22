@@ -16,6 +16,8 @@ export type RawQuestion = {
   /** Lower-case skill names, for matching a job description. */
   skills: string[];
   sourceUrl: string;
+  /** False when there is only the question itself: it is shown without using a free unlock. */
+  answered: boolean;
 };
 
 /** The public facts about an imported question. Its text is kept apart. */

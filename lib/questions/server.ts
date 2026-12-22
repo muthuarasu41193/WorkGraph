@@ -57,6 +57,10 @@ export type QuestionBank = { companies: QuestionCompany[]; questions: QuestionSu
 
 const EMPTY: QuestionBank = { companies: [], questions: [] };
 
+/** Titles change rarely; reading ~1,000 rows on every page view would eat the free database's traffic. */
+const BANK_TTL_MS = 5 * 60_000;
+let cachedBank: { at: number; bank: QuestionBank } | null = null;
+
 /**
  * Every published question (titles and tags only) and the companies that have at least one.
  * The open-source bank's holding row is not a company, so it is left out of that list.
@@ -64,6 +68,7 @@ const EMPTY: QuestionBank = { companies: [], questions: [] };
 export const loadQuestionBank = cache(async (): Promise<QuestionBank> => {
   const admin = createSupabaseAdminClient();
   if (!admin) return EMPTY;
+  if (cachedBank && Date.now() - cachedBank.at < BANK_TTL_MS) return cachedBank.bank;
   try {
     const rows: SummaryRow[] = [];
     for (let from = 0; from < MAX_QUESTIONS; from += PAGE) {
@@ -94,7 +99,8 @@ export const loadQuestionBank = cache(async (): Promise<QuestionBank> => {
     const companies = (data ?? [])
       .filter((row) => used.has(String(row.slug)) && row.slug !== OPEN_BANK.slug)
       .map((row) => ({ slug: String(row.slug), name: String(row.name), jobKeys: (row.job_keys ?? []) as string[] }));
-    return { companies, questions: rows.map(toSummary) };
+    cachedBank = { at: Date.now(), bank: { companies, questions: rows.map(toSummary) } };
+    return cachedBank.bank;
   } catch (error) {
     logRouteError("questions/load", error);
     return EMPTY;
