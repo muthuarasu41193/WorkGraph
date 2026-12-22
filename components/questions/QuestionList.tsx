@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_BANK, OPEN_SOURCES, isOpenBank } from "@/lib/questions/open-source/sources";
+import { OPEN_BANK, OPEN_SOURCES, isFreeToRead, isOpenBank } from "@/lib/questions/open-source/sources";
 import {
   DIFFICULTY_NAMES,
   DRIVE_NAMES,
@@ -102,6 +102,7 @@ export function QuestionList({
               {companyNames ? `${company ?? question.companySlug} · ` : ""}
               {questionFacts(question)}
               {source ? ` · Source: ${source.name} (${source.licence})` : ""}
+              {open && isFreeToRead(open) ? " · Free to read" : ""}
             </span>
           </Link>
         </li>

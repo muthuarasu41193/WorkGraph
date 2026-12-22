@@ -69,7 +69,7 @@ export async function loadUserDetail(userId: string, now: Date = new Date()): Pr
     select("detail-grants", "access_grants", "id, kind, scope_type, scope_key, expires_at, revoked_at, reason, created_at", (q) => q.eq("user_id", userId).order("created_at", { ascending: false }).limit(50)),
     select("detail-payments", "payments", "id, plan_id, amount_paise, currency, status, granted_until, created_at", (q) => q.eq("user_id", userId).order("created_at", { ascending: false }).limit(50)),
     select("detail-usage", "feature_usage", "feature, created_at", (q) => q.eq("user_id", userId).order("created_at", { ascending: false }).limit(2000)),
-    select("detail-ai", "ai_usage", "feature, input_tokens, output_tokens, estimated_cost_usd, created_at", (q) => q.eq("user_id", userId).gte("created_at", monthSince).limit(2000)),
+    select("detail-ai", "ai_usage", "feature, input_tokens, output_tokens, estimated_cost_usd, created_at", (q) => q.eq("user_id", userId).neq("model", "quota").gte("created_at", monthSince).limit(2000)),
     select("detail-notes", "admin_notes", "id, author_id, body, created_at", (q) => q.eq("user_id", userId).order("created_at", { ascending: false }).limit(50)),
     select("detail-audit", "admin_audit_log", "id, actor_id, action, details, created_at", (q) => q.eq("target_user_id", userId).order("created_at", { ascending: false }).limit(20)),
   ]);
