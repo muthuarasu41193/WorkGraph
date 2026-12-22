@@ -21,6 +21,12 @@ export type QuestionAccessDb = {
   bonusBalance?(userId: string): Promise<number>;
   /** A running Company Sprint for this question's company. Absent means none. */
   sprintCovers?(userId: string, questionId: string): Promise<boolean>;
+  /** True for a question that is free to everyone (licence). Opening it uses nothing. */
+  isFree?(questionId: string): boolean;
+  /** Predicted questions this month, which share the free allowance. Absent means none. */
+  predictedUsed?(userId: string): Promise<number>;
+  /** Takes back an unlock paid from the free month. False when it was not one (an earned unlock). */
+  revokeFreeUnlock?(userId: string, questionId: string): Promise<boolean>;
   /** False when this browser is over the account's device limit. Absent means allowed. */
   deviceAllowed?(userId: string): Promise<boolean>;
 };
@@ -38,6 +44,8 @@ export type QuestionView =
   | { state: "limit"; allowance: Allowance }
   | { state: "not_found" }
   | { state: "refused"; reason: "suspended" | "blocked" | "disabled" | "unavailable" | "devices" };
+
+const NO_ALLOWANCE_NEEDED: Allowance = { used: 0, limit: -1, resetsAt: null };
 
 const readEntitlement = (userId: string) => canUse(userId, "question_unlock");
 
@@ -66,6 +74,7 @@ export async function viewQuestion(
   if (!uuidSchema.safeParse(userId).success || !uuidSchema.safeParse(questionId).success) {
     return { state: "not_found" };
   }
+  if (deps.db.isFree?.(questionId)) return open(deps, questionId, NO_ALLOWANCE_NEEDED);
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
@@ -91,6 +100,7 @@ export async function unlockQuestion(
   if (!uuidSchema.safeParse(userId).success || !uuidSchema.safeParse(questionId).success) {
     return { state: "not_found" };
   }
+  if (deps.db.isFree?.(questionId)) return open(deps, questionId, NO_ALLOWANCE_NEEDED);
   const entitlement = await (deps.entitlement ?? readEntitlement)(userId);
   const refused = refusal(entitlement);
   if (refused) return refused;
@@ -101,9 +111,20 @@ export async function unlockQuestion(
     return open(deps, questionId, allowanceOf(entitlement));
   }
 
-  const result = await deps.db.unlock(userId, questionId, entitlement.limit);
+  // The database counts unlocks only, so predicted questions come off the limit here.
+  const predicted = entitlement.limit === -1 ? 0 : ((await deps.db.predictedUsed?.(userId)) ?? 0);
+  const limit = entitlement.limit === -1 ? -1 : Math.max(0, entitlement.limit - predicted);
+  const result = await deps.db.unlock(userId, questionId, limit);
   if (result.status === "not_found") return { state: "not_found" };
-  const allowance = allowanceOf(entitlement, result.used);
+  let spent = predicted;
+  if (result.status === "unlocked" && entitlement.limit !== -1) {
+    // Predicted questions may have been written since the check above.
+    spent = (await deps.db.predictedUsed?.(userId)) ?? 0;
+    if (result.used + spent > entitlement.limit && (await deps.db.revokeFreeUnlock?.(userId, questionId))) {
+      return { state: "limit", allowance: allowanceOf(entitlement, entitlement.limit) };
+    }
+  }
+  const allowance = allowanceOf(entitlement, result.used + spent);
   if (result.status === "limit") return { state: "limit", allowance };
   return open(deps, questionId, allowance);
 }

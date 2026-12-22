@@ -7,6 +7,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { uuidSchema } from "@/lib/validation/primitives";
 
 import { isPaidFeature, type PaidFeature } from "./features";
+import { predictedSince } from "./predicted-ledger";
 
 export type UsageCountQuery = (userId: string, feature: PaidFeature, sinceIso: string) => Promise<number>;
 export type UsageInsert = (userId: string, feature: PaidFeature) => Promise<void>;
@@ -27,7 +28,18 @@ function assertUsageArgs(userId: string, feature: string): asserts feature is Pa
   }
 }
 
+/** Free-month question unlocks alone, without predicted questions. */
+export async function unlocksSince(userId: string, since: Date): Promise<number> {
+  return ledgerCount(userId, "question_unlock", since.toISOString());
+}
+
 async function defaultCount(userId: string, feature: PaidFeature, sinceIso: string): Promise<number> {
+  const count = await ledgerCount(userId, feature, sinceIso);
+  // Predicted questions share the free month with unlocks.
+  return feature === "question_unlock" ? count + (await predictedSince(userId, new Date(sinceIso))) : count;
+}
+
+async function ledgerCount(userId: string, feature: PaidFeature, sinceIso: string): Promise<number> {
   const admin = createSupabaseAdminClient();
   if (!admin) throw new UsageError("usage_count_failed");
 
@@ -64,8 +76,9 @@ async function defaultCount(userId: string, feature: PaidFeature, sinceIso: stri
       .limit(1));
   }
 
-  if (error && feature === "question_unlock" && isMissingRelationError(error)) return 0;
-  if (error) throw new UsageError("usage_count_failed");
+  const noUnlocks = error && feature === "question_unlock" && isMissingRelationError(error);
+  if (noUnlocks) count = 0;
+  else if (error) throw new UsageError("usage_count_failed");
   if (typeof count !== "number" || !Number.isFinite(count) || count < 0) {
     throw new UsageError("usage_count_failed");
   }

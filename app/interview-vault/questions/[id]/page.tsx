@@ -16,7 +16,7 @@ import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle 
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_SOURCES, isOpenBank } from "@/lib/questions/open-source/sources";
+import { OPEN_SOURCES, isFreeToRead, isOpenBank } from "@/lib/questions/open-source/sources";
 import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
@@ -49,11 +49,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** A question its source gives no answer to is shown to everyone: there is nothing more to unlock. */
-async function freeText(id: string): Promise<string | null> {
-  if (openQuestion(id)?.answered !== false) return null;
+/** CC BY questions, and ones with no answer to unlock, are shown to everyone, signed in or not. */
+async function freeText(id: string): Promise<{ body: string; checklist: string[] } | null> {
+  const meta = openQuestion(id);
+  if (!meta || !isFreeToRead(meta)) return null;
   const content = (await import("@/lib/questions/open-source/data/content.json")).default;
-  return (content as Record<string, { body: string }>)[id]?.body ?? null;
+  return (content as Record<string, { body: string; checklist: string[] }>)[id] ?? null;
 }
 
 async function readView(userId: string, questionId: string): Promise<QuestionView> {
@@ -167,11 +168,11 @@ export default async function QuestionPage({ params }: Props) {
   if (!question) notFound();
 
   const user = await getSessionUser();
-  const view = user && openQuestion(question.id)?.answered !== false ? await readView(user.id, question.id) : null;
+  const shownFree = await freeText(question.id);
+  const view = user && !shownFree ? await readView(user.id, question.id) : null;
   const company = bank.companies.find((item) => item.slug === question.companySlug);
   const open = openQuestion(question.id);
   const imported = isOpenBank(question);
-  const shownFree = await freeText(question.id);
   // Questions outside a real company have no company page to go back to.
   const back = company
     ? { name: `${company.name} interview preparation`, label: `${company.name} questions`, path: `/interview-vault/companies/${company.slug}` }
@@ -213,7 +214,15 @@ export default async function QuestionPage({ params }: Props) {
       {imported ? open ? <OpenSourceCredit question={open} /> : <OpenSourceFallbackCredit /> : null}
       {shownFree ? (
         <Panel>
-          <QuestionText text={shownFree} />
+          <p className="text-sm text-muted-foreground">Free to read. It does not use a free question.</p>
+          <QuestionText text={shownFree.body} />
+          {shownFree.checklist.length > 0 ? (
+            <ul className="list-disc space-y-1 pl-5">
+              {shownFree.checklist.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          ) : null}
         </Panel>
       ) : (
         <Body view={view} questionId={question.id} offer={offer} imported={imported} />

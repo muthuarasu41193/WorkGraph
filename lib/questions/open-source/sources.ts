@@ -76,6 +76,15 @@ export const OPEN_SOURCES = {
   },
 } as const satisfies Record<string, OpenSource>;
 
+/**
+ * Imported questions anyone may read, without an account or an unlock. CC BY forbids adding
+ * restrictions on reuse, so those are never behind the free limit. A question its source gives
+ * no answer to has nothing more to unlock.
+ */
+export function isFreeToRead(question: { source: OpenSourceId; answered: boolean }): boolean {
+  return !question.answered || OPEN_SOURCES[question.source].licence.startsWith("CC BY");
+}
+
 /** True for an imported row, even one a later bundle no longer lists. */
 export const isOpenBank = (question: { companySlug: string }) => question.companySlug === OPEN_BANK.slug;
 

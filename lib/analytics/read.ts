@@ -126,7 +126,7 @@ export const readUsage = (now: Date) =>
   }));
 
 export const readAi = (now: Date) =>
-  section<AiRow>("analytics-ai", "ai_usage", "user_id, feature, estimated_cost_usd, cost_is_estimate, status, error_code, created_at", ROW_CAPS.ai, (q) => q.gte("created_at", sinceIso(now, AI_WINDOW_DAYS)), (r) => ({
+  section<AiRow>("analytics-ai", "ai_usage", "user_id, feature, estimated_cost_usd, cost_is_estimate, status, error_code, created_at", ROW_CAPS.ai, (q) => q.neq("model", "quota").gte("created_at", sinceIso(now, AI_WINDOW_DAYS)), (r) => ({
     userId: str(r.user_id),
     feature: String(r.feature ?? ""),
     costUsd: num(r.estimated_cost_usd),

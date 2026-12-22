@@ -42,7 +42,14 @@ export default async function QuestionsPage({ searchParams }: Props) {
         <h1 className="text-2xl font-bold tracking-tight">Interview questions</h1>
         <p className="text-sm text-muted-foreground">
           Every title is free to browse. A free account opens 5 full questions with answer checklists each month; a
-          Pass opens all of them. <Link href="/pricing" className="underline">See prices</Link>
+          Pass opens all of them. Open-source questions under CC BY are always free to read.{" "}
+          <Link href="/pricing" className="underline">See prices</Link>
+        </p>
+        <p className="text-sm">
+          <Link href="/interview-vault/questions/for-job" className="underline">
+            Paste a job description
+          </Link>{" "}
+          to get questions for that job.
         </p>
         <p className="text-sm text-muted-foreground">
           Technical rounds are shown first. Choose a round to see aptitude, managerial or HR questions.
