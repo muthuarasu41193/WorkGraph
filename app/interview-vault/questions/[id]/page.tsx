@@ -5,14 +5,18 @@ import { notFound, redirect } from "next/navigation";
 import { SprintCheckout } from "@/components/billing/SprintCheckout";
 import { DeviceReset } from "@/components/growth/DeviceReset";
 import { SightingButton } from "@/components/questions/ContributeActions";
+import { OpenSourceCredit } from "@/components/questions/OpenSourceCredit";
 import { PracticeForm } from "@/components/questions/PracticeForm";
-import { LabelBadge, questionFacts } from "@/components/questions/QuestionList";
+import { LabelBadge, OpenSourceBadge, questionFacts } from "@/components/questions/QuestionList";
+import { QuestionText } from "@/components/questions/QuestionText";
 import { UnlockButton } from "@/components/questions/UnlockButton";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { paywallActive } from "@/lib/billing/sprint-store";
 import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle } from "@/lib/growth/seo";
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
+import { openQuestion } from "@/lib/questions/open-source/data";
+import { OPEN_SOURCES } from "@/lib/questions/open-source/sources";
 import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
@@ -31,7 +35,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { bank, question } = await findQuestion((await params).id);
   if (!question) return { title: "Interview question | WorkGraph", robots: { index: false, follow: false } };
   const companyName = bank.companies.find((item) => item.slug === question.companySlug)?.name ?? "this company";
-  const description = questionDescription(question, companyName);
+  const open = openQuestion(question.id);
+  const description = open
+    ? `${question.topic} interview practice question from ${OPEN_SOURCES[open.source].name} (${OPEN_SOURCES[open.source].licence}).`
+    : questionDescription(question, companyName);
   const path = `/interview-vault/questions/${question.id}`;
   return {
     title: questionPageTitle(question),
@@ -59,7 +66,17 @@ function Panel({ children }: { children: React.ReactNode }) {
   return <section className="space-y-3 rounded-xl border bg-card p-5">{children}</section>;
 }
 
-function Body({ view, questionId, offer }: { view: QuestionView | null; questionId: string; offer: React.ReactNode }) {
+function Body({
+  view,
+  questionId,
+  offer,
+  imported,
+}: {
+  view: QuestionView | null;
+  questionId: string;
+  offer: React.ReactNode;
+  imported: boolean;
+}) {
   if (!view) {
     return (
       <Panel>
@@ -74,8 +91,8 @@ function Body({ view, questionId, offer }: { view: QuestionView | null; question
   if (view.state === "open") {
     return (
       <Panel>
-        <h2 className="text-lg font-semibold">Question</h2>
-        <p className="whitespace-pre-wrap">{view.content.body}</p>
+        <h2 className="text-lg font-semibold">{imported ? "Question and notes from the source" : "Question"}</h2>
+        {imported ? <QuestionText text={view.content.body} /> : <p className="whitespace-pre-wrap">{view.content.body}</p>}
         {view.content.checklist.length > 0 ? (
           <>
             <h2 className="text-lg font-semibold">A strong answer covers</h2>
@@ -144,6 +161,11 @@ export default async function QuestionPage({ params }: Props) {
   const user = await getSessionUser();
   const view = user ? await readView(user.id, question.id) : null;
   const company = bank.companies.find((item) => item.slug === question.companySlug);
+  const open = openQuestion(question.id);
+  // Questions outside a real company have no company page to go back to.
+  const back = company
+    ? { name: `${company.name} interview preparation`, label: `${company.name} questions`, path: `/interview-vault/companies/${company.slug}` }
+    : { name: "Interview questions", label: "All questions", path: "/interview-vault/questions" };
 
   const selling = view?.state === "limit" ? await paywallActive() : false;
   const offer =
@@ -155,11 +177,12 @@ export default async function QuestionPage({ params }: Props) {
         loginHref={`/login?next=${encodeURIComponent(`/interview-vault/questions/${question.id}`)}`}
       />
     ) : null;
-  const practise = view?.state === "open" && (await practiceAvailable());
+  // Answer feedback marks against a WorkGraph checklist, which imported questions do not have.
+  const practise = !open && view?.state === "open" && (await practiceAvailable());
 
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Interview Vault", path: "/interview-vault" },
-    { name: `${company?.name ?? "Company"} interview preparation`, path: `/interview-vault/companies/${question.companySlug}` },
+    { name: back.name, path: back.path },
     { name: question.title, path: `/interview-vault/questions/${question.id}` },
   ]);
 
@@ -167,17 +190,18 @@ export default async function QuestionPage({ params }: Props) {
     <article className="mx-auto max-w-3xl space-y-5">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <header className="space-y-2">
-        <Link href={`/interview-vault/companies/${question.companySlug}`} className="text-sm underline">
-          {company?.name ?? "Company"} questions
+        <Link href={back.path} className="text-sm underline">
+          {back.label}
         </Link>
         <h1 className="text-2xl font-bold tracking-tight">{question.title}</h1>
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          <LabelBadge label={question.label} />
+          {open ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
           {questionFacts(question)}
         </p>
-        <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>
+        {open ? null : <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>}
       </header>
-      <Body view={view} questionId={question.id} offer={offer} />
+      {open ? <OpenSourceCredit question={open} /> : null}
+      <Body view={view} questionId={question.id} offer={offer} imported={Boolean(open)} />
       {practise ? <PracticeForm questionId={question.id} /> : null}
       {user && question.label === "reported" && contributionsEnabled() ? (
         <SightingButton questionId={question.id} />

@@ -7,6 +7,7 @@ import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
 import { LabelKey } from "@/components/questions/QuestionList";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isFilteredView } from "@/lib/growth/seo";
+import { openQuestion } from "@/lib/questions/open-source/data";
 import { parseFilters } from "@/lib/questions/filters";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank } from "@/lib/questions/server";
@@ -16,7 +17,7 @@ export const dynamic = "force-dynamic";
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const description = "Practise interview questions by company, role and round.";
+  const description = "Practise technical interview questions by company, role, topic and round.";
   return {
     title: "Interview questions by company | WorkGraph",
     description,
@@ -43,7 +44,13 @@ export default async function QuestionsPage({ searchParams }: Props) {
           Every title is free to browse. A free account opens 5 full questions with answer checklists each month; a
           Pass opens all of them. <Link href="/pricing" className="underline">See prices</Link>
         </p>
-        <LabelKey hasReported={bank.questions.some((question) => question.label === "reported")} />
+        <p className="text-sm text-muted-foreground">
+          Technical rounds are shown first. Choose a round to see aptitude, managerial or HR questions.
+        </p>
+        <LabelKey
+          hasReported={bank.questions.some((question) => question.label === "reported")}
+          hasOpenSource={bank.questions.some((question) => openQuestion(question.id))}
+        />
         {contributionsEnabled() ? (
           <p className="text-sm">
             Interviewed lately?{" "}
