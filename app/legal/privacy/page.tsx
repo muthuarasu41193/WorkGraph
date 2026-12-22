@@ -282,6 +282,13 @@ export default function PrivacyPolicyPage() {
                 request and when.
               </p>
               <p>
+                If you paste a job description to get practice questions and our question bank does not
+                cover it, the text (with email addresses, phone numbers and links removed) is sent to Groq
+                to write questions. We do not save the job description or the questions, only that you
+                made the request, how many questions it gave and when. Your browser keeps the latest
+                questions.
+              </p>
+              <p>
                 <strong>Right to object:</strong> email {PRIVACY_EMAIL} with the subject line
                 &quot;Object to automated matching&quot;. There is no switch that turns matching off
                 while the account stays open. Deleting the account removes the profile, resume text,

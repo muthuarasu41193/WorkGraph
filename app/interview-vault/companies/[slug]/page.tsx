@@ -3,9 +3,11 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
 import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
-import { LabelKey } from "@/components/questions/QuestionList";
+import { LabelKey, QuestionList } from "@/components/questions/QuestionList";
 import { breadcrumbJsonLd, isFilteredView, jsonLdString } from "@/lib/growth/seo";
 import { parseFilters } from "@/lib/questions/filters";
+import { matchOpenJobs, toBankQuestions } from "@/lib/questions/match/match";
+import { openQuestion } from "@/lib/questions/open-source/data";
 import { loadCompanyJobs, loadQuestionBank } from "@/lib/questions/server";
 
 export const dynamic = "force-dynamic";
@@ -43,6 +45,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   const questions = bank.questions.filter((question) => question.companySlug === company.slug);
   const [jobs, search] = await Promise.all([loadCompanyJobs(company.jobKeys), searchParams]);
   const filters = { ...parseFilters(search), company: undefined };
+  const matched = matchOpenJobs(jobs, toBankQuestions(bank.questions, openQuestion));
 
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Interview Vault", path: "/interview-vault" },
@@ -65,6 +68,19 @@ export default async function CompanyPage({ params, searchParams }: Props) {
       </header>
 
       <QuestionBrowser path={`/interview-vault/companies/${company.slug}`} questions={questions} filters={filters} />
+
+      {matched.length > 0 ? (
+        <section aria-labelledby="job-matched" className="space-y-3">
+          <h2 id="job-matched" className="text-lg font-semibold">
+            Matched to the job description
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            Practice questions from public projects, picked for the skills in {company.name}&rsquo;s open job posts below.{" "}
+            {company.name} did not write them and is not known to have asked them.
+          </p>
+          <QuestionList questions={matched} />
+        </section>
+      ) : null}
 
       {jobs.length > 0 ? (
         <section aria-labelledby="open-jobs" className="space-y-3">

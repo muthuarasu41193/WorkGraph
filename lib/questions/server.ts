@@ -7,11 +7,15 @@ import { cache } from "react";
 
 import { listActiveSprints } from "@/lib/billing/sprint-store";
 import { deviceAllowed } from "@/lib/growth/devices";
+import { utcMonthWindow } from "@/lib/access/limits";
 import { isMissingColumnError, isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
+import { predictedSince } from "@/lib/subscription/predicted-ledger";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 
 import type { QuestionAccessDb, UnlockStatus } from "./access";
+import { openQuestion } from "./open-source/data";
+import { isFreeToRead, OPEN_BANK } from "./open-source/sources";
 import type { QuestionCompany, QuestionSummary } from "./taxonomy";
 
 const SUMMARY_COLUMNS =
@@ -56,10 +60,18 @@ export type QuestionBank = { companies: QuestionCompany[]; questions: QuestionSu
 
 const EMPTY: QuestionBank = { companies: [], questions: [] };
 
-/** Every published question (titles and tags only) and the companies that have at least one. */
+/** Titles change rarely; reading ~1,000 rows on every page view would eat the free database's traffic. */
+const BANK_TTL_MS = 5 * 60_000;
+let cachedBank: { at: number; bank: QuestionBank } | null = null;
+
+/**
+ * Every published question (titles and tags only) and the companies that have at least one.
+ * The open-source bank's holding row is not a company, so it is left out of that list.
+ */
 export const loadQuestionBank = cache(async (): Promise<QuestionBank> => {
   const admin = createSupabaseAdminClient();
   if (!admin) return EMPTY;
+  if (cachedBank && Date.now() - cachedBank.at < BANK_TTL_MS) return cachedBank.bank;
   try {
     const rows: SummaryRow[] = [];
     for (let from = 0; from < MAX_QUESTIONS; from += PAGE) {
@@ -88,9 +100,10 @@ export const loadQuestionBank = cache(async (): Promise<QuestionBank> => {
     }
     const used = new Set(rows.map((row) => row.company_slug));
     const companies = (data ?? [])
-      .filter((row) => used.has(String(row.slug)))
+      .filter((row) => used.has(String(row.slug)) && row.slug !== OPEN_BANK.slug)
       .map((row) => ({ slug: String(row.slug), name: String(row.name), jobKeys: (row.job_keys ?? []) as string[] }));
-    return { companies, questions: rows.map(toSummary) };
+    cachedBank = { at: Date.now(), bank: { companies, questions: rows.map(toSummary) } };
+    return cachedBank.bank;
   } catch (error) {
     logRouteError("questions/load", error);
     return EMPTY;
@@ -114,7 +127,7 @@ export const questionBankAvailable = cache(async (): Promise<boolean> => {
   }
 });
 
-export type CompanyJob = { id: string; title: string; location: string | null; applyUrl: string };
+export type CompanyJob = { id: string; title: string; location: string | null; applyUrl: string; description: string };
 
 /** Newest open listings for a company. No listings, or no job columns yet, means an empty list. */
 export async function loadCompanyJobs(jobKeys: readonly string[]): Promise<CompanyJob[]> {
@@ -122,7 +135,7 @@ export async function loadCompanyJobs(jobKeys: readonly string[]): Promise<Compa
   if (!admin || jobKeys.length === 0) return [];
   const { data, error } = await admin
     .from("jobs")
-    .select("id, title, location, apply_url")
+    .select("id, title, location, apply_url, description")
     .in("company_key", [...jobKeys])
     .eq("is_community", false)
     .order("posted_at", { ascending: false, nullsFirst: false })
@@ -138,6 +151,7 @@ export async function loadCompanyJobs(jobKeys: readonly string[]): Promise<Compa
       title: String(row.title),
       location: row.location ? String(row.location) : null,
       applyUrl: String(row.apply_url),
+      description: String(row.description ?? ""),
     }));
 }
 
@@ -149,6 +163,26 @@ function requireAdmin() {
 
 export const supabaseQuestionAccessDb: QuestionAccessDb = {
   deviceAllowed: (userId) => deviceAllowed(userId),
+  predictedUsed: (userId) => predictedSince(userId, utcMonthWindow(new Date()).since),
+  async revokeFreeUnlock(userId, questionId) {
+    const { data, error } = await requireAdmin()
+      .from("question_unlocks")
+      .delete()
+      .eq("user_id", userId)
+      .eq("question_id", questionId)
+      .eq("source", "free")
+      .select("question_id");
+    // Before the contribute migration there is no source column; leave the unlock.
+    if (error) {
+      if (isMissingColumnError(error)) return false;
+      throw error;
+    }
+    return (data ?? []).length > 0;
+  },
+  isFree: (questionId) => {
+    const meta = openQuestion(questionId);
+    return meta !== null && isFreeToRead(meta);
+  },
 
   async hasUnlock(userId, questionId) {
     const { data, error } = await requireAdmin()
