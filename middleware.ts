@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { hideAdminFromSignedOut } from "./lib/admin/edge";
+import { DEVICE_COOKIE, DEVICE_COOKIE_DAYS, isDeviceId, needsDeviceCookie } from "./lib/growth/device-cookie";
 import { resolveCanonicalHostRedirect } from "./lib/site-url";
 
 const AUTH_PROVIDER = (
@@ -52,6 +53,16 @@ export async function middleware(request: NextRequest) {
     }
   }
 
+  // Device limit (off by default): give a browser a random id the first time it opens paid pages.
+  const newDeviceId =
+    process.env.DEVICE_LIMITS_ENABLED?.trim().toLowerCase() === "true" &&
+    needsDeviceCookie(request.nextUrl.pathname) &&
+    request.cookies.getAll().some((cookie) => cookie.name.startsWith("sb-")) &&
+    !isDeviceId(request.cookies.get(DEVICE_COOKIE)?.value)
+      ? crypto.randomUUID()
+      : null;
+  // Only signed-in browsers (an auth cookie is present) get an id; one minted now is not counted yet.
+
   let supabaseResponse = NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -83,6 +94,15 @@ export async function middleware(request: NextRequest) {
     return NextResponse.rewrite(new URL("/_admin-not-found", request.url));
   }
 
+  if (newDeviceId) {
+    supabaseResponse.cookies.set(DEVICE_COOKIE, newDeviceId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: DEVICE_COOKIE_DAYS * 86_400,
+    });
+  }
   return supabaseResponse;
 }
 

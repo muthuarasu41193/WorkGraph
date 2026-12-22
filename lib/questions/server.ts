@@ -6,6 +6,7 @@
 import { cache } from "react";
 
 import { listActiveSprints } from "@/lib/billing/sprint-store";
+import { deviceAllowed } from "@/lib/growth/devices";
 import { isMissingColumnError, isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -147,6 +148,8 @@ function requireAdmin() {
 }
 
 export const supabaseQuestionAccessDb: QuestionAccessDb = {
+  deviceAllowed: (userId) => deviceAllowed(userId),
+
   async hasUnlock(userId, questionId) {
     const { data, error } = await requireAdmin()
       .from("question_unlocks")

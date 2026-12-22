@@ -106,6 +106,16 @@ export default function PrivacyPolicyPage() {
                   store in the product.
                 </li>
                 <li>
+                  <strong>Reminders, ambassadors and device limit:</strong> if you turn on interview
+                  reminders, a record that you said yes (and when), a secret unsubscribe link, and which
+                  reminders were sent; we email your account address 3 days and 1 day before an
+                  interview date in your tracker, and you can stop them with the link in each email or
+                  on your Countdown page. If you apply as a campus ambassador, your college name and the
+                  number of sign-ups through your link. Where the device limit is on, a random browser
+                  id in a cookie; we store only a one-way hash of it, to count the browsers an account
+                  uses. None of this is sold or shared for advertising.
+                </li>
+                <li>
                   <strong>Device / analytics:</strong> cookie consent stored in your browser, IP and
                   user-agent on security-relevant requests, and coarse usage needed to keep the
                   service running. We do not run a third-party advertising pixel.

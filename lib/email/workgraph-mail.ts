@@ -11,6 +11,8 @@ export type SendEmailInput = {
   subject: string;
   html: string;
   text?: string;
+  /** Extra mail headers, such as List-Unsubscribe. */
+  headers?: Record<string, string>;
 };
 
 export type SendEmailResult = { ok: true } | { ok: false; error: string };
@@ -53,6 +55,7 @@ export async function sendWorkgraphEmail(input: SendEmailInput): Promise<SendEma
         subject: input.subject,
         html: input.html,
         text: input.text,
+        ...(input.headers ? { headers: input.headers } : {}),
       }),
     });
 

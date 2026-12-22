@@ -57,6 +57,18 @@ export default function CookiePolicyPage() {
                     "180 days, or until you change/clear the choice",
                   ],
                   [
+                    "wg_did (first-party cookie, only when the device limit is on)",
+                    "Strictly necessary",
+                    "A random id for this browser, so an account's browsers can be counted to limit shared logins. Only a one-way hash is stored on our servers",
+                    "1 year, or until you clear it",
+                  ],
+                  [
+                    "wg_ref (first-party cookie, only after opening a campus ambassador link)",
+                    "Functional",
+                    "Remembers which ambassador's link you used until you sign up, then is deleted",
+                    "30 days, or until you sign up",
+                  ],
+                  [
                     "Theme / UI preferences (if set)",
                     "Functional",
                     "Remember dark/light or dashboard layout choices",

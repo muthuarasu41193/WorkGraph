@@ -6,18 +6,26 @@ import { CompanyRequestForm } from "@/components/questions/ContributeActions";
 import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
 import { LabelKey } from "@/components/questions/QuestionList";
 import { getSessionUser } from "@/lib/auth/session-server";
+import { isFilteredView } from "@/lib/growth/seo";
 import { parseFilters } from "@/lib/questions/filters";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank } from "@/lib/questions/server";
 
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "Interview questions by company | WorkGraph",
-  description: "Practise interview questions by company, role and round.",
-};
-
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
+  const description = "Practise interview questions by company, role and round.";
+  return {
+    title: "Interview questions by company | WorkGraph",
+    description,
+    alternates: { canonical: "/interview-vault/questions" },
+    openGraph: { title: "Interview questions by company", description, url: "/interview-vault/questions" },
+    // Filtered lists repeat the main list.
+    robots: isFilteredView(await searchParams) ? { index: false, follow: true } : undefined,
+  };
+}
 
 export default async function QuestionsPage({ searchParams }: Props) {
   const bank = await loadQuestionBank();

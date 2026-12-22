@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { QuestionBrowser } from "@/components/questions/QuestionBrowser";
 import { LabelKey } from "@/components/questions/QuestionList";
+import { breadcrumbJsonLd, isFilteredView, jsonLdString } from "@/lib/growth/seo";
 import { parseFilters } from "@/lib/questions/filters";
 import { loadCompanyJobs, loadQuestionBank } from "@/lib/questions/server";
 
@@ -19,12 +20,18 @@ async function findCompany(slug: string) {
   return { bank, company: bank.companies.find((item) => item.slug === slug) ?? null };
 }
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
   const { company } = await findCompany((await params).slug);
-  if (!company) return { title: "Interview questions | WorkGraph" };
+  if (!company) return { title: "Interview questions | WorkGraph", robots: { index: false, follow: false } };
+  const description = `Practice questions and open jobs for ${company.name}. WorkGraph is not affiliated with ${company.name}.`;
+  const path = `/interview-vault/companies/${company.slug}`;
   return {
     title: `${company.name} interview preparation | WorkGraph`,
-    description: `Practice questions and open jobs for ${company.name}. WorkGraph is not affiliated with ${company.name}.`,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title: `${company.name} interview preparation`, description, url: path },
+    // Filtered lists repeat the main list.
+    robots: isFilteredView(await searchParams) ? { index: false, follow: true } : undefined,
   };
 }
 
@@ -37,8 +44,15 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   const [jobs, search] = await Promise.all([loadCompanyJobs(company.jobKeys), searchParams]);
   const filters = { ...parseFilters(search), company: undefined };
 
+  const breadcrumbs = breadcrumbJsonLd([
+    { name: "Interview Vault", path: "/interview-vault" },
+    { name: "Interview questions", path: "/interview-vault/questions" },
+    { name: `${company.name} interview preparation`, path: `/interview-vault/companies/${company.slug}` },
+  ]);
+
   return (
     <div className="space-y-6">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <header className="space-y-2">
         <Link href="/interview-vault/questions" className="text-sm underline">
           All companies
