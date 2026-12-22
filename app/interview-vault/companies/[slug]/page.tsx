@@ -75,7 +75,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
             Matched to the job description
           </h2>
           <p className="text-sm text-muted-foreground">
-            Practice questions from public projects, picked for the skills in {company.name}&rsquo;s open job posts below.{" "}
+            Practice questions written by WorkGraph or taken from public projects, picked for the skills in {company.name}&rsquo;s open job posts below.{" "}
             {company.name} did not write them and is not known to have asked them.
           </p>
           <QuestionList questions={matched} />

@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_BANK, OPEN_SOURCES, isFreeToRead, isOpenBank } from "@/lib/questions/open-source/sources";
+import { OPEN_BANK, isFreeToRead, isImportedSource, isOpenBank, sourceLabel } from "@/lib/questions/open-source/sources";
 import {
   DIFFICULTY_NAMES,
   DRIVE_NAMES,
@@ -85,7 +85,7 @@ export function QuestionList({
     <ul className="divide-y rounded-xl border bg-card">
       {questions.map((question) => {
         const open = openQuestion(question.id);
-        const source = open ? OPEN_SOURCES[open.source] : null;
+        const ours = open !== null && !isImportedSource(open.source);
         const company = isOpenBank(question) ? OPEN_BANK.name : companyNames?.get(question.companySlug);
         return (
         <li key={question.id}>
@@ -95,13 +95,13 @@ export function QuestionList({
             className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
           >
             <span className="flex flex-wrap items-center gap-2">
-              {isOpenBank(question) ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
+              {isOpenBank(question) && !ours ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
               <span className="font-medium">{question.title}</span>
             </span>
             <span className="text-sm text-muted-foreground">
               {companyNames ? `${company ?? question.companySlug} · ` : ""}
               {questionFacts(question)}
-              {source ? ` · Source: ${source.name} (${source.licence})` : ""}
+              {open ? ` · Source: ${sourceLabel(open.source)}` : ""}
               {open && isFreeToRead(open) ? " · Free to read" : ""}
             </span>
           </Link>

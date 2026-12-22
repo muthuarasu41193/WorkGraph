@@ -10,7 +10,7 @@ import { supabasePredictedLedger } from "@/lib/subscription/predicted-ledger";
 import { unlocksSince } from "@/lib/subscription/usage";
 
 import { openQuestion } from "../open-source/data";
-import { isFreeToRead, OPEN_SOURCES } from "../open-source/sources";
+import { isFreeToRead, sourceLabel } from "../open-source/sources";
 import { loadQuestionBank } from "../server";
 
 import type { MatchDeps } from "./service";
@@ -18,8 +18,7 @@ import type { MatchDeps } from "./service";
 export function sourceCredit(id: string): { source: string; freeToRead: boolean } {
   const meta = openQuestion(id);
   if (!meta) return { source: "", freeToRead: false };
-  const source = OPEN_SOURCES[meta.source];
-  return { source: `${source.name} (${source.licence})`, freeToRead: isFreeToRead(meta) };
+  return { source: sourceLabel(meta.source), freeToRead: isFreeToRead(meta) };
 }
 
 export function productionMatchDeps(): MatchDeps {

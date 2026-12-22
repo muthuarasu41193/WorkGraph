@@ -1,10 +1,10 @@
 import type { Difficulty, Round } from "../taxonomy";
 
-import type { OpenSourceId } from "./sources";
+import type { SourceId } from "./sources";
 
 /** One question as a parser read it, before quality checks. */
 export type RawQuestion = {
-  source: OpenSourceId;
+  source: SourceId;
   title: string;
   /** Plain text. Code stays inside ``` fences. */
   body: string;

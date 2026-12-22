@@ -303,3 +303,133 @@ export function parseExercise(slug: string, files: { metadata: string; descripti
     sourceUrl: `${repoUrl(source)}/tree/HEAD/exercises/${slug}`,
   }];
 }
+
+// ---------------------------------------------------------------- WorkGraph's own practice questions
+const DIFFICULTY_LINE = new Set(["easy", "medium", "hard"]);
+
+/**
+ * WorkGraph's private practice files: "## topic | role | skill", then "### question", a difficulty line and "- " points a
+ * strong answer covers. Our own text, so it is taken as written. The files are not in this repository.
+ */
+export function parsePractice(markdown: string): RawQuestion[] {
+  return sections(markdown, /^## (.+?)\s*$/).flatMap(({ match, text }) => {
+    const [topic, role, skill] = match[1].split("|").map((part) => part.trim());
+    if (!topic || !role || !skill) throw new Error(`practice heading needs "topic | role | skill": ${match[1]}`);
+    return sections(text, /^### (.+?)\s*$/).map(({ match: heading, text: rest }) => {
+      const [difficulty, ...lines] = rest.split("\n").map((line) => line.trim()).filter(Boolean);
+      const title = heading[1];
+      if (!DIFFICULTY_LINE.has(difficulty) || lines.some((line) => !line.startsWith("- ")) || lines.length === 0) {
+        throw new Error(`practice question is not "difficulty, then - points": ${title}`);
+      }
+      return {
+        source: "workgraph" as const,
+        title,
+        body: `${title}\n\nAnswer as you would in an interview, then compare with the points below.`,
+        checklist: lines.map((line) => line.slice(2)),
+        role,
+        round: "technical" as const,
+        topic,
+        difficulty: difficulty as RawQuestion["difficulty"],
+        skills: [skill],
+        sourceUrl: "",
+        answered: true,
+      };
+    });
+  });
+}
+
+// ---------------------------------------------------------------- data science theory
+const LEVELS: Record<string, RawQuestion["difficulty"]> = { "👶": "easy", "⭐": "medium", "🚀": "hard" };
+
+/** theory.md: a bold question ending in a level emoji, then the community's answer. */
+export function parseDataScience(theory: string): RawQuestion[] {
+  const source = "data-science-interviews";
+  return sections(theory, /^\*\*(.+?)(👶|⭐|🚀)\uFE0F*\s*\*\*\s*$/u).flatMap(({ match, text }) => {
+    const title = cleanTitle(match[1]);
+    const answer = cleanMarkdown(text.split(/^## /m)[0].replace(/<br\s*\/?>/g, ""));
+    if (answer.length < 80) return [];
+    return [{
+      source,
+      title,
+      body: clipBody(`${answer}\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.`),
+      role: "Data Scientist",
+      round: "technical" as const,
+      topic: "Machine learning theory",
+      difficulty: LEVELS[match[2]],
+      skills: ["machine learning"],
+      sourceUrl: blobUrl(source, "theory.md"),
+      answered: true,
+    }];
+  });
+}
+
+// ---------------------------------------------------------------- Android and machine learning lists
+const ASKS = /\?$|^(what|how|why|when|which|explain|describe|difference|differentiate|compare|can|is|does|do)\b/i;
+const LINKS_ONLY = "This question has no written answer here. The source links to answers.";
+
+type ListGroup = { topic: string; role: string; skills: string[] };
+
+function titleOnly(source: "android-interview-questions" | "ml-interview-questions", group: ListGroup, heading: string, line: string): RawQuestion[] {
+  const title = cleanTitle(line);
+  if (PERSONAL.test(title) || !ASKS.test(title)) return [];
+  return [{
+    source,
+    title,
+    body: `${title}\n\n${LINKS_ONLY}`,
+    role: group.role,
+    round: "technical",
+    topic: group.topic,
+    difficulty: "medium",
+    skills: group.skills,
+    sourceUrl: blobUrl(source, "README.md", githubSlug(heading)),
+    answered: false,
+  }];
+}
+
+const mobile = (topic: string, skill: string): ListGroup => ({ topic, role: "Mobile Developer", skills: [skill] });
+const ANDROID_SECTIONS: Record<string, ListGroup> = {
+  Kotlin: mobile("Kotlin", "kotlin"),
+  Android: mobile("Android", "android"),
+  "Android Libraries": mobile("Android", "android"),
+  "Android Architecture": mobile("Android", "android"),
+  "Android System Design": mobile("Android", "android"),
+  "Android Unit Testing": mobile("Android", "android"),
+  "Android Tools And Technologies": mobile("Android", "android"),
+  "Jetpack Compose": mobile("Android", "android"),
+  Java: { topic: "Java", role: "Java Developer", skills: ["java"] },
+  "Other Topics": mobile("Android", "android"),
+};
+
+export function parseAndroid(readme: string): RawQuestion[] {
+  return sections(readme, /^### (.+?)\s*$/).flatMap(({ match, text }) => {
+    const group = ANDROID_SECTIONS[match[1]];
+    if (!group) return [];
+    return [...text.matchAll(/^\* \*\*(.+?)\*\*/gm)].flatMap((item) =>
+      titleOnly("android-interview-questions", group, match[1], item[1]),
+    );
+  });
+}
+
+const ML_SECTIONS = new Set([
+  "Fundamentals of Machine Learning",
+  "Algorithms",
+  "Data Preprocessing and Feature Engineering",
+  "Optimization",
+  "Deep Learning",
+  "NLP",
+  "Computer Vision",
+  "Large Language Model",
+  "Model Evaluation",
+  "System Design and MLOps",
+  "Probability and Statistics",
+]);
+
+export function parseMachineLearning(readme: string): RawQuestion[] {
+  const group = { topic: "Machine learning", role: "Machine Learning Engineer", skills: ["machine learning"] };
+  return sections(readme, /^### (.+?)\s*$/).flatMap(({ match, text }) => {
+    if (!ML_SECTIONS.has(match[1])) return [];
+    return [...text.matchAll(/^- (.+)\n[ \t]+- Answer/gm)].flatMap((item) =>
+      titleOnly("ml-interview-questions", group, match[1], item[1]),
+    );
+  });
+}

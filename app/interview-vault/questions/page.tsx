@@ -8,6 +8,7 @@ import { LabelKey } from "@/components/questions/QuestionList";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { isFilteredView } from "@/lib/growth/seo";
 import { openQuestion } from "@/lib/questions/open-source/data";
+import { isImportedSource } from "@/lib/questions/open-source/sources";
 import { parseFilters } from "@/lib/questions/filters";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank } from "@/lib/questions/server";
@@ -56,7 +57,10 @@ export default async function QuestionsPage({ searchParams }: Props) {
         </p>
         <LabelKey
           hasReported={bank.questions.some((question) => question.label === "reported")}
-          hasOpenSource={bank.questions.some((question) => openQuestion(question.id))}
+          hasOpenSource={bank.questions.some((question) => {
+            const meta = openQuestion(question.id);
+            return meta !== null && isImportedSource(meta.source);
+          })}
         />
         {contributionsEnabled() ? (
           <p className="text-sm">

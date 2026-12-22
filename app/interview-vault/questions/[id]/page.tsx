@@ -16,7 +16,7 @@ import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle 
 import { viewQuestion, type QuestionView } from "@/lib/questions/access";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { openQuestion } from "@/lib/questions/open-source/data";
-import { OPEN_SOURCES, isFreeToRead, isOpenBank } from "@/lib/questions/open-source/sources";
+import { isFreeToRead, isImportedSource, isOpenBank, sourceLabel } from "@/lib/questions/open-source/sources";
 import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!question) return { title: "Interview question | WorkGraph", robots: { index: false, follow: false } };
   const companyName = bank.companies.find((item) => item.slug === question.companySlug)?.name ?? "this company";
   const open = openQuestion(question.id);
-  const from = open ? `${OPEN_SOURCES[open.source].name} (${OPEN_SOURCES[open.source].licence})` : "a public project";
+  const from = open ? sourceLabel(open.source) : "a public project";
   const description = isOpenBank(question)
     ? `${question.topic} interview practice question from ${from}.`
     : questionDescription(question, companyName);
@@ -172,7 +172,9 @@ export default async function QuestionPage({ params }: Props) {
   const view = user && !shownFree ? await readView(user.id, question.id) : null;
   const company = bank.companies.find((item) => item.slug === question.companySlug);
   const open = openQuestion(question.id);
-  const imported = isOpenBank(question);
+  const source = open && isImportedSource(open.source) ? { source: open.source, sourceUrl: open.sourceUrl } : null;
+  // WorkGraph's own questions sit in the same bank but are not from a public project.
+  const imported = isOpenBank(question) && (!open || source !== null);
   // Questions outside a real company have no company page to go back to.
   const back = company
     ? { name: `${company.name} interview preparation`, label: `${company.name} questions`, path: `/interview-vault/companies/${company.slug}` }
@@ -189,7 +191,7 @@ export default async function QuestionPage({ params }: Props) {
       />
     ) : null;
   // Answer feedback marks against a WorkGraph checklist, which imported questions do not have.
-  const practise = !imported && view?.state === "open" && (await practiceAvailable());
+  const practise = !isOpenBank(question) && view?.state === "open" && (await practiceAvailable());
 
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Interview Vault", path: "/interview-vault" },
@@ -211,7 +213,7 @@ export default async function QuestionPage({ params }: Props) {
         </p>
         {imported ? null : <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>}
       </header>
-      {imported ? open ? <OpenSourceCredit question={open} /> : <OpenSourceFallbackCredit /> : null}
+      {imported ? source ? <OpenSourceCredit question={source} /> : <OpenSourceFallbackCredit /> : null}
       {shownFree ? (
         <Panel>
           <p className="text-sm text-muted-foreground">Free to read. It does not use a free question.</p>
