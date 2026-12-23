@@ -1,6 +1,6 @@
 "use client";
 
-import { DEFAULT_GUIDE_PRICE_INR, formatChargeLine } from "@/lib/billing/inr";
+import { DEFAULT_GUIDE_PRICE_INR } from "@/lib/billing/inr";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,10 @@ import { iconClass } from "@/lib/icon-styles";
 import { ResourceLinksEditor } from "@/components/vault/ResourceLinksEditor";
 import type { ResourceLink } from "@/lib/vault/resources";
 import VaultRichEditor from "@/components/vault/VaultRichEditor";
+import { RoundFields } from "@/components/vault/guide-studio/RoundFields";
+import { FreeSummary, GuideTypePicker, PriceField } from "@/components/vault/guide-studio/PriceAndPreview";
+import { checkGuidePrice, PRICE_BANDS, type GuideType } from "@/lib/vault/price-bands";
+import { plainText, summaryProblem, templateProblem } from "@/lib/vault/studio";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -40,11 +44,23 @@ import { cn } from "@/lib/utils";
 type Props = {
   initialDraft: VaultExperience | null;
   initialResources?: ResourceLink[];
+  /** `ready` is false until the studio columns exist in the database. */
+  studio: { ready: boolean; guideType: GuideType; summary: string; proven: boolean; proofread: boolean };
 };
 
 const AUTOSAVE_MS = 2000;
 
-export default function VaultSellForm({ initialDraft, initialResources = [] }: Props) {
+/** Older drafts hold editor HTML in the round description. */
+function initialRounds(rounds: VaultRound[] | undefined): VaultRound[] {
+  if (!rounds?.length) return [{ name: "Round 1", description: "", duration: "" }];
+  return rounds.map((round) =>
+    /^\s*<(p|h\d|ul|ol|blockquote|pre)\b/i.test(round.description)
+      ? { ...round, description: plainText(round.description) }
+      : round,
+  );
+}
+
+export default function VaultSellForm({ initialDraft, initialResources = [], studio }: Props) {
   const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
   const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
@@ -62,15 +78,20 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
   const [rounds, setRounds] = useState(String(initialDraft?.rounds ?? ""));
   const [result, setResult] = useState(initialDraft?.result ?? "");
   const [interviewDate, setInterviewDate] = useState(initialDraft?.interview_date ?? "");
-  const [roundsData, setRoundsData] = useState<VaultRound[]>(
-    initialDraft?.rounds_data?.length
-      ? initialDraft.rounds_data
-      : [{ name: "Round 1", description: "", duration: "" }],
-  );
+  const [roundsData, setRoundsData] = useState<VaultRound[]>(() => initialRounds(initialDraft?.rounds_data));
+  const [guideType, setGuideType] = useState<GuideType>(studio.guideType);
+  const [summary, setSummary] = useState(studio.summary);
   const [questionsHtml, setQuestionsHtml] = useState(initialDraft?.questions_html ?? "");
   const [tipsHtml, setTipsHtml] = useState(initialDraft?.tips_html ?? "");
   const [priceInr, setPriceInr] = useState(String(initialDraft?.price_inr ?? DEFAULT_GUIDE_PRICE_INR));
   const [attestationAccepted, setAttestationAccepted] = useState(false);
+  const price = priceInr.trim() ? Number(priceInr) : Number.NaN;
+  const priceProblem = checkGuidePrice(price, guideType, studio.proven);
+
+  function changeGuideType(next: GuideType) {
+    setGuideType(next);
+    if (checkGuidePrice(price, next, studio.proven)) setPriceInr(String(PRICE_BANDS[next].suggested));
+  }
 
   const parseSkills = useCallback((): string[] => {
     return skillsText
@@ -89,7 +110,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
     return data.experience.id as string;
   }, [draftId]);
 
-  const saveDraft = useCallback(async () => {
+  const saveDraft = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     try {
       const id = await ensureDraft();
@@ -109,19 +130,25 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
           rounds_data: roundsData,
           questions_html: questionsHtml,
           tips_html: tipsHtml,
-          price_inr: Math.round(Number(priceInr)) || DEFAULT_GUIDE_PRICE_INR,
+          // Values the server would refuse are left out, so the rest still saves.
+          ...(priceProblem
+            ? {}
+            : { price_inr: price, ...(studio.ready ? { guide_type: guideType } : {}) }),
+          ...(studio.ready && !summaryProblem(summary) ? { preview_summary: summary } : {}),
           draft_step: step,
         }),
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Save failed");
       setLastSaved(new Date());
+      return true;
     } catch (err) {
       toast({
         title: "Auto-save failed",
         description: err instanceof Error ? err.message : "Could not save draft",
         variant: "error",
       });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -139,7 +166,11 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
     roundsData,
     questionsHtml,
     tipsHtml,
-    priceInr,
+    price,
+    priceProblem,
+    guideType,
+    summary,
+    studio.ready,
     step,
   ]);
 
@@ -158,6 +189,13 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
       toast({ title: "Missing fields", description: "Company and role are required.", variant: "error" });
       return;
     }
+    const problem =
+      priceProblem ??
+      (studio.ready ? templateProblem({ guideType, company, role, summary, rounds: roundsData }) : null);
+    if (problem) {
+      toast({ title: "Not ready to publish", description: problem, variant: "error" });
+      return;
+    }
     if (!attestationAccepted) {
       toast({
         title: "Attestation required",
@@ -169,7 +207,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
     setSaving(true);
     try {
       const id = await ensureDraft();
-      await saveDraft();
+      if (!(await saveDraft())) return;
       const res = await fetch(`/api/vault/experiences/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -262,14 +300,17 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
             {step === 0 && "Which company did you interview with?"}
             {step === 1 && "What role and level was the interview for?"}
             {step === 2 && "Describe each round of the process."}
-            {step === 3 && "List the questions you were asked."}
-            {step === 4 && "Share preparation tips and advice."}
-            {step === 5 && "Set your price in rupees, before GST."}
+            {step === 3 && "Any other questions, tasks or tests, in your own words."}
+            {step === 4 && "How you would prepare if you did it again, and what helped."}
+            {step === 5 && "Choose what buyers see for free, then set your price."}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           {step === 0 ? (
             <>
+              {studio.ready ? (
+                <GuideTypePicker value={guideType} proven={studio.proven} onChange={changeGuideType} />
+              ) : null}
               <div className="space-y-1.5">
                 <Label htmlFor="company">Company</Label>
                 <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Northwind Fabrication, St Mary's Hospital" />
@@ -359,24 +400,18 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
                 </div>
               </div>
               {roundsData.map((round, i) => (
-                <div key={i} className="space-y-2 rounded-lg border p-3">
-                  <Input
-                    value={round.name}
-                    onChange={(e) => updateRound(i, { name: e.target.value })}
-                    placeholder="Round name"
-                  />
-                  <Input
-                    value={round.duration ?? ""}
-                    onChange={(e) => updateRound(i, { duration: e.target.value })}
-                    placeholder="Duration (e.g. 45 min)"
-                  />
-                  <VaultRichEditor
-                    value={round.description}
-                    onChange={(html) => updateRound(i, { description: html })}
-                    placeholder="What happened in this round?"
-                    minHeight="100px"
-                  />
-                </div>
+                <RoundFields
+                  key={i}
+                  index={i}
+                  round={round}
+                  proofread={studio.proofread}
+                  onChange={(patch) => updateRound(i, patch)}
+                  onRemove={
+                    roundsData.length > 1
+                      ? () => setRoundsData((prev) => prev.filter((_, at) => at !== i))
+                      : undefined
+                  }
+                />
               ))}
               <Button type="button" variant="outline" onClick={addRound}>
                 Add round
@@ -407,19 +442,16 @@ export default function VaultSellForm({ initialDraft, initialResources = [] }: P
 
           {step === 5 ? (
             <>
-              <div className="space-y-1.5">
-                <Label htmlFor="price">Price (INR, before GST)</Label>
-                <Input
-                  id="price"
-                  type="number"
-                  min={99}
-                  max={9999}
-                  step={1}
-                  value={priceInr}
-                  onChange={(e) => setPriceInr(e.target.value)}
-                />
-                <p className="text-xs text-muted-foreground">Whole rupees, ₹299–₹999 recommended. Buyers pay {formatChargeLine((Math.round(Number(priceInr)) || DEFAULT_GUIDE_PRICE_INR) * 100)}; you earn on the price before GST. The platform fee is not final.</p>
-              </div>
+              {studio.ready ? (
+                <FreeSummary value={summary} onChange={setSummary} rounds={roundsData} proofread={studio.proofread} />
+              ) : null}
+              <PriceField
+                value={priceInr}
+                onChange={setPriceInr}
+                guideType={guideType}
+                proven={studio.proven}
+                problem={priceProblem}
+              />
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">Seller agreement</legend>
                 <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">

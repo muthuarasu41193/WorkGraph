@@ -277,6 +277,11 @@ export default function PrivacyPolicyPage() {
                 only that you made the request and when.
               </p>
               <p>
+                If you are writing an Interview Vault guide and press Proofread, that part of your
+                text is sent to Groq to fix spelling and grammar. We record only that you made the
+                request and when.
+              </p>
+              <p>
                 If you paste a job description to get practice questions and our question bank does not
                 cover it, the text (with email addresses, phone numbers and links removed) is sent to Groq
                 to write questions. We do not save the job description or the questions, only that you

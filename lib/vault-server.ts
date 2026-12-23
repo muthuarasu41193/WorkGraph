@@ -7,10 +7,18 @@ import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
+import { checkGuidePrice, type GuideType } from "@/lib/vault/price-bands";
+import { buildFreePreview, normalizeRounds } from "@/lib/vault/studio";
+import { checkStudioRules, type StoredGuide } from "@/lib/vault/studio-rules";
+import {
+  loadStudioFields,
+  readStudioFields,
+  sellerIsProven,
+} from "@/lib/vault/studio-store";
 import { sanitizeGuideHtml } from "@/lib/vault/safe-html";
 import {
   buildFullContent,
-  buildPreviewContent,
+  buildAutoPreview,
   isVaultDifficulty,
   isVaultResult,
   mapVaultExperienceRow,
@@ -167,9 +175,12 @@ function labelsForGuide(
 function mapListItem(
   row: Record<string, unknown>,
   records: readonly ContributorVerificationRecord[] = [],
+  summary = "",
 ): VaultExperienceListItem {
   const experience = mapVaultExperienceRow(row);
-  return publicVaultListItem(experience, labelsForGuide(experience, records));
+  const item = publicVaultListItem(experience, labelsForGuide(experience, records));
+  // A seller's free summary replaces the automatic preview.
+  return summary.trim() ? { ...item, preview: buildFreePreview(summary, []).summary } : item;
 }
 
 function toBrowseItem(item: VaultExperienceListItem): VaultBrowseItem {
@@ -240,7 +251,8 @@ export async function listPublishedExperiences(filters: VaultListFilters = {}): 
   const experienceIds = experiences.map((e) => e.id);
   const records = await loadContributorVerifications(contributorIds, experienceIds);
 
-  const items = rows.map((row) => mapListItem(row, records));
+  const studio = await readStudioFields(createSupabaseAdminClient() ?? supabase, experienceIds);
+  const items = rows.map((row) => mapListItem(row, records, studio.byId.get(String(row.id))?.summary));
   const sortedIds = filterAndSortVaultBrowse(
     items.map(toBrowseItem),
     {
@@ -323,6 +335,10 @@ export async function incrementViewCount(id: string): Promise<void> {
 export type VaultExperienceView = {
   experience: VaultExperience;
   preview: string;
+  /** The first part of round one, for guides with a free summary. */
+  preview_opening: string;
+  /** Null for guides published before the guide studio. */
+  guide_type: GuideType | null;
   full_content: string;
   unlocked: boolean;
   is_owner: boolean;
@@ -412,13 +428,18 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
   }
 
   const rawFull = buildFullContent(experience);
-  const preview = buildPreviewContent(rawFull);
+  const studio = await readStudioFields(createSupabaseAdminClient() ?? (await requireSupabase()), [experience.id]);
+  const fields = studio.byId.get(experience.id);
+  const free = fields?.summary.trim() ? buildFreePreview(fields.summary, experience.rounds_data) : null;
+  const preview = free ? free.summary : buildAutoPreview(experience);
   const full_content = unlocked ? sanitizeGuideHtml(rawFull) : "";
   const publicExperience = unlocked ? experience : redactVaultExperience(experience);
 
   return {
     experience: publicExperience,
     preview,
+    preview_opening: free?.opening ?? "",
+    guide_type: free && fields ? fields.guideType : null,
     full_content,
     unlocked,
     is_owner,
@@ -452,6 +473,11 @@ export type VaultPurchaseResult = {
 
 export async function createDraftExperience(input: VaultExperienceInsert = {}): Promise<VaultExperience> {
   const { user, supabase } = await requireUser();
+
+  if (input.price_inr !== undefined) {
+    const problem = checkGuidePrice(input.price_inr, "full_guide", false);
+    if (problem) throw new VaultApiError(problem, 400);
+  }
 
   const skills = Array.isArray(input.skills)
     ? input.skills.map((s) => String(s).trim()).filter(Boolean).slice(0, 40)
@@ -493,7 +519,7 @@ export async function updateExperienceForSeller(
 
   const { data: existing, error: fetchError } = await supabase
     .from("vault_experiences")
-    .select("seller_id")
+    .select("seller_id, price_inr, company, role, status")
     .eq("id", id)
     .maybeSingle();
 
@@ -501,6 +527,18 @@ export async function updateExperienceForSeller(
   if (!existing || (existing as { seller_id: string }).seller_id !== user.id) {
     throw new VaultApiError("Experience not found", 404);
   }
+
+  // Price band and template checks, before anything is saved.
+  const reader = createSupabaseAdminClient() ?? supabase;
+  const rules = await checkStudioRules(input, existing as StoredGuide, {
+    studio: async () => {
+      const studio = await loadStudioFields(reader, [id]);
+      return { ready: studio.ready, fields: studio.byId.get(id) };
+    },
+    proven: () => sellerIsProven(createSupabaseAdminClient(), user.id),
+    storedRounds: async () => (await attachGuideBodies(reader, [{ id }], ["rounds_data"]))[0]?.rounds_data,
+  });
+  if (!rules.ok) throw new VaultApiError(rules.error, 400);
 
   const patch: Record<string, unknown> = {};
   if (input.company !== undefined) patch.company = input.company.trim();
@@ -514,11 +552,12 @@ export async function updateExperienceForSeller(
   if (input.rounds !== undefined) patch.rounds = input.rounds;
   if (input.result !== undefined) patch.result = input.result;
   if (input.interview_date !== undefined) patch.interview_date = input.interview_date;
-  if (input.rounds_data !== undefined) patch.rounds_data = input.rounds_data;
+  if (input.rounds_data !== undefined) patch.rounds_data = normalizeRounds(input.rounds_data);
   if (input.questions_html !== undefined) patch.questions_html = input.questions_html;
   if (input.tips_html !== undefined) patch.tips_html = input.tips_html;
   if (input.price_inr !== undefined) patch.price_inr = input.price_inr;
   if (input.draft_step !== undefined) patch.draft_step = input.draft_step;
+  Object.assign(patch, rules.columns);
   if (input.status !== undefined) {
     if (input.status === "published") {
       const attestation = requireAttestationForPublish({
@@ -564,7 +603,8 @@ export async function updateExperienceForSeller(
     .eq("seller_id", user.id)
     .select(VAULT_ROW_SELECT)
     .single();
-  if (error) throw new VaultApiError(error.message, 500);
+  // 23514: the database's own price band check.
+  if (error) throw new VaultApiError(error.message, error.code === "23514" ? 400 : 500);
 
   if (input.status === "published" && user.email) {
     const sent = await sendWorkgraphEmail(buildSellerAgreementEmail({ to: user.email, guideId: id, acceptedAt }));
