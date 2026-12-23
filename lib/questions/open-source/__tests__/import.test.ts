@@ -4,8 +4,11 @@ import { describe, it } from "node:test";
 import { filterQuestions, parseFilters } from "../../filters.ts";
 import type { QuestionSummary, Round } from "../../taxonomy.ts";
 import { buildBank, passesQuality, questionId } from "../build.ts";
-import { parseAlgorithm, parseExercise, parseLinux, parseReact } from "../parsers.ts";
-import { OPEN_SOURCES } from "../sources.ts";
+import content from "../data/content.json" with { type: "json" };
+import index from "../data/index.json" with { type: "json" };
+import { parseAlgorithm, parseAndroid, parseDataScience, parseExercise, parseLinux, parseMachineLearning, parsePractice, parseReact } from "../parsers.ts";
+import { listPractice } from "../practice-seed.ts";
+import { isFreeToRead, OPEN_SOURCES } from "../sources.ts";
 import { syncAllowed } from "../sync-server.ts";
 import { cleanMarkdown, clipBody, splitBlocks } from "../text.ts";
 import type { RawQuestion } from "../types.ts";
@@ -84,6 +87,53 @@ describe("parsers", () => {
   });
 });
 
+describe("the Phase C sources", () => {
+  it("reads a practice question with its points, and refuses a malformed one", () => {
+    const [q] = parsePractice("## Widgets | Widget Engineer | widgets\n### What is a sample widget for?\neasy\n- Sample point\n");
+    assert.deepEqual([q.source, q.topic, q.role, q.skills, q.checklist], ["workgraph", "Widgets", "Widget Engineer", ["widgets"], ["Sample point"]]);
+    assert.equal(passesQuality(q), true);
+    assert.equal(isFreeToRead(q), false);
+    assert.throws(() => parsePractice("## A | B | c\n### A question with no level?\n- point"));
+  });
+
+  it("reads theory questions with their level and keeps CC BY free", () => {
+    const [q] = parseDataScience(`## Trees\n\n**What is a decision tree? 👶**\n\n${"A tree splits the data on features. ".repeat(3)}\n\n<br/>\n\n## Next\nnot the answer`);
+    assert.equal(q.title, "What is a decision tree?");
+    assert.equal(q.difficulty, "easy");
+    assert.doesNotMatch(q.body, /not the answer/);
+    assert.equal(isFreeToRead(q), true);
+  });
+
+  it("takes only the questions from the link lists", () => {
+    const android = parseAndroid("### Kotlin\n* **What is a data class?** - [Blog](https://x.test)\n* **15 Kotlin questions**: see\n### Contact\n* **What is skipped?**");
+    assert.deepEqual(android.map((q) => [q.title, q.answered]), [["What is a data class?", false]]);
+    const ml = parseMachineLearning("### Optimization\n- What is momentum?\n    - Answer: [x](https://x.test)\n- RAG\n");
+    assert.deepEqual(ml.map((q) => q.title), ["What is momentum?"]);
+  });
+
+  it("bundles our own questions as titles and tags only, with no text", () => {
+    const ours = index.filter((q) => q.source === "workgraph");
+    assert.ok(ours.length >= 350);
+    for (const q of ours) {
+      assert.equal(q.id, questionId(q.role, q.title));
+      assert.equal(q.id in content, false, q.id);
+      assert.deepEqual(Object.keys(q).sort(), ["answered", "difficulty", "id", "role", "round", "skills", "source", "sourceUrl", "title", "topic"]);
+    }
+    assert.ok(index.every((q) => q.source === "workgraph" || q.id in content));
+  });
+
+  it("keeps our questions through an import that cannot see their text", () => {
+    const [ours] = parsePractice("## Widgets | Widget Engineer | widgets\n### What is a sample widget for?\neasy\n- Sample point\n");
+    const listed = listPractice({ index: [], content: {} }, [ours]);
+    assert.equal(listed.index.length, 1);
+    assert.deepEqual(listed.content, {});
+    // The same title from an open source loses to ours, so no second copy appears.
+    const copy = { ...ours, source: "reactjs-interview-questions" as const, sourceUrl: "https://github.com/x/y", role: "Other role" };
+    assert.deepEqual(buildBank([copy], listed), listed);
+    assert.deepEqual(buildBank([], listed), listed);
+  });
+});
+
 describe("quality and duplicates", () => {
   it("keeps the first of two questions with the same meaningful words", () => {
     const bank = buildBank([sample, { ...sample, title: "Explain a higher-order component" }]);
@@ -104,7 +154,7 @@ describe("quality and duplicates", () => {
   });
 
   it("names a licence that allows commercial use for every source", () => {
-    for (const source of Object.values(OPEN_SOURCES)) assert.match(source.licence, /^(MIT|CC BY 4\.0|Unlicense)$/);
+    for (const source of Object.values(OPEN_SOURCES)) assert.match(source.licence, /^(MIT|CC BY 4\.0|Unlicense|Apache-2\.0)$/);
   });
 });
 

@@ -1,13 +1,14 @@
 /**
- * Picks open-source bank questions for a job description. Pure: no database, no AI.
+ * Picks bank questions for a job description. Pure: no database, no AI.
  *
  * Each question has a gate: the skill the job must name before the question is relevant
  * (a React question needs React, not just JavaScript). Broad sets (coding exercises, system
  * design) need a software job, so a "cooling system design" never brings up "Design Mint.com".
  */
+import { GATED_BY_SKILL, WORKGRAPH_PRACTICE } from "../open-source/sources";
 import type { QuestionSummary } from "../taxonomy";
 
-import { BANK_SKILL_KEYS, detectSkills, plainText, type JdSkill } from "./skills";
+import { detectSkills, plainText, type JdSkill } from "./skills";
 
 export const BANK_MATCH_LIMIT = 10;
 /** Fewer good matches than this and the gap is filled with predicted questions. */
@@ -15,7 +16,7 @@ export const WANTED_QUESTIONS = 5;
 const JOB_CHARS = 8000;
 const HEADLINE_CHARS = 160;
 
-export type BankQuestion = QuestionSummary & { skills: readonly string[] };
+export type BankQuestion = QuestionSummary & { skills: readonly string[]; source?: string };
 
 export type BankMatch = { question: BankQuestion; skill: string; specific: boolean };
 
@@ -48,7 +49,8 @@ const NON_TECHNICAL_TITLE =
   /^(?![^\n]{0,120}(?:engineer|developer|architect|technical))[^\n]{0,120}\b(sales|marketing|recruit\w*|talent acquisition|human resources|account (?:executive|manager)|business development|content writer)\b/i;
 
 /** The skills of which the job must name at least one. Empty means the question is never matched. */
-function gate(q: BankQuestion): string[] {
+export function gate(q: BankQuestion): string[] {
+  if (q.source && GATED_BY_SKILL.has(q.source)) return [...q.skills];
   const has = (skill: string) => q.skills.includes(skill);
   // "How is Relay different from Redux?" sits under React but needs Redux.
   if (q.topic === "React" && /redux/i.test(q.title)) return ["redux"];
@@ -106,16 +108,18 @@ function score(q: BankQuestion, jdWords: ReadonlySet<string>): number {
   if (/JavaScript puzzle/i.test(q.title)) points -= 2;
   if (CORE_IDEAS.test(q.title)) points += 2;
   if (q.difficulty === "medium") points += 1;
+  // Ours come with answer points; many listed questions do not.
+  if (q.source === WORKGRAPH_PRACTICE) points += 3;
   return points;
 }
 
 export function toBankQuestions(
   questions: readonly QuestionSummary[],
-  meta: (id: string) => { skills: readonly string[] } | null,
+  meta: (id: string) => { skills: readonly string[]; source?: string } | null,
 ): BankQuestion[] {
   return questions.flatMap((question) => {
     const found = meta(question.id);
-    return found ? [{ ...question, skills: found.skills }] : [];
+    return found ? [{ ...question, skills: found.skills, source: found.source }] : [];
   });
 }
 
@@ -126,6 +130,12 @@ export function matchBank(description: string, bank: readonly BankQuestion[], li
   // "Testing" alone is a QA, hardware or lab word; the bank's testing questions are about web code.
   if (!keys.has("javascript") && !keys.has("react")) keys.delete("testing");
   if (!software) for (const key of BROAD) keys.delete(key);
+  // In a mechanical or fabrication job, "AWS" is the welding society and "flutter" is vibration.
+  if (!software && /\bweld/i.test(description)) keys.delete("aws");
+  if (!software && keys.has("mechanical")) {
+    keys.delete("flutter");
+    keys.delete("airflow");
+  }
 
   const jdWords = new Set(words(description));
   const groups = new Map<string, { question: BankQuestion; points: number }[]>();
@@ -198,10 +208,8 @@ function coverage(description: string, skills: JdSkill[], keys: ReadonlySet<stri
     matches.flatMap((m) => [...gate(m.question), ...(m.question.topic === "MySQL" ? ["sql"] : [])]),
   );
   const covered = skills.filter((s) => keys.has(s.key) && tagged.has(s.key));
-  // Broad sets are never a gap, and bank-only words that were dropped ("testing" in a lab job) are not either.
-  const uncovered = skills.filter(
-    (s) => !tagged.has(s.key) && !BROAD.has(s.key) && (keys.has(s.key) || !BANK_SKILL_KEYS.has(s.key)),
-  );
+  // Broad sets are never a gap, and words that were dropped ("testing" in a lab job) are not either.
+  const uncovered = skills.filter((s) => !tagged.has(s.key) && !BROAD.has(s.key) && keys.has(s.key));
   const specificCovered = covered.filter((s) => !BROAD.has(s.key));
   const main = new Set(primarySkills(description, skills).map((s) => s.key));
   const missingMain = uncovered.filter((s) => main.has(s.key));

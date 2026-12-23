@@ -48,6 +48,8 @@ export async function syncOpenBank(
   const rows = new Map((await db.existing()).map((row) => [row.id, row]));
   const content = new Set(await db.contentIds());
   const work = bank.index.filter((q) => {
+    // Our own questions have no bundled text. The private seed loads them; this never touches them.
+    if (!bank.content[q.id]) return false;
     const row = rows.get(q.id);
     return !row || !content.has(q.id) || neverPublished(row);
   });

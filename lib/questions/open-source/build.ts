@@ -1,7 +1,7 @@
 /** Quality checks, duplicate removal and stable ids. */
 import { createHash } from "node:crypto";
 
-import { OPEN_SOURCES } from "./sources";
+import { isImportedSource, OPEN_SOURCES, WORKGRAPH_PRACTICE } from "./sources";
 import type { OpenQuestionContent, OpenQuestionMeta, RawQuestion } from "./types";
 
 /**
@@ -24,6 +24,9 @@ function words(title: string): string[] {
     .filter((word) => word && !FILLER.has(word));
 }
 
+/** Same meaningful words in any order is the same question. */
+const titleKey = (title: string) => [...new Set(words(title))].sort().join(" ");
+
 const length = (text: string) => [...text].length;
 
 /** The database's own limits, so one bad row cannot fail a whole batch. */
@@ -39,21 +42,28 @@ export function passesQuality(q: RawQuestion): boolean {
     length(q.role) >= 2 &&
     length(q.topic) >= 2 &&
     length(q.topic) <= 60 &&
-    /^https:\/\/github\.com\//.test(q.sourceUrl) &&
+    (isImportedSource(q.source) ? /^https:\/\/github\.com\//.test(q.sourceUrl) : q.sourceUrl === "") &&
     !/\b(leetcode\.com|geeksforgeeks|glassdoor)\b/i.test(q.title)
   );
 }
 
 export type Bank = { index: OpenQuestionMeta[]; content: Record<string, OpenQuestionContent> };
 
-/** Earlier entries win a duplicate, so pass the sources that have answers first. */
+/**
+ * Earlier entries win a duplicate, so pass the sources that have answers first. Our own practice
+ * questions come from the previous index alone: their text is not in the repository.
+ */
 export function buildBank(raw: readonly RawQuestion[], previous?: Bank): Bank {
   const seen = new Set<string>();
   const bank: Bank = { index: [], content: {} };
+  const ours = previous?.index.filter((q) => q.source === WORKGRAPH_PRACTICE) ?? [];
+  for (const q of ours) {
+    seen.add(titleKey(q.title));
+    bank.index.push(q);
+  }
   for (const question of raw) {
     if (!passesQuality(question)) continue;
-    // Same meaningful words in any order is the same question.
-    const key = [...new Set(words(question.title))].sort().join(" ");
+    const key = titleKey(question.title);
     if (seen.has(key)) continue;
     seen.add(key);
     const { body, checklist = [], ...meta } = question;
@@ -70,13 +80,21 @@ export function buildBank(raw: readonly RawQuestion[], previous?: Bank): Bank {
  * dropped.
  */
 function keepPublished(next: Bank, previous: Bank): Bank {
-  const ids = new Set(next.index.map((q) => q.id));
-  const lost = previous.index.filter((q) => !ids.has(q.id) && q.source in OPEN_SOURCES);
+  // A new question never takes the id another source published: the stored row keeps its old text.
+  const owner = new Map(previous.index.map((q) => [q.id, q.source]));
+  const fresh = next.index.filter((q) => (owner.get(q.id) ?? q.source) === q.source);
+  const ids = new Set(fresh.map((q) => q.id));
+  const lost = previous.index.filter((q) => !ids.has(q.id) && isImportedSource(q.source) && q.source in OPEN_SOURCES);
   const textKey = (bank: Bank, q: OpenQuestionMeta) => `${q.source}\n${bank.content[q.id].body}`;
   const byText = new Map(lost.map((q) => [textKey(previous, q), q]));
-  const known = new Set(previous.index.map((q) => q.id));
+  const known = new Set(owner.keys());
   const out: Bank = { index: [], content: {} };
-  for (const q of next.index) {
+  for (const q of fresh) {
+    // Ours have no bundled text, and are already in order at the front.
+    if (!isImportedSource(q.source)) {
+      out.index.push(q);
+      continue;
+    }
     const old = known.has(q.id) ? undefined : byText.get(textKey(next, q));
     if (old) byText.delete(textKey(next, q));
     const meta = old ? { ...q, id: old.id, title: old.title, role: old.role } : q;

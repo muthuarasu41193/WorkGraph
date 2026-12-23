@@ -1,12 +1,11 @@
 /** Who wrote an imported question and under which licence. Public: shown even while the text is locked. */
 import Link from "next/link";
 
-import { LICENCE_URLS, OPEN_SOURCES, repoUrl } from "@/lib/questions/open-source/sources";
-import type { OpenQuestionMeta } from "@/lib/questions/open-source/types";
+import { LICENCE_URLS, OPEN_SOURCES, repoUrl, type OpenSourceId } from "@/lib/questions/open-source/sources";
 
 export const CREDITS_PATH = "/interview-vault/questions/credits";
 
-export function OpenSourceCredit({ question }: { question: Pick<OpenQuestionMeta, "source" | "sourceUrl"> }) {
+export function OpenSourceCredit({ question }: { question: { source: OpenSourceId; sourceUrl: string } }) {
   const source = OPEN_SOURCES[question.source];
   return (
     <p className="rounded-xl border p-4 text-sm text-muted-foreground">

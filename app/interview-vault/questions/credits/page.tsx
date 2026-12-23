@@ -21,7 +21,8 @@ export default function CreditsPage() {
         <p className="text-sm text-muted-foreground">
           Questions marked Open source come from these public projects. WorkGraph reformatted them as plain text and added
           tags, retitled some, added notes marked as WorkGraph notes, and shortened the longest ones. Each question links to its original, which is free to read. None of them
-          says what any company asks, and none of these authors endorses WorkGraph.
+          says what any company asks, and none of these authors endorses WorkGraph. Questions marked Practice were written by
+          WorkGraph, with AI help, and come from none of these projects.
         </p>
       </header>
       {(Object.keys(OPEN_SOURCES) as OpenSourceId[]).map((id) => {
@@ -41,6 +42,7 @@ export default function CreditsPage() {
                 {source.licence}
               </a>
             </p>
+            {"notice" in source ? <p className="text-sm">{source.notice}</p> : null}
             <pre tabIndex={0} className="max-h-64 overflow-auto whitespace-pre-wrap rounded-md border p-3 text-xs">
               {licences[id].text}
             </pre>

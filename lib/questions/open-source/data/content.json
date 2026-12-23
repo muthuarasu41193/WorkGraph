@@ -1,4 +1,588 @@
 {
+ "8007758f-e0e2-856a-913d-2827e4d6d402": {
+  "body": "Supervised learning is a type of machine learning in which our algorithms are trained using well-labeled training data, and machines predict the output based on that data. Labeled data indicates that the input data has already been tagged with the appropriate output. Basically, it is the task of learning a function that maps the input set and returns an output. Some of its examples are: Linear Regression, Logistic Regression, KNN, etc.\n\nk-Nearest Neighbors(KNN):Looking at the k closest labeled data points\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "5986bfca-5485-8740-86fe-fce57b4c20c5": {
+  "body": "Regression is a part of supervised ML. Regression models investigate the relationship between a dependent (target) and independent variable (s) (predictor).\nHere are some common regression models\n\n- Linear Regression establishes a linear relationship between target and predictor (s). It predicts a numeric value and has a shape of a straight line.\n- Polynomial Regression has a regression equation with the power of independent variable more than 1. It is a curve that fits into the data points.\n- Ridge Regression helps when predictors are highly correlated (multicollinearity problem). It penalizes the squares of regression coefficients but doesn’t allow the coefficients to reach zeros (uses L2 regularization).\n- Lasso Regression penalizes the absolute values of regression coefficients and allows some of the coefficients to reach absolute zero (thereby allowing feature selection).\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "d2b80fa8-155a-8c48-85d8-881c53a52f9a": {
+  "body": "Linear regression is a model that assumes a linear relationship between the input variables (X) and the single output variable (y).\n\nWith a simple equation:\n\n```\ny = B0 + B1*x1 + ... + Bn * xN\n```\n\nB is regression coefficients, x values are the independent (explanatory) variables  and y is dependent variable.\n\nThe case of one explanatory variable is called simple linear regression. For more than one explanatory variable, the process is called multiple linear regression.\n\nSimple linear regression:\n\n```\ny = B0 + B1*x1\n```\n\nMultiple linear regression:\n\n```\ny = B0 + B1*x1 + ... + Bn * xN\n```\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "3189a337-2652-8c2c-99c8-0142f316e251": {
+  "body": "There are several assumptions of linear regression. If any of them is violated, model predictions and interpretation may be worthless or misleading.\n\n1. Linear relationship between features and target variable.\n2. Additivity means that the effect of changes in one of the features on the target variable does not depend on values of other features. For example, a model for predicting revenue of a company has two features - the number of items _a_ sold and the number of items _b_ sold. When company sells more items _a_ the revenue increases and this is independent of the number of items _b_ sold. But, if customers who buy _a_ stop buying _b_, the additivity assumption is violated.\n3. Features are not correlated (no collinearity) since it can be difficult to separate out the individual effects of collinear features on the target variable.\n4. Errors are independently and identically normally distributed (yi = B0 + B1*x1i + ... + errori):\n   1. No correlation between errors (consecutive errors in the case of time series data).\n   2. Constant variance of errors - homoscedasticity. For example, in case of time series, seasonal patterns can increase errors in seasons with higher activity.\n   3. Errors are normally distributed, otherwise some features will have more influence on the target variable than to others. If the error distribution is significantly non-normal, confidence intervals may be too wide or too narrow.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1a14823d-a2fc-8adb-b22d-cf160f15a7b9": {
+  "body": "The normal distribution is a continuous probability distribution whose probability density function takes the following formula:\n\nwhere μ is the mean and σ is the standard deviation of the distribution.\n\nThe normal distribution derives its importance from the Central Limit Theorem, which states that if we draw a large enough number of samples, their mean will follow a normal distribution regardless of the initial distribution of the sample, i.e the distribution of the mean of the samples is normal. It is important that each sample is independent from the other.\n\nThis is powerful because it helps us study processes whose population distribution is unknown to us.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7c7f4380-e712-8a79-8b78-2eb44cd5fa37": {
+  "body": "1. Plot a histogram out of the sampled data. If you can fit the bell-shaped \"normal\" curve to the histogram, then the hypothesis that the underlying random variable follows the normal distribution can not be rejected.\n2. Check Skewness and Kurtosis of the sampled data. Skewness = 0 and kurtosis = 3 are typical for a normal distribution, so the farther away they are from these values, the more non-normal the distribution.\n3. Use Kolmogorov-Smirnov or/and Shapiro-Wilk tests for normality. They take into account both Skewness and Kurtosis simultaneously.\n4. Check for Quantile-Quantile plot. It is a scatterplot created by plotting two sets of quantiles against one another. Normal Q-Q plot place the data points in a roughly straight line.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "adc12aec-7a46-8b6f-94b6-892c1afbdb39": {
+  "body": "Data is not normal. Specially, real-world datasets or uncleaned datasets always have certain skewness. Same goes for the price prediction. Price of houses or any other thing under consideration depends on a number of factors. So, there's a great chance of presence of some skewed values i.e outliers if we talk in data science terms.\n\nYes, you may need to do pre-processing. Most probably, you will need to remove the outliers to make your distribution near-to-normal.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f0acbfde-8af8-832d-b435-6961dc6bf534": {
+  "body": "To solve linear regression, you need to find the coefficients $\\beta$ which minimize the sum of squared errors.\n\nMatrix Algebra method: Let's say you have X, a matrix of features, and y, a vector with the values you want to predict. After going through the matrix algebra and minimization problem, you get this solution: $\\beta = (X^{T}X)^{-1}X^{T}y$.\n\nBut solving this requires you to find an inverse, which can be time-consuming, if not impossible. Luckily, there are methods like Singular Value Decomposition (SVD) or QR Decomposition that can reliably calculate this part $(X^{T}X)^{-1}X^{T}$ (called the pseudo-inverse) without actually needing to find an inverse. The popular python ML library sklearn uses SVD to solve least squares.\n\nAlternative method: Gradient Descent. See explanation below.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "feef6478-5539-8415-93b3-f1c28ceeb3cb": {
+  "body": "Gradient descent is an algorithm that uses calculus concept of gradient to try and reach local or global minima. It works by taking the negative of the gradient in a point of a given function, and updating that point repeatedly using the calculated negative gradient, until the algorithm reaches a local or global minimum, which will cause future iterations of the algorithm to return values that are equal or too close to the current point. It is widely used in machine learning applications.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "142e232e-ba17-8621-bef8-ac6a101ec94f": {
+  "body": "Normal equations are equations obtained by setting equal to zero the partial derivatives of the sum of squared errors (least squares); normal equations allow one to estimate the parameters of a multiple linear regression.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7a261f6b-d329-8048-b211-fec915cbe4d1": {
+  "body": "In both gradient descent (GD) and stochastic gradient descent (SGD), you update a set of parameters in an iterative manner to minimize an error function.\n\nThe difference lies in how the gradient of the loss function is estimated. In the usual GD, you have to run through ALL the samples in your training set in order to estimate the gradient and do a single update for a parameter in a particular iteration. In SGD, on the other hand, you use ONLY ONE or SUBSET of training sample from your training set to estimate the gradient and do the update for a parameter in a particular iteration. If you use SUBSET, it is called Minibatch Stochastic gradient Descent.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4783b778-1d17-8c7f-844f-9e7baf7ca7b7": {
+  "body": "1. Mean Squared Error(MSE)\n2. Root Mean Squared Error(RMSE)\n3. Mean Absolute Error(MAE)\n4. R² or Coefficient of Determination\n5. Adjusted R²\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "2eb32c37-1c79-854e-ab42-af18976f2d96": {
+  "body": "MSE stands for Mean Square Error while RMSE stands for Root Mean Square Error. They are metrics with which we can evaluate models.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f954b487-4285-84c0-9cf0-9ebe8d6015b2": {
+  "body": "Bias is the error introduced by approximating the true underlying function, which can be quite complex, by a simpler model. Variance is a model sensitivity to changes in the training dataset.\n\nBias-variance trade-off is a relationship between the expected test error and the variance and the bias - both contribute to the level of the test error and ideally should be as small as possible:\n\n```\nExpectedTestError = Variance + Bias² + IrreducibleError\n```\n\nBut as a model complexity increases, the bias decreases and the variance increases which leads to overfitting. And vice versa, model simplification helps to decrease the variance but it increases the bias which leads to underfitting.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "d307ae3b-abba-8f52-9acc-abb42f24ad61": {
+  "body": "When your model perform very well on your training set but can't generalize the test set, because it adjusted a lot to the training set.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "3701d2ad-a4bb-8007-9cfc-9e1f5293cd11": {
+  "body": "One of the most common approaches is splitting data into train, validation and test parts.\nModels are trained on train data, hyperparameters (for example early stopping) are selected based on the validation data, the final measurement is done on test dataset.\nAnother approach is cross-validation: split dataset into K folds and each time train models on training folds and measure the performance on the validation folds.\nAlso you could combine these approaches: make a test/holdout dataset and do cross-validation on the rest of the data. The final quality is measured on test dataset.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "6ed40502-6ca6-8c18-951a-a6f6744fe081": {
+  "body": "The training set is used to fit the model, i.e. to train the model with the data. The validation set is then used to provide an unbiased evaluation of a model while fine-tuning hyperparameters. This improves the generalization of the model. Finally, a test data set which the model has never \"seen\" before should be used for the final evaluation of the model. This allows for an unbiased evaluation of the model. The evaluation should never be performed on the same data that is used for training. Otherwise the model performance would not be representative.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "16b64881-9381-8013-b2dd-bbcdd5a90265": {
+  "body": "Cross-validation is the process to separate your total training set into two subsets: training and validation set, and evaluate your model to choose the hyperparameters. But you do this process iteratively, selecting different training and validation set, in order to reduce the bias that you would have by selecting only one validation set.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "93826850-6d9f-8977-9baf-88542b312392": {
+  "body": "K fold cross validation is a method of cross validation where we select a hyperparameter k. The dataset is now divided into k parts. Now, we take the 1st part as validation set and remaining k-1 as training set. Then we take the 2nd part as validation set and remaining k-1 parts as training set. Like this, each part is used as validation set once and the remaining k-1 parts are taken together and used as training set.\nIt should not be used in a time series data.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "609f91f8-78e8-8e4d-896a-d56f3c0abcbb": {
+  "body": "There are two things to consider while deciding K: the number of models we get and the size of validation set. We do not want the number of models to be too less, like 2 or 3. At least 4 models give a less biased decision on the metrics. On the other hand, we would want the dataset to be at least 20-25% of the entire data. So that at least a ratio of 3:1 between training and validation set is maintained.\nI tend to use 4 for small datasets and 5 for large ones as K.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "3ed461b5-8f39-85d6-b720-e7041b10311c": {
+  "body": "Classification problems are problems in which our prediction space is discrete, i.e. there is a finite number of values the output variable can be. Some models which can be used to solve classification problems are: logistic regression, decision tree, random forests, multi-layer perceptron, one-vs-all, amongst others.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "96172b86-388a-8040-a360-560e45c30da4": {
+  "body": "Logistic regression is a Machine Learning algorithm that is used for binary classification. You should use logistic regression when your Y variable takes only two values, e.g. True and False, \"spam\" and \"not spam\", \"churn\" and \"not churn\" and so on. The variable is said to be a \"binary\" or \"dichotomous\".\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "245218e8-2df6-87f6-a25f-e4488ff05a20": {
+  "body": "Yes, Logistic Regression is considered a generalized linear model because the outcome always depends on the sum of the inputs and parameters. Or in other words, the output cannot depend on the product (or quotient, etc.) of its parameters.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7f0dd351-62db-84d6-828b-10b3bbe22a36": {
+  "body": "A sigmoid function is a type of activation function, and more specifically defined as a squashing function. Squashing functions limit the output to a range between 0 and 1, making these functions useful in the prediction of probabilities.\n\nSigmod(x) = 1/(1+e^{-x})\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "5a1441ba-2877-8ab6-88f9-32f6c3c48478": {
+  "body": "Depending on the classification problem, we can use the following evaluation metrics:\n\n1. Accuracy\n2. Precision\n3. Recall\n4. F1 Score\n5. Logistic loss (also known as Cross-entropy loss)\n6. Jaccard similarity coefficient score\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "51ff8014-d5eb-8f73-a165-9582685ecca7": {
+  "body": "Accuracy is a metric for evaluating classification models. It is calculated by dividing the number of correct predictions by the number of total predictions.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "6fa791a5-a339-8c20-b58e-c1be1df1ea00": {
+  "body": "Accuracy is not a good performance metric when there is imbalance in the dataset. For example, in binary classification with 95% of A class and 5% of B class, a constant prediction of A class would have an accuracy of 95%. In case of imbalance dataset, we need to choose Precision, recall, or F1 Score depending on the problem we are trying to solve.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "5b34d901-be68-88f0-87f7-5a37708a4886": {
+  "body": "Confusion table (or confusion matrix) shows how many True positives (TP), True Negative (TN), False Positive (FP) and False Negative (FN) model has made.\n\n||                |     Actual   |        Actual |\n|:---:|   :---:        |     :---:    |:---:          |\n||                | Positive (1) | Negative (0)  |\n|Predicted|   Positive (1) | TP           | FP            |\n|Predicted|   Negative (0) | FN           | TN            |\n\n- True Positives (TP): When the actual class of the observation is 1 (True) and the prediction is 1 (True)\n- True Negative (TN): When the actual class of the observation is 0 (False) and the prediction is 0 (False)\n- False Positive (FP): When the actual class of the observation is 0 (False) and the prediction is 1 (True)\n- False Negative (FN): When the actual class of the observation is 1 (True) and the prediction is 0 (False)\n\nMost of the performance metrics for classification models are based on the values of the confusion matrix.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1d6b3e3d-3b19-8734-8906-fe81def25d64": {
+  "body": "- Precision and recall are classification evaluation metrics:\n- P = TP / (TP + FP) and R = TP / (TP + FN).\n- Where TP is true positives, FP is false positives and FN is false negatives\n- In both cases the score of 1 is the best: we get no false positives or false negatives and only true positives.\n- F1 is a combination of both precision and recall in one score (harmonic mean):\n- F1 = 2 * PR / (P + R).\n- Max F score is 1 and min is 0, with 1 being the best.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4d3d44a7-0d04-87d2-964a-86a2ba9b871f": {
+  "body": "Tradeoff means increasing one parameter would lead to decreasing of other. Precision-recall tradeoff occur due to increasing one of the parameter(precision or recall) while keeping the model same.\n\nIn an ideal scenario where there is a perfectly separable data, both precision and recall can get maximum value of 1.0. But in most of the practical situations, there is noise in the dataset and the dataset is not perfectly separable. There might be some points of positive class closer to the negative class and vice versa. In such cases, shifting the decision boundary can either increase the precision or recall but not both. Increasing one parameter leads to decreasing of the other.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "5d4444cd-aa9e-81e1-96ad-ef7c71daebc3": {
+  "body": "ROC stands for Receiver Operating Characteristics. The diagrammatic representation that shows the contrast between true positive rate vs false positive rate. It is used when we need to predict the probability of the binary outcome.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "9cd7e3fd-2e80-8fd7-b1d5-2e4f7a4f280c": {
+  "body": "AUC stands for Area Under the ROC Curve. ROC is a probability curve and AUC represents degree or measure of separability. It's used when we need to value how much model is capable of distinguishing between classes.  The value is between 0 and 1, the higher the better.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "97f5ad65-4ff2-8db2-955d-ef0af781dcc2": {
+  "body": "AUC score is the value of Area Under the ROC Curve.\n\nIf we assume ROC curve consists of dots, $(x_1, y_1), (x_2, y_2), \\cdots, (x_m,y_m)$, then\n\n$AUC = \\frac{1}{2} \\sum_{i=1}^{m-1}(x_{i+1}-x_i)\\cdot (y_i+y_{i+1})$\n\nAn excellent model has AUC near to the 1 which means it has good measure of separability. A poor model has AUC near to the 0 which means it has worst measure of separability. When AUC score is 0.5, it means model has no class separation capacity whatsoever.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "cfda80c1-cd72-85c7-8505-47cbb9a14661": {
+  "body": "A *precision*-*recall curve* (or PR Curve) is a plot of the precision (y-axis) and the recall (x-axis) for different probability thresholds. Precision-recall curves (PR curves) are recommended for highly skewed domains where ROC curves may provide an excessively optimistic view of the performance.\n\nWhat is the area under the PR curve? Is it a useful metric? ⭐️I\n\nThe Precision-Recall AUC is just like the ROC AUC, in that it summarizes the curve with a range of threshold values as a single score.\n\nA high area under the curve represents both high recall and high precision, where high precision relates to a low false positive rate, and high recall relates to a low false negative rate.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "15eaa500-fe2d-8927-8b76-308734e698de": {
+  "body": "What is different however is that AU ROC looks at a true positive rate TPR and false positive rate FPR while AU PR looks at positive predictive value PPV and true positive rate TPR.\n\nTypically, if true negatives are not meaningful to the problem or you care more about the positive class, AU PR is typically going to be more useful; otherwise, If you care equally about the positive and negative class or your dataset is quite balanced, then going with AU ROC is a good idea.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4e3512bc-52d2-8f1a-8d32-9e3380dca6eb": {
+  "body": "Categorical variables must be encoded before they can be used as features to train a machine learning model. There are various encoding techniques, including:\n- One-hot encoding\n- Label encoding\n- Ordinal encoding\n- Target encoding\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "23aebe91-dc56-817e-98f6-7e5f7b6efe4a": {
+  "body": "If we simply encode categorical variables with a Label encoder, they become ordinal which can lead to undesirable consequences. In this case, linear models will treat category with id 4 as twice better than a category with id 2. One-hot encoding allows us to represent a categorical variable in a numerical vector space which ensures that vectors of each category have equal distances between each other. This approach is not suited for all situations, because by using it with categorical variables of high cardinality (e.g. customer id) we will encounter problems that come into play because of the curse of dimensionality.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "fd2d1f18-33d0-8846-a542-cd10c2132303": {
+  "body": "The curse of dimensionality is an issue that arises when working with high-dimensional data. It is often said that \"the curse of dimensionality\" is one of the main problems with machine learning. The curse of dimensionality refers to the fact that, as the number of dimensions (features) in a data set increases, the number of data points required to accurately learn the relationships between those features increases exponentially.\n\nA simple example where we have a data set with two features, x1 and x2. If we want to learn the relationship between these two features, we need to have enough data points so that we can accurately estimate the parameters of that relationship. However, if we add a third feature, x3, then the number of data points required to accurately learn the relationships between all three features increases exponentially. This is because there are now more parameters to estimate, and the number of data points needed to accurately estimate those parameters increases exponentially with the number of parameters.\n\nSimply put, the curse of dimensionality basically means that the error increases with the increase in the number of features.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "11eca74a-5701-803b-95ef-65eae8c10d44": {
+  "body": "We would not be able to perform the regression. Because z is linearly dependent on x and y so when performing the regression ${X}^{T}{X}$ would be a singular (not invertible) matrix.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "49d32e25-03b8-8b8c-8436-6b2be5d71207": {
+  "body": "It creates a situation known as multicollinearity. Multicollinearity occurs when two or more independent variables in a regression model are highly correlated, leading to issues in the estimation of the regression coefficients. The issue arises because the variables X and Y will be highly correlated, making it difficult for the model to distinguish the individual effects of X and Y on the dependent variable Z. To address it, feature selection, PCA or regularization techniques (L2) may be used.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "99ee3293-efee-8a0a-9c9c-214235a95cbf": {
+  "body": "Regularization is used to reduce overfitting in machine learning models. It helps the models to generalize well and make them robust to outliers and noise in the data.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "fe7a8346-5f77-8c14-8d6d-c96c0f509b66": {
+  "body": "There are mainly two types of regularization,\n1. L1 Regularization (Lasso regularization) - Adds the sum of absolute values of the coefficients to the cost function. $\\lambda\\sum_{i=1}^{n} \\left | w_i \\right |$\n2. L2 Regularization (Ridge regularization) - Adds the sum of squares of coefficients to the cost function. $\\lambda\\sum_{i=1}^{n} {w_{i}}^{2}$\n\n- Where $\\lambda$ determines the amount of regularization.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "71ba1fca-e796-8635-92a2-eb833e29f5b8": {
+  "body": "AIC/BIC, Ridge regression, Lasso, Elastic Net, Basis pursuit denoising, Rudin–Osher–Fatemi model (TV), Potts model, RLAD,\nDantzig Selector,SLOPE\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "3b867b41-9f42-8cdc-960a-1be81dfa6c30": {
+  "body": "L2 regularization adds a penalty term to our cost function which is equal to the sum of squares of models coefficients multiplied by a lambda hyperparameter. This technique makes sure that the coefficients are close to zero and is widely used in cases when we have a lot of features that might correlate with each other.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "8371f068-0cf6-8593-a773-259642d79160": {
+  "body": "Regularization parameters can be chosen using a grid search, for example https://scikit-learn.org/stable/modules/linear_model.html has one formula for the implementing for regularization, alpha in the formula mentioned can be found by doing a RandomSearch or a GridSearch on a set of values and selecting the alpha which gives the least cross validation or validation error.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1863c8f6-3c61-841b-9230-46399dd0bcea": {
+  "body": "L2 regularization penalizes larger weights more severely (due to the squared penalty term), which encourages weight values to decay toward zero.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "3a21dbe7-5b40-840d-941d-9018fa546114": {
+  "body": "L1 regularization adds a penalty term to our cost function which is equal to the sum of modules of models coefficients multiplied by a lambda hyperparameter. For example, cost function with L1 regularization will look like: $\\sum_{i=0}^{N} (y_i - \\sum_{j=0}^{M} x_{ij} * w_j)+\\lambda\\sum_{j=0}^{M} \\left | w_j \\right |$\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a37dda23-8543-80c4-a00e-04330929bcb5": {
+  "body": "- Penalty terms: L1 regularization uses the sum of the absolute values of the weights, while L2 regularization uses the sum of the weights squared.\n- Feature selection: L1 performs feature selection by reducing the coefficients of some predictors to 0, while L2 does not.\n- Computational efficiency: L2 has an analytical solution, while L1 does not.\n- Multicollinearity: L2 addresses multicollinearity by constraining the coefficient norm.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7c1bc481-d09e-84b8-8941-6c4f0d15db60": {
+  "body": "Bias is simply, a difference between predicted value and actual/true value. It can be interpreted as the distance from the average prediction and true value i.e. true value minus mean(predictions). But dont get confused between accuracy and bias.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f7295936-a02f-8aee-b34c-0a67fd53be27": {
+  "body": "Without normalizing weights or variables, if you increase the corresponding predictor by one unit, the coefficient represents on average how much the output changes. By the way, this interpretation still works for logistic regression - if you increase the corresponding predictor by one unit, the weight represents the change in the log of the odds.\n\nIf the variables are normalized, we can interpret weights in linear models like the importance of this variable in the predicted result.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "412e7e81-e04b-8dc6-b6ac-37f4a1086772": {
+  "body": "Yes - if your predictor variables are normalized.\n\nWithout normalization, the weight represents the change in the output per unit change in the predictor. If you have a predictor with a huge range and scale that is used to predict an output with a very small range - for example, using each nation's GDP to predict maternal mortality rates - your coefficient should be very small. That does not necessarily mean that this predictor variable is not important compared to the others.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a44ae1ec-c2db-88b8-8d6a-256850fbdce0": {
+  "body": "Feature normalization is necessary for L1 and L2 regularizations. The idea of both methods is to penalize all the features relatively equally. This can't be done effectively if every feature is scaled differently.\n\nLinear regression without regularization techniques can be used without feature normalization. Also, regularization can help to make the analytical solution more stable, — it adds the regularization matrix to the feature matrix before inverting it.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "367c18a9-7d7c-8282-b89a-65f728530e40": {
+  "body": "Feature Selection is a method used to select the relevant features for the model to train on. We need feature selection to remove the irrelevant features which leads the model to under-perform.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e389a271-d91b-8494-8269-ebf93a9cc62f": {
+  "body": "Yes, It is. It can make model performance better through selecting the most importance features and remove irrelevant features in order to make a prediction and it can also avoid overfitting, underfitting and bias-variance tradeoff.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "80b500b0-511f-871e-9b95-39b52297d38d": {
+  "body": "Here are some of the feature selections:\n- Principal Component Analysis\n- Neighborhood Component Analysis\n- ReliefF Algorithm\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b801a1e9-15e3-809c-84e3-70c36bf1d883": {
+  "body": "Yes, because the nature of L1 regularization will lead to sparse coefficients of features. Feature selection can be done by keeping only features with non-zero coefficients.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1f8fed5a-1a93-8b63-a248-bb9253eed848": {
+  "body": "No, Because L2 regularization does not make the weights zero but only makes them very very small. L2 regularization can be used to solve multicollinearity since it stabilizes the model.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f5e5c334-4a46-88c2-87c9-b0eec315feea": {
+  "body": "This is a type of supervised learning algorithm that is mostly used for classification problems. Surprisingly, it works for both categorical and continuous dependent variables.\n\nIn this algorithm, we split the population into two or more homogeneous sets. This is done based on most significant attributes/ independent variables to make as distinct groups as possible.\n\nA decision tree is a flowchart-like tree structure, where each internal node (non-leaf node) denotes a test on an attribute, each branch represents an outcome of the test, and each leaf node (or terminal node) holds a value for the target variable.\n\nVarious techniques : like Gini, Information Gain, Chi-square, entropy.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "15c5c1e1-1e89-8eb6-a404-ad080ae0751b": {
+  "body": "1. Start at the root node.\n2. For each variable X, find the set S_1 that minimizes the sum of the node impurities in the two child nodes and choose the split {X*,S*} that gives the minimum over all X and S.\n3. If a stopping criterion is reached, exit. Otherwise, apply step 2 to each child node in turn.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b4ea9047-93a4-8af7-be81-1e997caaed26": {
+  "body": "Some decision tree algorithms can handle categorical variables out of the box, others cannot. However, we can transform categorical variables, e.g. with a binary or a one-hot encoder.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "47b14c3e-9667-8a70-a054-b50cbcf7649d": {
+  "body": "Often, we want to find a split such that it minimizes the sum of the node impurities. The impurity criterion is a parameter of decision trees. Popular methods to measure the impurity are the Gini impurity and the entropy describing the information gain.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1ada0a39-aedc-823e-bf16-6cc3505e506d": {
+  "body": "Random Forest is a machine learning method for regression and classification which is composed of many decision trees. Random Forest belongs to a larger class of ML algorithms called ensemble methods (in other words, it involves the combination of several models to solve a single prediction problem).\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a439630c-1050-8647-b6bb-b21462127989": {
+  "body": "Random forest in an extension of the bagging algorithm which takes random data samples from the training dataset (with replacement), trains several models and averages predictions. In addition to that, each time a split in a tree is considered, random forest takes a random sample of m features from full set of n features (without replacement) and uses this subset of features as candidates for the split (for example, m = sqrt(n)).\n\nTraining decision trees on random data samples from the training dataset reduces variance. Sampling features for each split in a decision tree decorrelates trees.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "41780e45-614d-877e-894d-e57b74439ad4": {
+  "body": "- max_depth: Longest Path between root node and the leaf\n- min_sample_split: The minimum number of observations needed to split a given node\n- max_leaf_nodes: Conditions the splitting of the tree and hence, limits the growth of the trees\n- min_samples_leaf: minimum number of samples in the leaf node\n- n_estimators: Number of trees\n- max_sample: Fraction of original dataset given to any individual tree in the given model\n- max_features: Limits the maximum number of features provided to trees in random forest model\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "90296190-3652-8a78-8e1c-346eedb5a679": {
+  "body": "The greater the depth, the greater amount of information is extracted from the tree, however, there is a limit to this, and the algorithm even if defensive against overfitting may learn complex features of noise present in data and as a result, may overfit on noise. Hence, there is no hard thumb rule in deciding the depth, but literature suggests a few tips on tuning the depth of the tree to prevent overfitting:\n\n- limit the maximum depth of a tree\n- limit the number of test nodes\n- limit the minimum number of objects at a node required to split\n- do not split a node when, at least, one of the resulting subsample sizes is below a given threshold\n- stop developing a node if it does not sufficiently improve the fit.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e187e827-8a0d-8b51-bc24-c1bcff179ab0": {
+  "body": "The number of trees in random forest is worked by n_estimators, and a random forest reduces overfitting by increasing the number of trees. There is no fixed thumb rule to decide the number of trees in a random forest, it is rather fine tuned with the data, typically starting off by taking the square of the number of features (n) present in the data followed by tuning until we get the optimal results.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "31f94c2f-e690-8c75-83bd-77e794bf4b98": {
+  "body": "Yes, R provides a simple way to parallelize training of random forests on large scale data.\nIt makes use of a parameter called multicombine which can be set to TRUE for parallelizing random forest computations.\n\n```\nrf <- foreach(ntree=rep(25000, 6), .combine=randomForest::combine,\n              .multicombine=TRUE, .packages='randomForest') %dopar% {\n    randomForest(x, y, ntree=ntree)\n}\n```\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7a74f810-321d-8578-b1a5-252bf65be552": {
+  "body": "- Overfitting: A large number of large trees can lead to overfitting, where the model becomes too complex and is able to memorize the training data but doesn't generalize well to new, unseen data.\n\n- Slow prediction time: As the number of trees in the forest increases, the prediction time for new data points can become quite slow. This can be a problem when you need to make predictions in real-time or on a large dataset.\n\n- Memory consumption: Random Forest models with many large trees can consume a lot of memory, which can be a problem when working with large datasets or on a limited hardware.\n\n- Lack of interpretability: Random Forest models with many large trees can be difficult to interpret, making it harder to understand how the model is making predictions or what features are most important.\n\n- Difficulty in tuning : With an increasing number of large trees the tuning process becomes more complex and computationally expensive.\n\nIt's important to keep in mind that the number of trees in a Random Forest should be chosen based on the specific problem and dataset, rather than using a large number of trees by default. In practice, the number of trees in a random forest is chosen based on the trade-off between the computational cost and the performance.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "760ad277-9aff-815d-aa59-ba1b2924bd24": {
+  "body": "In random forest, since random forest samples some features to build each tree, the information contained in correlated features is twice as much likely to be picked than any other information contained in other features.\n\nIn general, when you are adding correlated features, it means that they linearly contains the same information and thus it will reduce the robustness of your model. Each time you train your model, your model might pick one feature or the other to \"do the same job\" i.e. explain some variance, reduce entropy, etc.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b3fbba84-da12-8a77-a4b5-936cecea2a94": {
+  "body": "Gradient boosting is a machine learning technique for regression and classification problems, which produces a prediction model in the form of an ensemble of weak prediction models, typically decision trees.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "73761b47-4078-8f09-a6a3-5ebcc51ba33e": {
+  "body": "1. Random Forests builds each tree independently while Gradient Boosting builds one tree at a time.\n2. Random Forests combine results at the end of the process (by averaging or \"majority rules\") while Gradient Boosting combines     results along the way.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a063a522-55d4-8c1f-9e45-1ebdc4deb5a4": {
+  "body": "Yes, different frameworks provide different options to make training faster, using GPUs to speed up the process by making it highly parallelizable.For example, for XGBoost tree_method = 'gpu_hist' option makes training faster by use of GPUs.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "6514702a-b189-8eb8-bd44-b0e3e3404331": {
+  "body": "With CatBoost you can use implemented method get_feature_importance for getting SHAP values. https://arxiv.org/abs/1905.04610v1\n\nIt allows to understand how excluding features helps to provide better results. Higher value is better.\n\nAlso you can add random noise column to your data (with normal distribution), calculate feature importance and exclude all features below noise importance.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "14f90032-7195-8c9b-8653-37b507d5b24a": {
+  "body": "There are many parameters, but below are a few key defaults.\n- learning_rate=0.1 (shrinkage).\n- n_estimators=100 (number of trees).\n- max_depth=3.\n- min_samples_split=2.\n- min_samples_leaf=1.\n- subsample=1.0.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "6372b031-ffdc-8f0c-97ba-6be0588b6619": {
+  "body": "Depending upon the dataset, parameter tuning can be done manually or using hyperparameter optimization frameworks such as optuna and hyperopt. In manual parameter tuning, we need to be aware of max-depth, min_samples_leaf and min_samples_split so that our model does not overfit the data but try to predict generalized characteristics of data (basically keeping variance and bias low for our model).\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "c875127a-05e9-88ff-a3fb-17f4fd1b9435": {
+  "body": "Most implementations of gradient boosting are configured by default with a relatively small number of trees, such as hundreds or thousands. Using scikit-learn we can perform a grid search of the n_estimators model parameter\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4b96276b-e7f0-81b7-8a6e-04595a494139": {
+  "body": "There are several strategies for hyper-tuning but I would argue that the three most popular nowadays are the following:\n- Grid Search is an exhaustive approach such that for each hyper-parameter, the user needs to manually give a list of values for the algorithm to try. After these values are selected, grid search then evaluates the algorithm using each and every combination of hyper-parameters and returns the combination that gives the optimal result (i.e. lowest MAE). Because grid search evaluates the given algorithm using all combinations, it's easy to see that this can be quite computationally expensive and can lead to sub-optimal results specifically since the user needs to specify specific values for these hyper-parameters, which is prone for error and requires domain knowledge.\n\n- Random Search is similar to grid search but differs in the sense that rather than specifying which values to try for each hyper-parameter, an upper and lower bound of values for each hyper-parameter is given instead. With uniform probability, random values within these bounds are then chosen and similarly, the best combination is returned to the user. Although this seems less intuitive, no domain knowledge is necessary and theoretically much more of the parameter space can be explored.\n\n- In a completely different framework, Bayesian Optimization is thought of as a more statistical way of optimization and is commonly used when using neural networks, specifically since one evaluation of a neural network can be computationally costly. In numerous research papers, this method heavily outperforms Grid Search and Random Search and is currently used on the Google Cloud Platform as well as AWS. Because an in-depth explanation requires a heavy background in bayesian statistics and gaussian processes (and maybe even some game theory), a \"simple\" explanation is that a much simpler/faster acquisition function intelligently chooses (using a surrogate function such as probability of improvement or GP-UCB) which hyper-parameter values to try on the computationally expensive, original algorithm. Using the result of the initial combination of values on the expensive/original function, the acquisition function takes the result of the expensive/original algorithm into account and uses it as its prior knowledge to again come up with another set of hyper-parameters to choose during the next iteration. This process continues either for a specified number of iterations or for a specified amount of time and similarly the combination of hyper-parameters that performs the best on the expensive/original algorithm is chosen.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7a4aa745-b872-8267-a145-23734ed4b800": {
+  "body": "Neural nets are good at solving non-linear problems. Some good examples are problems that are relatively easy for humans (because of experience, intuition, understanding, etc), but difficult for traditional regression models: speech recognition, handwriting recognition, image identification, etc.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1cd821c8-74da-86e2-a1df-3dda02529deb": {
+  "body": "In a usual fully-connected feed-forward network, each neuron receives input from every element of the previous layer and thus the receptive field of a neuron is the entire previous layer. They are usually used to represent feature vectors for input data in classification problems but can be expensive to train because of the number of computations involved.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e8c12b3d-7f08-8979-be9a-82e8fa6a0b78": {
+  "body": "The main idea of using neural networks is to learn complex nonlinear functions. If we are not using an activation function in between different layers of a neural network, we are just stacking up multiple linear layers one on top of another and this leads to learning a linear function. The Nonlinearity comes only with the activation function, this is the reason we need activation functions.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "478d221e-eb88-8bef-a3a4-8aa771438a23": {
+  "body": "The derivative of the sigmoid function for large positive or negative numbers is almost zero. From this comes the problem of vanishing gradient — during the backpropagation our net will not learn (or will learn drastically slow). One possible way to solve this problem is to use ReLU activation function.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "d430cc34-f96b-8c4b-93e4-8d34943d61b0": {
+  "body": "ReLU is an abbreviation for Rectified Linear Unit. It is an activation function which has the value 0 for all negative values and the value f(x) = x for all positive values. The ReLU has a simple activation function which makes it fast to compute and while the sigmoid and tanh activation functions saturate at higher values, the ReLU has a potentially infinite activation, which addresses the problem of vanishing gradients.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "de846bfb-970b-8f2c-9eb5-3d90499b5b07": {
+  "body": "Proper initialization of weight matrix in neural network is very necessary.\nSimply we can say there are two ways for initializations.\n   1. Initializing weights with zeroes.\n      Setting weights to zero makes your network no better than a linear model. It is important to note that setting biases to 0 will not create any troubles as non zero weights take care of breaking the symmetry and even if bias is 0, the values in every neuron are still different.\n   2. Initializing weights randomly.\n      Assigning random values to weights is better than just 0 assignment.\n- a) If weights are initialized with very high values the term np.dot(W,X)+b becomes significantly higher and if an activation function like sigmoid() is applied, the function maps its value near to 1 where the slope of gradient changes slowly and learning takes a lot of time.\n- b) If weights are initialized with low values it gets mapped to 0, where the case is the same as above. This problem is often referred to as the vanishing gradient.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "660366e1-2eb6-8b88-94eb-f0a30269900a": {
+  "body": "If all the weights of a neural network are set to zero, the output of each connection is same (W*x = 0). This means the gradients which are backpropagated to each connection in a layer is same. This means all the connections/weights learn the same thing, and the model never converges.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "0d1e8c1c-220e-8696-a433-98ac739f1bcf": {
+  "body": "- L1 Regularization - Defined as the sum of absolute values of the individual parameters. The L1 penalty causes a subset of the weights to become zero, suggesting that the corresponding features may safely be discarded.\n- L2 Regularization - Defined as the sum of square of individual parameters. Often supported by regularization hyperparameter alpha. It results in weight decay.\n- Data Augmentation - This requires some fake data to be created as a part of training set.\n- Drop Out : This is most effective regularization technique for neural nets. Few random nodes in each layer is deactivated in forward pass. This allows the algorithm to train on different set of nodes in each iterations.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a29e0c7f-d67e-894f-8a44-1ed1f95eeb9b": {
+  "body": "Dropout is a technique that at each training step turns off each neuron with a certain probability of p. This way at each iteration we train only 1-p of neurons, which forces the network not to rely only on the subset of neurons for feature representation. This leads to regularizing effects that are controlled by the hyperparameter p.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "308192a3-49a6-8e42-ac05-5c61c3c6b6a5": {
+  "body": "The Backpropagation algorithm looks for the minimum value of the error function in weight space using a technique called the delta rule or gradient descent.\nThe weights that minimize the error function is then considered to be a solution to the learning problem.\n\nWe need backpropogation because,\n- Calculate the error – How far is your model output from the actual output.\n- Minimum Error – Check whether the error is minimized or not.\n- Update the parameters – If the error is huge then, update the parameters (weights and biases). After that again check the error.\nRepeat the process until the error becomes minimum.\n- Model is ready to make a prediction – Once the error becomes minimum, you can feed some inputs to your model and it will produce the output.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b6271071-54c9-8d10-86c7-2b5e51cd7b06": {
+  "body": "- Gradient Descent\n- Stochastic Gradient Descent\n- Mini-Batch Gradient Descent(best among gradient descents)\n- Nesterov Accelerated Gradient\n- Momentum\n- Adagrad\n- AdaDelta\n- Adam(best one. less time, more efficient)\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7b1300f8-33e7-8ca4-8ee8-00dcdaed4a1f": {
+  "body": "SGD approximates the expectation with few randomly selected samples (instead of the full data). In comparison to batch gradient descent, we can efficiently approximate the expectation in large data sets using SGD. For neural networks this reduces the training time a lot even considering that it will converge later as the random sampling adds noise to the gradient descent.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1cb11192-0722-8557-ac26-b776035a8a70": {
+  "body": "The learning rate is an important hyperparameter that controls how quickly the model is adapted to the problem during the training. It can be seen as the \"step width\" during the parameter updates, i.e. how far the weights are moved into the direction of the minimum of our optimization problem.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "ff4d5dcf-907f-8d35-9abd-3e8544b69bc0": {
+  "body": "A large learning rate can accelerate the training. However, it is possible that we \"shoot\" too far and miss the minimum of the function that we want to optimize, which will not result in the best solution. On the other hand, training with a small learning rate takes more time but it is possible to find a more precise minimum. The downside can be that the solution is stuck in a local minimum, and the weights won't update even if it is not the best possible global solution.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1546e3a0-0c9e-8350-8296-f9bb0b8432b1": {
+  "body": "There is no straightforward way of finding an optimum learning rate for a model. It involves a lot of hit and trial. Usually starting with a small values such as 0.01 is a good starting point for setting a learning rate and further tweaking it so that it doesn't overshoot or converge too slowly.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7b1c78f2-9b2d-83f0-a07c-d854a699a0bd": {
+  "body": "Adam (Adaptive Moment Estimation) is a optimization technique for training neural networks. on an average, it is the best optimizer .It works with momentums of first and second order. The intuition behind the Adam is that we don’t want to roll so fast just because we can jump over the minimum, we want to decrease the velocity a little bit for a careful search.\n\nAdam tends to converge faster, while SGD often converges to more optimal solutions.\nSGD's high variance disadvantages gets rectified by Adam (as advantage for Adam).\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4ce9b5ae-52a5-8646-b001-8cdfb9d8979e": {
+  "body": "Adam tends to converge faster, while SGD often converges to more optimal solutions.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "46c7de8c-a343-8d8a-a072-6c071dd761c3": {
+  "body": "Generally, it is recommended to start learning rate with relatively high value and then gradually decrease learning rate so the model does not overshoot the minima and at the same time we don't want to start with very low learning rate as the model will take too long to converge. There are many available techniques to do decay the learning rate. For example, in PyTorch you can use\na function called StepLR which decays the learning rate of each parameter by value gamma-which we have to pass through argument- after n number of epoch which you can also set through function argument named epoch_size.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "64587b02-7a7d-8569-b418-b28f1034ce47": {
+  "body": "Saving the weights learned by a model mid training for long running processes is known as model checkpointing so that you can resume your training from a certain checkpoint.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b409574f-afd9-89ce-9316-8e81d972c938": {
+  "body": "- Data Preparation: Clean the data, scale features, and split it into Train, Validation, and Test sets. After this, choose the architecture & hyperparameters for the model.\n- Train & Monitor: Run forward passes, compute loss, and update weights via backpropagation while tracking both training and validation loss.\n- Tuning & Regularization: Adjust hyperparameters and apply Dropout, Weight Decay, or Early Stopping to prevent overfitting. Then, evaluate the final model on the unseen test set to check real-world performance.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "88dc4b5e-b95f-896c-811e-39030a58135f": {
+  "body": "Neural nets used in the area of computer vision are generally Convolutional Neural Networks(CNN's). You can learn about convolutions below. It appears that convolutions are quite powerful when it comes to working with images and videos due to their ability to extract and learn complex features. Thus CNN's are a go-to method for any problem in computer vision.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "099b78bb-15c8-847f-adbc-3e2aab5dc237": {
+  "body": "The idea of the convolutional layer is the assumption that the information needed for making a decision often is spatially close and thus, it only takes the weighted sum over nearby inputs. It also assumes that the networks’ kernels can be reused for all nodes, hence the number of weights can be drastically reduced. To counteract only one feature being learnt per layer, multiple kernels are applied to the input which creates parallel channels in the output. Consecutive layers can also be stacked to allow the network to find more high-level features.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "60caa159-bc56-8146-a1f1-05b3473fbc55": {
+  "body": "A fully-connected layer needs one weight per inter-layer connection, which means the number of weights which needs to be computed quickly balloons as the number of layers and nodes per layer is increased.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4ecdd817-14bb-869b-9680-87ba80297268": {
+  "body": "Pooling is a technique to downsample the feature map. It allows layers which receive relatively undistorted versions of the input to learn low level features such as lines, while layers deeper in the model can learn more abstract features such as texture.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "540c6df3-3231-8bff-893c-b546a64117b0": {
+  "body": "Max pooling is a technique where the maximum value of a receptive field is passed on in the next feature map. The most commonly used receptive field is 2 x 2 with a stride of 2, which means the feature map is downsampled from N x N to N/2 x N/2. Receptive fields larger than 3 x 3 are rarely employed as too much information is lost.\n\nOther pooling techniques include:\n\n- Average pooling, the output is the average value of the receptive field.\n- Min pooling, the output is the minimum value of the receptive field.\n- Global pooling, where the receptive field is set to be equal to the input size, this means the output is equal to a scalar and can be used to reduce the dimensionality of the feature map.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "2d3f1121-3894-8627-afe1-e78babebcc60": {
+  "body": "CNNs are not resistant to rotation by design. However, we can make our models resistant by augmenting our datasets with different rotations of the raw data. The predictions of a CNN will change if an image is rotated and we did not augment our dataset accordingly. A demonstration of this occurence can be seen in this video, where a CNN changes its predicted class between a duck and a rabbit based on the rotation of the image.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a605be20-1536-8727-8acf-d4ebab602507": {
+  "body": "Augmentations are an artifical way of expanding the existing datasets by performing some transformations, color shifts or many other things on the data. It helps in diversifying the data and even increasing the data when there is scarcity of data for a model to train on.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "bed721b3-948c-81b5-8951-ca68973211db": {
+  "body": "There are many kinds of augmentations which can be used according to the type of data you are working on some of which are geometric and numerical transformation, PCA, cropping, padding, shifting, noise injection etc.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "897c327e-f020-8720-b28e-8d2f71cbcb8a": {
+  "body": "Augmentations really depend on the type of output classes and the features you want your model to learn. For eg. if you have mostly properly illuminated images in your dataset and want your model to predict poorly illuminated images too, you can apply channel shifting on your data and include the resultant images in your dataset for better results.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "5f34c8ac-1403-89a7-a832-273b43430782": {
+  "body": "Image Classification\n- Inception v3\n- Xception\n- DenseNet\n- AlexNet\n- VGG16\n- ResNet\n- SqueezeNet\n- EfficientNet\n- MobileNet\n\nThe last three are designed so they use smaller number of parameters which is helpful for edge AI.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "cbd4b3da-1823-8782-a4b5-5906ed8096f2": {
+  "body": "Given a source domain D_S and learning task T_S, a target domain D_T and learning task T_T, transfer learning aims to help improve the learning of the target predictive function f_T in D_T using the knowledge in D_S and T_S, where D_S ≠ D_T,or T_S ≠ T_T. In other words, transfer learning enables to reuse knowledge coming from other domains or learning tasks.\n\nIn the context of CNNs, we can use networks that were pre-trained on popular datasets such as ImageNet. We then can use the weights of the layers that learn to represent features and combine them with a new set of layers that learns to map the feature representations to the given classes. Two popular strategies are either to freeze the layers that learn the feature representations completely, or to give them a smaller learning rate.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "98d9adbd-ce8f-8417-9a38-64333260495c": {
+  "body": "Object detection is finding Bounding Boxes around objects in an image.\nArchitectures :\nYOLO, Faster RCNN, Center Net\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "66bb61f9-6d87-82d8-a7ac-dd145e4f348e": {
+  "body": "Object Segmentation is predicting masks. It does not differentiate objects.\nArchitectures :\nMask RCNN, UNet\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f6da70a9-6fad-8930-838f-0559960b9659": {
+  "body": "Machine learning classification algorithms predict a class based on a numerical feature representation. This means that in order to use machine learning for text classification, we need to extract numerical features from our text data first before we can apply machine learning algorithms. Common approaches to extract numerical features from text data are bag of words, N-grams or word embeddings.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "9826700e-2435-8c1e-9676-d50e6e031d3a": {
+  "body": "Bag of Words is a representation of text that describes the occurrence of words within a document. The order or structure of the words is not considered. For text classification, we look at the histogram of the words within the text and consider each word count as a feature.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "dafa8b5d-0898-8c9a-9a37-2bb971485934": {
+  "body": "Advantages:\n1. Simple to understand and implement.\n\nDisadvantages:\n1. The vocabulary requires careful design, most specifically in order to manage the size, which impacts the sparsity of the document representations.\n2. Sparse representations are harder to model both for computational reasons (space and time complexity) and also for information reasons\n3. Discarding word order ignores the context, and in turn meaning of words in the document. Context and meaning can offer a lot to the model, that if modeled could tell the difference between the same words differently arranged (“this is interesting” vs “is this interesting”), synonyms (“old bike” vs “used bike”).\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "4d13f183-8d48-8221-851a-a345b5112c39": {
+  "body": "The function to tokenize into consecutive sequences of words is called n-grams. It can be used to find out N most co-occurring words (how often word X is followed by word Y) in a given sentence.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "7aacae71-30fc-8d8b-b979-9bc4de5262c5": {
+  "body": "Term Frequency (TF) is a scoring of the frequency of the word in the current document. Inverse Document Frequency(IDF) is a scoring of how rare the word is across documents. It is used in scenario where highly recurring words may not contain as much informational content as the domain specific words. For example, words like “the” that are frequent across all documents therefore need to be less weighted. The TF-IDF score highlights words that are distinct (contain useful information) in a given document.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "c3182c28-a271-89c2-a6d9-662913c4170d": {
+  "body": "1. Bag Of Words model\n2. Word2Vec Embeddings\n3. fastText Embeddings\n4. Convolutional Neural Networks (CNN)\n5. Long Short-Term Memory (LSTM)\n6. Bidirectional Encoder Representations from Transformers (BERT)\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "ae9937d3-c6f9-87c6-a25d-f446917383e7": {
+  "body": "Usually logistic regression is better because bag of words creates a matrix with large number of columns. For a huge number of columns logistic regression is usually faster than gradient boosting trees.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "ec58d21b-8dfa-8bb7-86e4-96ae3f330783": {
+  "body": "Word Embeddings are vector representations for words. Each word is mapped to one vector, this vector tries to capture some characteristics of the word, allowing similar words to have similar vector representations.\nWord Embeddings helps in capturing the inter-word semantics and represents it in real-valued vectors.\n\nWord2Vec is a method to construct such an embedding. It takes a text corpus as input and outputs a set of vectors which represents words in that corpus.\n\nIt can be generated using two methods:\n\n- Common Bag of Words (CBOW)\n- Skip-Gram\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "f6aa6be1-215d-8712-801b-88b0a669648d": {
+  "body": "Approaches ranked from simple to more complex:\n\n1. Take an average over all words\n2. Take a weighted average over all words. Weighting can be done by inverse document frequency (idf part of tf-idf).\n3. Use ML model like LSTM or Transformer.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "0511c087-948a-8640-931e-5bb0749311c7": {
+  "body": "Gradient boosting trees (GBTs) are generally a better choice than logistic regression for text classification with embeddings. This is because GBTs are able to learn more complex relationships between the features in the data, including the features extracted from the embeddings.\n\nLogistic regression is a linear model, which means that it can only learn linear relationships between the features. This can be a limitation for text classification, where the relationships between the features are often complex and non-linear.\n\nGBTs, on the other hand, are able to learn non-linear relationships between the features by combining multiple decision trees. This allows GBTs to learn more complex patterns in the data, which can lead to better performance on text classification tasks.\n\nIn addition, GBTs are more robust to outliers and noise in the data than logistic regression. This can be important for text classification tasks, where the data can be noisy and imbalanced.\n\nOverall, GBTs are a better choice than logistic regression for text classification with embeddings, especially when the data is noisy or imbalanced. However, it is important to consider the computational cost and interpretability of GBTs before using them.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "88fb9c4b-fa88-89c0-903f-7fbc0d1d6f92": {
+  "body": "Here is a general overview of how to use neural nets for text classification:\n\nPreprocess the text: This includes cleaning the text by removing stop words, punctuation, and other irrelevant symbols. It may also involve converting the text to lowercase and stemming or lemmatizing the words.\nRepresent the text as a vector: This can be done using a variety of methods, such as one-hot encoding or word embeddings.\nBuild the neural net: The neural net architecture will depend on the specific text classification task. However, a typical architecture will include an embedding layer, one or more hidden layers, and an output layer.\nTrain the neural net: The neural net is trained by feeding it labeled examples of text data. The neural net will learn to adjust its parameters in order to minimize the loss function, which is typically the cross-entropy loss function.\nEvaluate the neural net: Once the neural net is trained, it can be evaluated on a held-out test set to assess its performance.\nHere are some specific examples of how neural nets can be used for text classification:\nSentiment analysis, Spam detection, Topic classification, Language identification\n\nNeural nets have achieved state-of-the-art results on many text classification tasks. However, they can be computationally expensive to train and deploy.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "311c7a2a-0321-8f95-8354-c0f61b470400": {
+  "body": "Here are some specific examples of how CNNs can be used for text classification:\n\nSentiment analysis: CNNs can be used to classify text as positive, negative, or neutral sentiment. This is a common task in social media analysis and customer service.\nSpam detection: CNNs can be used to classify emails as spam or not spam. This is a common task in email filtering systems.\nTopic classification: CNNs can be used to classify text documents into different topics. This is a common task in news and social media analysis.\nLanguage identification: CNNs can be used to identify the language of a text document. This is a common task in translation systems.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "15c4cb1d-4870-8ba0-b77b-158743b56296": {
+  "body": "Unsupervised learning aims to detect patterns in data where no labels are given.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "9a4176cd-38e1-8a51-a1db-fdea91db3bbe": {
+  "body": "Clustering algorithms group objects such that similar feature points are put into the same groups (clusters) and dissimilar feature points are put into different clusters.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "17e48f57-226d-8a2f-b04b-bd59773370dd": {
+  "body": "1. Partition points into k subsets.\n2. Compute the seed points as the new centroids of the clusters of the current partitioning.\n3. Assign each point to the cluster with the nearest seed point.\n4. Go back to step 2 or stop when the assignment does not change.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "44ae632e-3ed6-8c3d-a811-cc19a589297e": {
+  "body": "- Domain knowledge, i.e. an expert knows the value of k\n- Elbow method: compute the clusters for different values of k, for each k, calculate the total within-cluster sum of square, plot the sum according to the number of clusters and use the band as the number of clusters.\n- Average silhouette method: compute the clusters for different values of k, for each k, calculate the average silhouette of observations, plot the silhouette according to the number of clusters and select the maximum as the number of clusters.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "b629dcd2-ecf2-82c8-a9fd-a0a7f3cf6562": {
+  "body": "- k-medoids: Takes the most central point instead of the mean value as the center of the cluster. This makes it more robust to noise.\n- Agglomerative Hierarchical Clustering (AHC): hierarchical clusters combining the nearest clusters starting with each point as its own cluster.\n- DIvisive ANAlysis Clustering (DIANA): hierarchical clustering starting with one cluster containing all points and splitting the clusters until each point describes its own cluster.\n- Density-Based Spatial Clustering of Applications with Noise (DBSCAN): Cluster defined as maximum set of density-connected points.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "0895a42d-651b-850a-afe3-19ad30f04c5c": {
+  "body": "- Two input parameters epsilon (neighborhood radius) and minPts (minimum number of points in an epsilon-neighborhood)\n- Cluster defined as maximum set of density-connected points.\n- Points p_j and p_i are density-connected w.r.t. epsilon and minPts if there is a point o such that both, i and j are density-reachable from o w.r.t. epsilon and minPts.\n- p_j is density-reachable from p_i w.r.t. epsilon, minPts if there is a chain of points p_i -> p_i+1 -> p_i+x = p_j such that p_i+x is directly density-reachable from p_i+x-1.\n- p_j is a directly density-reachable point of the neighborhood of p_i if dist(p_i,p_j) <= epsilon.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "6734d7cb-525c-8388-b0bf-548142d65154": {
+  "body": "- DBScan is more robust to noise.\n- DBScan is better when the amount of clusters is difficult to guess.\n- K-means has a lower complexity, i.e. it will be much faster, especially with a larger amount of points.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e70decba-ed59-8459-b676-4e8aaf747af2": {
+  "body": "Data in only one dimension is relatively tightly packed. Adding a dimension stretches the points across that dimension, pushing them further apart. Additional dimensions spread the data even further making high dimensional data extremely sparse. We care about it, because it is difficult to use machine learning in sparse spaces.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "1b0a4319-7a51-8c2f-8454-a4a2588bd106": {
+  "body": "- Singular Value Decomposition (SVD)\n- Principal Component Analysis (PCA)\n- Linear Discriminant Analysis (LDA)\n- T-distributed Stochastic Neighbor Embedding (t-SNE)\n- Autoencoders\n- Fourier and Wavelet Transforms\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "9df866d0-b161-8801-9232-0e2e85354ffd": {
+  "body": "- Singular Value Decomposition (SVD) is a general matrix decomposition method that factors a matrix X into three matrices L (left singular values), Σ (diagonal matrix) and R^T (right singular values).\n- For machine learning, Principal Component Analysis (PCA) is typically used. It is a special type of SVD where the singular values correspond to the eigenvectors and the values of the diagonal matrix are the squares of the eigenvalues. We use these features as they are statistically descriptive.\n- Having calculated the eigenvectors and eigenvalues, we can use the Kaiser-Guttman criterion, a scree plot or the proportion of explained variance to determine the principal components (i.e. the final dimensionality) that are useful for dimensionality reduction.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "a284c6b8-ff8f-8a63-a96c-b513dc9e885f": {
+  "body": "Precision at k and recall at k are evaluation metrics for ranking algorithms. Precision at k shows the share of relevant items in the first k results of the ranking algorithm. And Recall at k indicates the share of relevant items returned in top k results out of all correct answers for a given query.\n\nExample:\nFor a search query \"Car\" there are 3 relevant products in your shop. Your search algorithm returns 2 of those relevant products in the first 5 search results.\nPrecision at 5 = # num of relevant products in search result / k = 2/5 = 40%\nRecall at 5 = # num of relevant products in search result / # num of all relevant products = 2/3 = 66.6%\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "022a0c85-8a18-89a5-bc00-b64df130e020": {
+  "body": "Recommender systems are software tools and techniques that provide suggestions for items that are most likely of interest to a particular user.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "ee0f97f4-c158-86d3-93b1-197932a66596": {
+  "body": "- A good recommer system should give relevant and personalized information.\n- It should not recommend items the user knows well or finds easily.\n- It should make diverse suggestions.\n- A user should explore new items.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "61d41d00-8eaa-8057-94f2-78b221de6491": {
+  "body": "- Collaborative filtering is the most prominent approach to generate recommendations.\n- It uses the wisdom of the crowd, i.e. it gives recommendations based on the experience of others.\n- A recommendation is calculated as the average of other experiences.\n- Say we want to give a score that indicates how much user u will like an item i. Then we can calculate it with the experience of N other users U as r_ui = 1/N * sum(v in U) r_vi.\n- In order to rate similar experiences with a higher weight, we can introduce a similarity between users that we use as a multiplier for each rating.\n- Also, as users have an individual profile, one user may have an average rating much larger than another user, so we use normalization techniques (e.g. centering or Z-score normalization) to remove the users' biases.\n- Collaborative filtering does only need a rating matrix as input and improves over time. However, it does not work well on sparse data, does not work for cold starts (see below) and usually tends to overfit.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e5b09f9a-ce0e-8acf-b5ff-e3fedae465f3": {
+  "body": "In comparison to explicit feedback, implicit feedback datasets lack negative examples. For example, explicit feedback can be a positive or a negative rating, but implicit feedback may be the number of purchases or clicks. One popular approach to solve this problem is named weighted alternating least squares (wALS) [Hu, Y., Koren, Y., & Volinsky, C. (2008, December). Collaborative filtering for implicit feedback datasets. In Data Mining, 2008. ICDM'08. Eighth IEEE International Conference on (pp. 263-272). IEEE.]. Instead of modeling the rating matrix directly, the numbers (e.g. amount of clicks) describe the strength in observations of user actions. The model tries to find latent factors that can be used to predict the expected preference of a user for an item.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "eb979d5f-e922-8489-8405-6d796f79f498": {
+  "body": "Collaborative filterung incorporates crowd knowledge to give recommendations for certain items. Say we want to recommend how much a user will like an item, we then will calculate the score using the recommendations of other users for this certain item. We can distinguish between two different ways of a cold start problem now. First, if there is a new item that has not been rated yet, we cannot give any recommendation. Also, when there is a new user, we cannot calculate a similarity to any other user.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e632d2f1-73b0-8ccf-b4ca-91e9d4d1320c": {
+  "body": "- Content-based filtering incorporates features about items to calculate a similarity between them. In this way, we can recommend items that have a high similarity to items that a user liked already. In this way, we are not dependent on the ratings of other users for a given item anymore and solve the cold start problem for new items.\n- Demographic filtering incorporates user profiles to calculate a similarity between them and solves the cold start problem for new users.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "2fb7f7d6-5fec-8ade-8008-393ddccead2e": {
+  "body": "A time series is a set of observations ordered in time usually collected at regular intervals.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "e1463bf6-03a5-8803-945f-2e6425bd7b58": {
+  "body": "The principle behind causal forecasting is that the value that has to be predicted is dependant on the input features (causal factors). In time series forecasting, the to be predicted value is expected to follow a certain pattern over time.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "07bea23a-adb2-87ce-9a3e-c5f4439034f0": {
+  "body": "- Simple Exponential Smoothing: approximate the time series with an exponential function\n- Trend-Corrected Exponential Smoothing (Holt‘s Method): exponential smoothing that also models the trend\n- Trend- and Seasonality-Corrected Exponential Smoothing (Holt-Winter‘s Method): exponential smoothing that also models trend and seasonality\n- Time Series Decomposition: decomposed a time series into the four components trend, seasonal variation, cycling variation and irregular component\n- Autoregressive models: similar to multiple linear regression, except that the dependent variable y_t depends on its own previous values rather than other independent variables.\n- Deep learning approaches (RNN, LSTM, etc.)\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "8605c1ee-6e7e-801f-b55c-aa19dbcf85ed": {
+  "body": "We can explicitly model the trend (and/or seasonality) with approaches such as Holt's Method or Holt-Winter's Method. We want to explicitly model the trend to reach the stationarity property for the data. Many time series approaches require stationarity. Without stationarity,the interpretation of the results of these analyses is problematic [Manuca, Radu & Savit, Robert. (1996). Stationarity and nonstationarity in time series analysis. Physica D: Nonlinear Phenomena. 99. 134-161. 10.1016/S0167-2789(96)00139-X. ].\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "08463ca8-28e1-84c9-b376-2e9e543b52d9": {
+  "body": "We want to look at the correlation between different observations of y. This measure of correlation is called autocorrelation. Autoregressive models are multiple regression models where the time-lag series of the original time series are treated like multiple independent variables.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "fa920a3d-c4d9-8476-a80e-477ed6f28f48": {
+  "body": "Given the assumption that the set of features gives a meaningful causation to y, a causal forecasting approach such as linear regression or multiple nonlinear regression might be useful. In case there is a lot of data and the explainability of the results is not a high priority, we can also consider deep learning approaches.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
+ "791f5c26-a9e9-8543-ab1d-709547ad3814": {
+  "body": "Random Forest models are not able to extrapolate time series data and understand increasing/decreasing trends. It will provide us with average data points if the validation data has values greater than the training data points.\n\nWorkGraph note: the source's community wrote this answer. Check it before relying on it.",
+  "checklist": []
+ },
  "462a2b1d-e2bd-82cb-bf01-7dca37686ad2": {
   "body": "Note: This document links directly to relevant areas found in the system design topics to avoid duplication.  Refer to the linked content for general talking points, tradeoffs, and alternatives.\nStep 1: Outline use cases and constraints\n\n> Gather requirements and scope the problem.\n> Ask questions to clarify use cases and constraints.\n> Discuss assumptions.\n\nWithout an interviewer to address clarifying questions, we'll define some use cases and constraints.\nUse cases\nWe'll scope the problem to handle only the following use cases\n\n- User connects to a financial account\n- Service extracts transactions from the account\n    - Updates daily\n    - Categorizes transactions\n        - Allows manual category override by the user\n        - No automatic re-categorization\n    - Analyzes monthly spending, by category\n- Service recommends a budget\n    - Allows users to manually set a budget\n    - Sends notifications when approaching or exceeding budget\n- Service has high availability\nOut of scope\n\n- Service performs additional logging and analytics\nConstraints and assumptions\nState assumptions\n\n- Traffic is not evenly distributed\n- Automatic daily update of accounts applies only to users active in the past 30 days\n- Adding or removing financial accounts is relatively rare\n- Budget notifications don't need to be instant\n- 10 million users\n    - 10 budget categories per user = 100 million budget items\n    - Example categories:\n        - Housing = $1,000\n        - Food = $200\n        - Gas = $100\n    - Sellers are used to determine transaction category\n        - 50,000 sellers\n- 30 million financial accounts\n- 5 billion transactions per month\n- 500 million read requests per month\n- 10:1 write to read ratio\n    - Write-heavy, users make transactions daily, but few visit the site daily\nCalculate usage\n\nClarify with your interviewer if you should run back-of-the-envelope usage calculations.\n\n- Size per transaction:\n    - user_id - 8 bytes\n    - created_at - 5 bytes\n    - seller - 32 bytes\n    - amount - 5 bytes\n    - Total: ~50 bytes\n- 250 GB of new transaction content per month\n    - 50 bytes per transaction * 5 billion transactions per month\n    - 9 TB of new transaction content in 3 years\n    - Assume most are new transactions instead of updates to existing ones\n- 2,000 transactions per second on average\n- 200 read requests per second on average\n\nHandy conversion guide:\n\n- 2.5 million seconds per month\n- 1 request per second = 2.5 million requests per month\n- 40 requests per second = 100 million requests per month\n- 400 requests per second = 1 billion requests per month\nStep 2: Create a high level design\n\n> Outline a high level design with all important components.\nStep 3: Design core components\n\n> Dive into details for each core component.\nUse case: User connects to a financial account\n\nWe could store info on the 10 million users in a relational database.  We should discuss the use cases and tradeoffs between choosing SQL or NoSQL.\n\n- The Client sends a request to the Web Server, running as a reverse proxy\n- The Web Server forwards the request to the Accounts API server\n- The Accounts API server updates the SQL Database accounts table with the newly entered account info\n\nClarify with your interviewer how much code you are expected to write.\n\nThe accounts table could have the following structure:\n\n```\nid int NOT NULL AUTO_INCREMENT\ncreated_at datetime NOT NULL\nlast_update datetime NOT NULL\naccount_url varchar(255) NOT NULL\naccount_login varchar(32) NOT NULL\naccount_password_hash char(64) NOT NULL\nuser_id int NOT NULL\nPRIMARY KEY(id)\nFOREIGN KEY(user_id) REFERENCES users(id)\n```\n\nWe'll create an index on id, user_id , and created_at to speed up lookups (log-time instead of scanning the entire table) and to keep the data in memory.  Reading 1 MB sequentially from memory takes about 250 microseconds, while reading from SSD takes 4x and from disk takes 80x longer.1\n\nWe'll use a public REST API:\n\n```\n$ curl -X POST --data '{ \"user_id\": \"foo\", \"account_url\": \"bar\", \\\n    \"account_login\": \"baz\", \"account_password\": \"qux\" }' \\\n    https://mint.com/api/v1/account\n```\n\nFor internal communications, we could use Remote Procedure Calls.\n\nNext, the service extracts transactions from the account.\nUse case: Service extracts transactions from the account\n\nWe'll want to extract information from an account in these cases:\n\n- The user first links the account\n- The user manually refreshes the account\n- Automatically each day for users who have been active in the past 30 days\n\nData flow:\n\n- The Client sends a request to the Web Server\n- The Web Server forwards the request to the Accounts API server\n- The Accounts API server places a job on a Queue such as Amazon SQS or RabbitMQ\n    - Extracting transactions could take awhile, we'd probably want to do this asynchronously with a queue, although this introduces additional complexity\n- The Transaction Extraction Service does the following:\n    - Pulls from the Queue and extracts transactions for the given account from the financial institution, storing the results as raw log files in the Object Store\n    - Uses the Category Service to categorize each transaction\n    - Uses the Budget Service to calculate aggregate monthly spending by category\n        - The Budget Service uses the Notification Service to let users know if they are nearing or have exceeded their budget\n    - Updates the SQL Database transactions table with categorized transactions\n    - Updates the SQL Database monthly_spending table with aggregate monthly spending by category\n    - Notifies the user the transactions have completed through the Notification Service:\n        - Uses a Queue (not pictured) to asynchronously send out notifications\n\nThe transactions table could have the following structure:\n\n```\nid int NOT NULL AUTO_INCREMENT\ncreated_at datetime NOT NULL\nseller varchar(32) NOT NULL\namount decimal NOT NULL\nuser_id int NOT NULL\nPRIMARY KEY(id)\nFOREIGN KEY(user_id) REFERENCES users(id)\n```\n\nWe'll create an index on id, user_id , and created_at.\n\nThe monthly_spending table could have the following structure:\n\n```\nid int NOT NULL AUTO_INCREMENT\nmonth_year date NOT NULL\ncategory varchar(32)\namount decimal NOT NULL\nuser_id int NOT NULL\nPRIMARY KEY(id)\nFOREIGN KEY(user_id) REFERENCES users(id)\n```\n\nWe'll create an index on id and user_id .\nCategory service\n\nFor the Category Service, we can seed a seller-to-category dictionary with the most popular sellers.  If we estimate 50,000 sellers and estimate each entry to take less than 255 bytes, the dictionary would only take about 12 MB of memory.\n\nClarify with your interviewer how much code you are expected to write.\n\n```\nclass DefaultCategories(Enum):\n\n    HOUSING = 0\n    FOOD = 1\n    GAS = 2\n    SHOPPING = 3\n    ...\n\nseller_category_map = {}\nseller_category_map['Exxon'] = DefaultCategories.GAS\nseller_category_map['Target'] = DefaultCategories.SHOPPING\n...\n```\n\nFor sellers not initially seeded in the map, we could use a crowdsourcing effort by evaluating the manual category overrides our users provide.  We could use a heap to quickly lookup the top manual override per seller in O(1) time.\n\n```\nclass Categorizer(object):\n\n    def __init__(self, seller_category_map, seller_category_crowd_overrides_map):\n        self.seller_category_map = seller_category_map\n        self.seller_category_crowd_overrides_map = \\\n            seller_category_crowd_overrides_map\n```\n\n(Shortened. The full text is at the source link.)",
   "checklist": [
@@ -4134,6 +4718,1862 @@
  },
  "a761b864-4458-85f8-8612-30c967acc552": {
   "body": "In a log file with contents as <TIME> : [MESSAGE] : [ERROR_NO] - Human readable text display summary/count of specific error numbers that occurred every hour or a specific hour.\n\nThe source lists this question without a written answer.",
+  "checklist": []
+ },
+ "23a8ffc2-6b10-88cd-814b-3adcd539332b": {
+  "body": "What is the advantage of using const in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0fd8f555-71be-8787-9caa-04c1200328de": {
+  "body": "When to use lateinit keyword used in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4e9d9158-825e-81ac-96f0-85e0d3cc3bd6": {
+  "body": "What is inline function in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6c3a77d0-0928-854e-be86-cfa3bc14bab5": {
+  "body": "What are companion objects in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "12dcbb65-3ffb-8bb6-9f92-ff814dee476d": {
+  "body": "What is a data class in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cd8e5e6b-1415-8df6-bc38-6f7c43883cca": {
+  "body": "What is a JvmStatic Annotation in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dbbbcb6d-3cc1-8991-a67c-d5d0ff323b2b": {
+  "body": "What is a JvmField Annotation in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e01a11d4-032e-8c00-9a08-44ba066307f4": {
+  "body": "What is a JvmOverloads Annotation in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3737d466-062d-8ee3-9bb8-22c519ceafce": {
+  "body": "What is a reified keyword in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f3987936-4798-8152-b50d-cf5c56a3ac61": {
+  "body": "What is an init block in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fe0e3f49-43cd-89fa-94a7-ef39a5b1680d": {
+  "body": "Difference between == and === in Kotlin\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4519a3ec-9028-8cb3-a026-64032fe79cfc": {
+  "body": "What are higher-order functions in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dbda9829-cb84-8b80-ae1e-e7926d37e8ef": {
+  "body": "What are Lambdas in Kotlin\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c72cbf0e-4bda-8c00-9070-78fb8e24cbc2": {
+  "body": "How does the Kotlin Multiplatform work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6f822177-1f57-814f-843f-225721095f0d": {
+  "body": "What is runBlocking in Coroutines?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b354f301-97ed-8af8-8458-5ebfe1ac4a94": {
+  "body": "What is the meaning of structured concurrency in Kotlin Coroutines?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "adae3ccc-9f3c-87b3-90d4-7e0fb0ad5b47": {
+  "body": "What is the difference between val and var?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "73201bba-7657-8b15-8b32-9c582156e960": {
+  "body": "How to check if a lateinit variable has been initialized?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9962cd19-f5da-893b-9540-4034877144e7": {
+  "body": "How to do lazy initialization of variables in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "26b09c52-3a53-824f-a80e-58fdd3c49c4d": {
+  "body": "What are the visibility modifiers in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b814d774-fe39-83ed-90fb-8efa408a880c": {
+  "body": "What is the equivalent of Java static methods in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2227f836-6fe5-8301-a67e-5fbee38d3a61": {
+  "body": "How to create a Singleton class in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2fb658ff-a1e0-8616-af09-d188eea52e61": {
+  "body": "What is the difference between open and public in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "42fa0e2e-1e94-8fd3-bdee-5c7d9164f9e0": {
+  "body": "Explain the use-case of let, run, with, also, apply in Kotlin.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b096bcef-1ec7-8df5-ba53-5d0c7e2a1c59": {
+  "body": "How to choose between apply and with?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "355264b8-be39-8464-9d8b-ff8ff27df444": {
+  "body": "Difference between List and Array types in Kotlin\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b0e99a6a-3d79-82c7-a2ab-8426ff773a41": {
+  "body": "What are Labels in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6c1162b2-6375-8258-a711-7137d10ec0a7": {
+  "body": "What are Coroutines in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7253ee96-2e2a-8b83-b3ac-4b64c3843d5c": {
+  "body": "What is Coroutine Scope?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f70b8ee8-93c7-81d4-abc3-3843cadba61b": {
+  "body": "What is Coroutine Context?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "20b6a4c4-61ab-81d4-a902-2dc14417fde0": {
+  "body": "Explain inline classes in Kotlin\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "19e6f0db-1c67-80ce-b7d0-c8d1dfaebfad": {
+  "body": "What does ?: do in Kotlin? (Elvis Operator)\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4d23dce1-7fe6-8829-95b3-b7133b3350b3": {
+  "body": "How do you combine multiple coroutine results?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d8163023-8a27-82ae-9aa7-ed352c4b2a79": {
+  "body": "What is a Job in Coroutines?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9f7063cc-1c82-8013-bcdb-94d585be557e": {
+  "body": "What happens if an exception is thrown inside an async coroutine, but await() is never called?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "59be8320-619c-814a-ab00-8b63de252306": {
+  "body": "How to Implement Debounce Using Coroutines?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "65090a34-e452-8c9b-9d29-4d455e08815a": {
+  "body": "Why does an Android App lag?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c9f3c377-0447-8ea9-9d67-9429a20e15cb": {
+  "body": "What is Context? How is it used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0d22a8c9-d166-88c9-b1b2-58508b3672b2": {
+  "body": "How Zygote makes Android apps start faster?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ae302507-ad08-80b3-b951-47c864522941": {
+  "body": "What is the project structure of an Android Application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ed25cfaa-f703-816a-b0ea-6b1edcbb7145": {
+  "body": "What is AndroidManifest.xml?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "67f4456e-059d-876d-b4db-8429338187aa": {
+  "body": "What is the Application class?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d70fad60-47c9-89df-8f90-b6b324eaa901": {
+  "body": "Why is it recommended to use only the default constructor to create a Fragment?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1c8e7bdf-00de-8547-a3d3-3b314dd69e02": {
+  "body": "What is Activity and its lifecycle?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e2c173f7-1e58-8648-b849-529bd7cb356b": {
+  "body": "What is the difference between onCreate() and onStart()\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4b569fde-040e-8740-9ce4-0ee42b6dfda9": {
+  "body": "When only onDestroy is called for an activity without onPause() and onStop()?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "798a798f-a946-8174-a039-6096d34b4fd4": {
+  "body": "Why do we need to call setContentView() in onCreate() of Activity class?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "bd399768-9551-836a-a1d6-7418e84fbff2": {
+  "body": "What is onSaveInstanceState() and onRestoreInstanceState() in activity?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f29f70d2-b291-8e51-ae63-0dd1827530f6": {
+  "body": "What is Fragment and its lifecycle?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a4dd7ca1-f219-8c17-ad1f-77da3f50d97b": {
+  "body": "What is Bundle in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8882ed3e-a93c-8146-8210-1538fdad979f": {
+  "body": "What are \"launchMode\"?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1f3f7754-320d-8307-b22d-be93c07cb72d": {
+  "body": "What is the difference between a Fragment and an Activity? Explain the relationship between the two.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b69b061f-cb38-8bb7-8704-a2830b2a7990": {
+  "body": "When should you use a Fragment rather than an Activity?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b4069a5d-2b56-8744-8292-44a0058915c5": {
+  "body": "What is the difference between FragmentPagerAdapter vs FragmentStatePagerAdapter?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "793e4b9e-f8ec-89d4-bae5-1060ff942c80": {
+  "body": "What is the difference between adding/replacing fragment in backstack?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d9ddf401-dad5-8036-98aa-82f8ce40b1fb": {
+  "body": "How would you communicate between two Fragments?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3f2cc53e-1288-8228-aee3-469fa1605b4c": {
+  "body": "What is retained Fragment?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6364429a-4838-89fe-ba49-b8e51732e937": {
+  "body": "What is the purpose of addToBackStack() while commiting fragment transaction?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f9211573-e0b4-875e-b71b-c471559019e1": {
+  "body": "What is View in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b473d444-72ec-82ca-87f3-c9729046e544": {
+  "body": "Difference between View.GONE and View.INVISIBLE?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e6c1fe78-e141-810a-b867-b453087266ff": {
+  "body": "Can you a create custom view? How?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d7878ad1-5668-8059-837b-7c3a79333ca3": {
+  "body": "What are ViewGroups and how they are different from the Views?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02390ede-229d-83cf-acdf-eae7c6b0e70b": {
+  "body": "What is a Canvas?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "37fb43df-3c0a-8e67-a42b-29cf1b57e51c": {
+  "body": "What is a SurfaceView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5bf2090f-35a9-80c4-9cad-e887b29932a5": {
+  "body": "What is the difference between ListView and RecyclerView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dc0d020f-1aec-816c-ba66-6c792095056d": {
+  "body": "How does the RecyclerView work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7d2f0c57-f57c-8e2e-a0a3-c446b45c57b5": {
+  "body": "How does RecyclerView improve performance over ListView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ae185fb0-f335-8720-83f8-8173c534d789": {
+  "body": "What are the components of a RecyclerView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1e51aef6-835e-815c-8eb5-59c01a8df971": {
+  "body": "Explain the role of RecyclerView.Adapter and RecyclerView.ViewHolder\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "66c78156-7e32-8fb2-8f60-3a37167a5d9d": {
+  "body": "What is a LayoutManager in RecyclerView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c6635073-6780-8306-9cae-77bd9dfd23d3": {
+  "body": "How do you handle multiple view types in a single RecyclerView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2b0b6b24-db55-8e26-b075-d67df731f63f": {
+  "body": "What is DiffUtil and how does it improve RecyclerView performance?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9c7c1e49-ebba-84d0-af22-b7d9497de361": {
+  "body": "What is the purpose of RecyclerView.setHasFixedSize(true)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cdf5efa4-4540-831c-92e1-f024cf1a7189": {
+  "body": "How do you update a specific item in RecyclerView?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5df37eeb-890f-86a6-9dff-d1caab4e7e0d": {
+  "body": "What is SnapHelper?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "73a12495-ab92-8fcd-a559-dab8ba129727": {
+  "body": "What is Dialog in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4ee128fd-7a85-81f5-88ff-237099cd4955": {
+  "body": "What is Toast in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c361d435-1ab7-8be6-9c0b-adbc097acea5": {
+  "body": "What the difference between Dialog and Dialog Fragment?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "48bc8572-62a8-8386-b50f-9b86c0a94c81": {
+  "body": "What is Intent?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1f6f9d34-ddae-8553-8e77-702389ce5a07": {
+  "body": "What is an Implicit Intent?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d0d4e361-2066-8db1-ae9e-f0e7f2d498f8": {
+  "body": "What is an Explicit Intent?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5708235b-1114-8047-9c57-302612a66c31": {
+  "body": "What is a BroadcastReceiver?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c9dc2cd8-2330-8a65-8e8b-47bab0fb8624": {
+  "body": "Describe how broadcasts and intents work to be able to pass messages around your app?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9c190418-0123-8c9a-b28f-cb9777c5d5b4": {
+  "body": "What is a PendingIntent?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e2debad5-dddb-8109-b914-295c725f6113": {
+  "body": "What are the different types of Broadcasts?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e4011a08-f6b9-8fd0-b3ea-01c933f8d1b1": {
+  "body": "Explain Android Service Lifecycle\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b8cff7fd-a4aa-8fa4-9d17-b2a61b9ee7a5": {
+  "body": "What is Service?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1cfa634a-6269-819b-adc3-89e388a5f717": {
+  "body": "On which thread does a Service run in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cb62e1d2-013f-8638-8eff-1ba01fd55ccd": {
+  "body": "What is a Foreground Service?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dc0b67bb-4476-80e3-8475-a55082be7a2a": {
+  "body": "What is a JobScheduler?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "587a390a-d0b7-8bfd-8dcc-2e0bb807ede0": {
+  "body": "How Does WorkManager Guarantee Task Execution?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "34b1e3a2-989f-8cd4-9f9f-d2ce551e759e": {
+  "body": "How can two distinct Android apps interact?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8c13b46f-6a69-8adb-859c-e4a493d6cf0e": {
+  "body": "Is it possible to run an Android app in multiple processes? How?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d3c83add-8d70-81d5-b186-3234bf6f321f": {
+  "body": "What is AIDL? Enumerate the steps in creating a bounded service through AIDL.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "19e70a7b-4eff-81ee-9093-f01886c1850e": {
+  "body": "What can you use for background processing in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "07c118d9-3e8b-84cd-8704-1a809bfff842": {
+  "body": "What is a ContentProvider and what is it typically used for?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "68c41889-4e56-8265-bc67-8f9726da844d": {
+  "body": "How to run parallel tasks and get a callback when all are complete?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "65479e98-7b4f-8e51-8cc3-8dc673eff690": {
+  "body": "What is ANR? How can the ANR be prevented?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fa2d9cf8-f5aa-8110-a022-e43ec8566c88": {
+  "body": "Explain Looper, Handler, and HandlerThread.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7aeb28a9-e769-89df-ac92-149501116ac2": {
+  "body": "Can you explain the difference between a Runnable and a Thread in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e337b215-18ae-8c0e-9f44-d5976d9b2199": {
+  "body": "How do you handle bitmaps in Android as it takes too much memory?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a9f9559c-76aa-8177-a939-853a99962215": {
+  "body": "What is ORM? How does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8951bdb7-428e-851b-8bed-78d7f96c7408": {
+  "body": "How would you preserve the Activity state during a screen rotation?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f82a6493-0f5c-8430-989d-3e9955271eda": {
+  "body": "What are different ways to store data in your Android app?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6087f131-64ca-8cc4-9487-b91a573619da": {
+  "body": "Explain Scoped Storage in Android.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d1959ce9-3d77-8df9-9e04-f033654b9881": {
+  "body": "How to encrypt data in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "992c0012-b977-8cf4-9079-6748ecbc57ad": {
+  "body": "What is commit() and apply() in SharedPreferences?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "516f6afd-4e46-8878-8fe8-fc7d19b44cd0": {
+  "body": "What is a Spannable?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "db928cc2-9cc9-8839-9db1-7c57755ea823": {
+  "body": "What is a SpannableString?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0b959563-7efc-8159-a54c-d6a48e7bb9ca": {
+  "body": "What are the best practices for using text in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2ed29f3b-eb7c-8e75-9217-71280ded0bcc": {
+  "body": "How to implement Dark mode in any application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8930abfe-7f12-80fe-91ad-1547eae767ae": {
+  "body": "What is the onTrimMemory() method?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cb082635-7e1d-85e9-a173-7689a89f77ec": {
+  "body": "How to identify and fix OutOfMemory issues?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fb6cbc2c-a449-8edb-b041-66766fce9d24": {
+  "body": "How do you find memory leaks in Android applications?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3365e595-da4e-8b10-84c4-e40874860658": {
+  "body": "How Android Implements Adaptive Battery Using ML?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cef69f6b-0d9a-830d-a025-218e671003b1": {
+  "body": "How to reduce battery usage in an Android application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3eaec55d-aecb-8c31-aeb6-7899240a78b2": {
+  "body": "What is Doze? What about App Standby?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "49322a40-18e7-8342-8c48-3a5a9b718b4e": {
+  "body": "What is overdraw?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "53521bf8-5942-8722-bf02-3efb97f33b9c": {
+  "body": "How do you support different types of resolutions?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3fd9419a-4054-8dea-adfd-513472502854": {
+  "body": "What are the different protection levels in permission?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d4a019f7-1312-877a-9ee9-9121a40e42ae": {
+  "body": "What is the NDK and why is it useful?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ec396c85-9874-826e-9527-0e57fd55da73": {
+  "body": "What is renderscript?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "84581499-c2be-8975-ae39-8aa0e4d1c50b": {
+  "body": "What is Android Runtime?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6a7fcc6e-dc8f-8ed6-840c-d239006e362c": {
+  "body": "What are the differences between Dalvik and ART?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b80bf6ff-73eb-8074-9e7c-bcf043e07402": {
+  "body": "What is DEX?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8b1ee90f-2b28-806d-9f65-94c4ffd683d3": {
+  "body": "What is Multidex in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4dbe7b00-6016-88ad-8cd6-fc5c52c581ae": {
+  "body": "Can you manually call the Garbage collector?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b1cb01e4-b7d3-8c4a-9e10-48ddb9aadafd": {
+  "body": "What is Android Jetpack and why to use this?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6c793d46-8546-8b72-ada9-04daa68d031c": {
+  "body": "What is a ViewModel and how is it useful?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9ab7cd7d-858b-8e7a-846f-2724a4576817": {
+  "body": "What are Android Architecture Components?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6a597636-3913-8744-835a-e549807799d0": {
+  "body": "What is LiveData in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "658fe6c0-ab32-8fef-a022-ce9b23eaec55": {
+  "body": "How is LiveData different from ObservableField?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0ad6e024-e47f-8720-a23d-bc4f79152f0b": {
+  "body": "What is the difference between setValue and postValue in LiveData?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "44a15d65-d190-8fc1-acae-327a5ffb0f5b": {
+  "body": "How do you share ViewModel between Fragments in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7dd3b6f4-5ba2-8ce9-843c-7643a461d30e": {
+  "body": "Explain WorkManager and its use cases.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "eb516a0e-5d35-81d7-9278-fadb5cb737e8": {
+  "body": "How does ViewModel work internally?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ebd864ac-d7ee-8683-b7c7-38fd43503125": {
+  "body": "What is the difference between Serializable and Parcelable? Which is the best approach in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fbfbd4f0-1785-8e1f-b34c-835dbeb56018": {
+  "body": "Why Bundle class is used for data passing and why cannot we use simple Map data structure?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "537ef211-835e-80be-8ca0-fe84e40fd2dc": {
+  "body": "How do you troubleshoot a crashing application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e02facda-0343-8b25-9102-a73d15968d6a": {
+  "body": "Explain the Android push notification system?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a852d4fa-22b8-8c93-bf60-1485233112ba": {
+  "body": "What is AAPT?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "889064eb-6dd4-8a6c-8461-59a87ad36691": {
+  "body": "What are Annotations?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "94028e1a-f2bb-8d74-9ef1-dd5965d38cff": {
+  "body": "How to create custom Annotation?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "35019e3c-4aaa-8672-90eb-057f691c7d6d": {
+  "body": "What is the Android Support Library? Why was it introduced?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4f1baf18-0981-8bbc-8267-8d72bec166f1": {
+  "body": "What is Android Data Binding?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8d93d4a3-c1c6-8f99-8cd4-a2c301ee512e": {
+  "body": "Explain OkHttp Interceptor\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5ad80af9-a6aa-85b1-b6e0-756eb3b7eb63": {
+  "body": "How to enable logging in OkHttp?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fc04b304-02c6-8f68-92d5-aebe373929b0": {
+  "body": "Why do we use the Dependency Injection Framework like Dagger in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "97b31837-1820-8095-b3c3-0cf3f1133d34": {
+  "body": "Explain @ Inject, @ Module, @ Provides, @ Component Annotations in Dagger 2\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "00335849-3c2b-894a-8950-f002de386411": {
+  "body": "How does the Dagger work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1e4efb21-aece-893b-9200-5e17a947e3bb": {
+  "body": "How will you choose between Dagger 2 and Dagger-Hilt?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "585bbf72-41e1-8963-aef8-ae7478339885": {
+  "body": "What is a Component in Dagger?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ab007ddc-d4cd-829e-adda-5aa9163ae619": {
+  "body": "What is Module in Dagger?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4d4d24a2-bdd3-8e60-b32e-a14f2dd9dc8e": {
+  "body": "How does the custom scope work in Dagger?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "40da953b-0f27-8c1b-a87a-d38b8b28d131": {
+  "body": "When to call dispose and clear on CompositeDisposable in RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "15e40f69-dc5f-81da-9e17-2e3b9db9a2cb": {
+  "body": "What is Multipart Request in Networking?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5e13b1fd-b433-8b7b-adf6-388d9ece4fc9": {
+  "body": "What is Flow in Kotlin?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02201649-0a41-8bb8-ad7d-3212fa3bbc44": {
+  "body": "How will you handle error in RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d7dfc4b2-62c2-826e-be7c-06cfba5ddd86": {
+  "body": "When to use Create operator and when to use fromCallable operator of RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0b775c23-47e3-868f-a5b3-29c6fecaa7ec": {
+  "body": "When to use defer operator of RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "730b2ced-0add-893d-bb91-9633fb3b0aa1": {
+  "body": "How are Timer, Delay, and Interval operators used in RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a8009a91-5d63-8ef0-bfee-eb84978ca9c5": {
+  "body": "How to make two network calls in parallel using RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f9529809-d5c8-8dae-9292-da8bcaed9bc8": {
+  "body": "Explain Subject in RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "387559fb-8634-8de5-8e46-f01f5bf79092": {
+  "body": "What are the types of Observables in RxJava?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7bff1d26-97b9-8afd-b37c-88df5cfca743": {
+  "body": "How to implement search feature using RxJava in your application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f090f6ad-c5e1-80ae-aedd-f1f4f5872524": {
+  "body": "How The Android Image Loading Library Glide and Fresco Works?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6d9c824c-77dc-8a29-8b14-0cbf073b16d5": {
+  "body": "Difference between Schedulers.io() and Schedulers.computation() in RxJava.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4b7a0653-b5ed-85fb-9f0a-8941837ed4e7": {
+  "body": "Describe MVVM.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "63d48fb6-6d56-8b5e-83fc-1480ee91e4a8": {
+  "body": "Multi-Module Project: Why and When?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "82604bbf-bbdf-8551-ad53-ee978d3f6a76": {
+  "body": "How to build an offline-first app? Explain the architecture\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4740aad5-0e92-8c41-9c78-cb8d368870bf": {
+  "body": "How do Voice And Video Call Work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5378d3df-0b62-801c-a3a7-b8f7bb64402b": {
+  "body": "In an Android App, how do you handle data syncing when the network isn’t stable?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6fb3d23d-9f45-8ed4-be92-454d59e7c49d": {
+  "body": "How \"Where Is My Train\" Works Without Internet?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6ff5c6f6-2f60-85e3-ba17-84ac140b30b5": {
+  "body": "What is Espresso?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3560b833-6fbb-80de-b28a-3a90dbc1a565": {
+  "body": "What is Robolectric?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dd79bb8a-f6f1-8ac1-a52c-bd66c2cbf871": {
+  "body": "What are the disadvantages of using Robolectric?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4dfef811-5167-8f7a-b081-f5cf194d54ef": {
+  "body": "What is UI-Automator?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1a69ecbf-7b03-869f-b143-b29a8a91d6da": {
+  "body": "Explain the unit test.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "084e424b-c21d-8b5a-9b0d-bc4af20124f4": {
+  "body": "Explain instrumented test.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3307b504-77fb-8527-94d9-4c08c32cfdb3": {
+  "body": "Why Mockito is used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c62623fb-9af1-8a82-b69e-6ceb67d2c841": {
+  "body": "Describe code coverage.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02aa42fd-5ceb-8890-bb3c-f6ac3902f1ce": {
+  "body": "What is ADB?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ec4da0c7-54ef-8c16-ae31-f41d3c4e6b78": {
+  "body": "What is the StrictMode?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b708c92c-5b74-82dc-bf92-057b37820658": {
+  "body": "What is Lint? What is it used for?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e26dc56e-9ac0-8a0e-bdbc-b4285bf89eab": {
+  "body": "How to measure method execution time in Android?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "399323ed-ae7e-8582-bf8b-4badf118414e": {
+  "body": "Can you access your database of SQLite Database for debugging?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5a64f62b-f72a-8dc2-bc3d-42e78f1bad16": {
+  "body": "What are things that we need to take care while using Proguard?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "df6b7e11-37f4-86ef-8315-a3b2f876d4e8": {
+  "body": "How to use Android Studio Memory Profiler?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "01637b85-c369-8531-8b31-dcdaceb4b3d2": {
+  "body": "What is Kotlin DSL for Gradle?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1d25fa86-18cd-81f1-9a8d-5c6b9c2bc4e6": {
+  "body": "What is Gradle?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "551c9879-c4a8-8ccf-99a7-eb3f80e09781": {
+  "body": "How do you create a custom task in Gradle?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a25a193f-095a-8e89-ad38-08c36cb557cf": {
+  "body": "How can you speed up the Gradle build?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a059b2c9-a1d5-807b-bbc1-0ea65d4da57d": {
+  "body": "What is ProGuard used for?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "89501206-92f9-81c6-824d-66d139e0bbc7": {
+  "body": "What is proguard-rules.pro file used for?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c7a00c88-a0e7-8451-8fe9-624590197ea6": {
+  "body": "What is obfuscation? What is it used for? What about minification?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "32cab2c9-0b78-89d5-a833-0d3c54943394": {
+  "body": "How to change some parameters in an app without app update?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6b7d97e4-3044-8db2-83c2-f45134e8bfc4": {
+  "body": "What is Write-Ahead Logging (WAL) and why it is used internally in databases?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e9346f11-f2f9-8bd4-a42f-cae4d7a513fc": {
+  "body": "Explain the concept of declarative UI in Jetpack Compose.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ddebd26a-9b29-8ddf-b2b9-1824f585f819": {
+  "body": "What are Composable functions?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "664bea31-5de6-8070-ba22-f86ba773b82a": {
+  "body": "What is Recomposition?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ac91a1a5-cc2c-828b-a088-eb0ba247be57": {
+  "body": "What is State in Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "20083ff8-9d44-852d-bfa0-7dad2bab457e": {
+  "body": "How does state management work in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b21adb50-4fa3-81d7-94a7-b323705a0436": {
+  "body": "What are the side effects?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9b4e96e9-1646-86dd-b582-6ebe347ddfab": {
+  "body": "Difference between LaunchedEffect and DisposableEffect\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3a2bb841-4b38-8ef5-809a-458b3ab5cda9": {
+  "body": "What is rememberCoroutineScope and its use cases?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d8cdc37f-191f-8b90-b6b3-458404cc6b7f": {
+  "body": "How to observe Flows, and LiveData states in Compose UI?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "58dc3817-ab21-8e82-9717-15b07c065216": {
+  "body": "How can we handle asynchronous operations in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "56d9370d-353c-8237-bbd8-1c4862d860d4": {
+  "body": "How can we convert a non-compose state into a Compose state?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "13a29b79-609b-8b13-b72e-a69923b2a917": {
+  "body": "Explain derivedStateOf.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5c10678e-7704-877c-a1f6-d8a2c8c1ccd7": {
+  "body": "Explain rememberUpdatedState.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "264d8fea-752a-8d1e-92d0-5223ab64396f": {
+  "body": "Difference between remember and rememberSaveable.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "92388744-4671-8cb8-8338-7510ab237956": {
+  "body": "Explain the Lifecycle of a Composable in Jetpack Compose.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02e306f7-4daf-82a0-89ef-f936ae137eef": {
+  "body": "How do you handle lifecycle events in Compose functions?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2f15a806-3298-8e6e-ae27-7d7e2f7d17bd": {
+  "body": "What are the best practices for performance optimization in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "648b3c47-1af6-8661-bb21-5f23972542c2": {
+  "body": "Can we use both Jetpack Compose and Android View in a Single App?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "57e4a4e6-c6ef-8227-b281-405a2bcb405f": {
+  "body": "What is State Hoisting?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "98c3c279-b5bd-8c20-9c1b-7dd37042540c": {
+  "body": "Explain CompositionLocal\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02028ee5-d59d-83d4-98df-51c2554364b8": {
+  "body": "Explain Jetpack Compose Phases.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e7642e2e-e0ec-80f4-bcee-8e4f13e05053": {
+  "body": "What is the role of the Modifier in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "67a4c307-1acf-8d41-9e55-eaf21ad5dec6": {
+  "body": "What are Semantics?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b7526b17-4db5-8a42-9b0f-e9301572f365": {
+  "body": "How can you handle user input and events in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "501b98d4-45a3-8c2d-b71d-952abdb639bd": {
+  "body": "How do you handle navigation in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1cf54921-7685-8c87-85d8-8a05e3ca4fc4": {
+  "body": "How do you handle orientation changes in Jetpack Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ce6d2780-2fa6-8e7f-b288-aa2a219d17f1": {
+  "body": "Explain the concept of unidirectional data flow in Jetpack Compose.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2556bdba-caff-8588-b218-18492259d117": {
+  "body": "How to create Custom Layouts in Compose?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "41d80afa-222b-8d34-b87e-883be8b8413e": {
+  "body": "Explain OOP Concepts.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e4d34025-ac56-864a-9de0-b485c2e8f229": {
+  "body": "Differences between abstract classes and interfaces?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e61991e2-6e87-874d-88da-05f693127082": {
+  "body": "Difference between method overloading and overriding.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "61ce031c-e3b8-87fe-b824-e2364938cae9": {
+  "body": "Explain \"String Pool\" in Java\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2fb2b434-e28c-8233-b2a7-033e2b946f93": {
+  "body": "What are the access modifiers you know? What does each one do?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9739fbf5-7a6a-8b63-bf60-a2b2a0bec4e2": {
+  "body": "Can an Interface implement another Interface?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "25e88925-c656-81cb-bb19-7209c080b5ae": {
+  "body": "What is Polymorphism? What about Inheritance?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a96b1d2e-28a7-8db3-818d-ba8f9c5c612c": {
+  "body": "Explain Generics in Java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c1982498-8569-8c3c-ad47-be099ebdb8f9": {
+  "body": "How is String class implemented? Why was it made immutable?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b00859f5-2780-87dd-9bb4-da6e365e59a1": {
+  "body": "What does it means to say that a String is immutable?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9e4541c0-1493-83fd-9a76-08a9a8128dd5": {
+  "body": "Can you list 8 primitive types in java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "375055e2-35f1-8a41-b8fd-ddcb8b12476e": {
+  "body": "What is the difference between an Integer and int?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "13c89135-efcf-874d-8764-56239ad79176": {
+  "body": "Do objects get passed by reference or value in Java? Elaborate on that.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e34b4cde-452f-887c-9a50-09333ee1f89b": {
+  "body": "What is garbage collector? How does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e94d4e40-62f0-8e6a-8ceb-7b819950b1fd": {
+  "body": "What does the keyword synchronized mean?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d98bc209-4c77-8d78-b4f5-331392c6c679": {
+  "body": "What is a ThreadPoolExecutor?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "16892152-df42-87f0-8fce-2087e01dfba0": {
+  "body": "What is volatile modifier?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "bcb19360-fca0-8181-abdf-b1cf03099198": {
+  "body": "How does the try{}, catch{}, finally works?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "46499ea4-c792-8a4a-8dbf-f9f94becf821": {
+  "body": "What is the difference between a Checked Exception and an Un-Checked Exception?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d248a2eb-cfdd-8269-bfaa-aa664697b796": {
+  "body": "Explain Serialization and Deserialization\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "14c6c549-2ebd-8e6f-a5e3-24f443dd632d": {
+  "body": "What is serialization? How do you implement it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "aa470e4d-9e32-8eb4-98ae-4d080c70c0fb": {
+  "body": "What is transient modifier?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "506c7e39-d795-8125-913f-e96362b12501": {
+  "body": "What are anonymous classes?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0c1685af-c1fa-896f-add4-250518244b27": {
+  "body": "What is the difference between using == and .equals on an object?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "24ad132b-21f2-83ac-8654-a7e06cafc3f6": {
+  "body": "What is the hashCode() and equals() used for?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "bfed55ca-107c-8afe-bf01-69ab44c59eff": {
+  "body": "When would you make an object value final?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1ce00d6f-d35f-82a2-b82b-2daa46628a92": {
+  "body": "What are these final, finally and finalize keywords?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b2cda0d8-6537-82ea-93cb-d6049d87dace": {
+  "body": "What is the difference between \"throw\" and \"throws\" keyword in Java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "82839833-f8f5-89b3-b4b7-a4feddc4a4cc": {
+  "body": "What does the static word mean in Java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c71d1c2b-516d-8182-bf47-6aaa21c9daa7": {
+  "body": "Can a static method be overridden in Java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b3201801-2431-8e8b-849d-a09ef45c5e87": {
+  "body": "When is a static block run?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cddb9002-d882-8e08-add0-fe9db0aab76a": {
+  "body": "Explain Reflection in Java\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9568b88a-611a-8a3c-9738-ce3d75c7ee4f": {
+  "body": "What is Dependency Injection?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d406aee6-73fe-8a36-9b5c-4e60a4414c2e": {
+  "body": "Difference between StringBuffer and StringBuilder?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "10a0146b-cadf-843a-a0fa-d94d996215e0": {
+  "body": "What is the difference between fail-fast and fail-safe iterators in Java?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "16ef1cb0-6755-819b-b82e-4a4f74430d4e": {
+  "body": "Describe SQLite.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "83c011c0-0c3f-87de-bb28-772424c22290": {
+  "body": "Can we identify the users who have uninstalled our application?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "04262f25-6475-8163-9755-4787f65633a5": {
+  "body": "What are the metrics that you should measure continuously while android application development?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8a4cf5a4-6fa1-8f39-9dab-116f09863300": {
+  "body": "How to avoid API keys from check-in into VCS?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e2a934c6-fff1-8077-bbc1-276b917dc1b8": {
+  "body": "How to use Memory Heap Dumps data?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e5cf6862-5953-8753-a70c-a10a96000534": {
+  "body": "How to implement Dark Theme in your app?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1b22747d-a091-8ac9-991d-6c300334f7da": {
+  "body": "How to secure the API keys used in an Android App?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "28edfc97-bf8f-8979-95bc-e0c56d30ae34": {
+  "body": "What is Cleartext traffic?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "edf98953-8584-83e2-8a1d-ea2211278aee": {
+  "body": "Explain Annotation processing.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c27fe83f-429e-8295-b803-274289af5dd8": {
+  "body": "How does the Android Push Notification system work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a084558f-15bd-8670-851e-95d8462ac063": {
+  "body": "How to show local Notification at an exact time?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b1c6d956-b1cc-8042-a14f-fdf5d07a5fa7": {
+  "body": "Explain Epoch, Batch, Batch Size, and Iteration.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e264f5f0-5715-850c-94f5-7d180e67c5ba": {
+  "body": "What are embeddings in Machine Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8cd0e6b9-61fd-87c5-898b-38d7965436d4": {
+  "body": "What is Softmax Activation Function?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "396b9bd1-7ec1-8f08-9b65-928fc607196b": {
+  "body": "What is Machine Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "50395715-d192-83ad-b4c5-8aeaf883ff91": {
+  "body": "Differentiate between Supervised and Unsupervised Learning.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dfca47dc-4261-8575-8d73-757bf7f25a0c": {
+  "body": "What is Reinforcement Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ebd5e996-5c44-87b0-82da-987e4e79151f": {
+  "body": "What is a Markov Decision Process (MDP)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c66347e0-f3be-8cbb-ac7e-c984a41fd0d2": {
+  "body": "What is Bias?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0b6bd4da-4b82-8938-84a4-7e68e51ef67c": {
+  "body": "What is the difference between Classification and Regression?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4b31dbbc-ef60-80a5-99bb-b8eeb1d671ae": {
+  "body": "Explain Overfitting and Underfitting. How can you prevent them?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2754345b-3567-890a-a199-0712ee0894e6": {
+  "body": "What Are L1 and L2 Loss Functions?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b0d9357e-2180-8e54-936a-9bb5b862b88c": {
+  "body": "What is Regularization? Explain L1 (Lasso) and L2 (Ridge) regularization.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3cf355b0-dc73-81f1-9223-5bcf9d7c0e87": {
+  "body": "What are Loss Functions and Cost Functions? Explain the key difference between them.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "78018ba9-5d33-8464-ab88-6fbf82f0815b": {
+  "body": "What are dropouts?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e4e28800-414a-8123-9e5e-36ac639a94a5": {
+  "body": "What is early stopping, and how does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9a2b2217-62ce-8eab-855b-10fbaa777c4d": {
+  "body": "What is a Perceptron?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6e04a624-053a-82f7-ba79-5c0334cad769": {
+  "body": "Explain Multilayer Perception (MLP).\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7b38739b-32a8-87df-8fe7-37a44e6aacfc": {
+  "body": "Why can't a single perceptron solve the XOR problem?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e3cc41c0-eebd-80e5-9043-ff89f85a24fe": {
+  "body": "What is Entropy?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "73e3b91b-55f4-88cf-a0f2-c3d02ffbf8d5": {
+  "body": "What is Cross-Entropy?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2a65343b-d359-8ec9-b7c4-886427267303": {
+  "body": "What is KL Divergence?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3f4eba3e-417e-801b-bf62-be54a5e75331": {
+  "body": "What are Logits?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "644cad44-9de4-82e3-bd25-9d2b00283a17": {
+  "body": "Explain Cross-Validation. Why is it used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a1f3a008-15fe-8eb6-9641-109a3f3bc214": {
+  "body": "What is the difference between policy-based and value-based methods?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "979ad2d6-6b80-82d6-b598-08dc98872a18": {
+  "body": "What is Q-Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c408f6c9-28bf-825d-b99b-20f55e8c6476": {
+  "body": "What is Policy Gradient? Explain the REINFORCE algorithm.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7cb7c178-d229-86a0-bcd3-bf6056e5ccb5": {
+  "body": "What are Actor-Critic methods in Reinforcement Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "84055230-b934-8a1b-acbe-b4a3e516dd61": {
+  "body": "Explain the concept of exploration vs exploitation.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d2c788a1-47ba-8172-aa25-6c53284cb04b": {
+  "body": "What is reward hacking in reinforcement learning, and how do you prevent it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "77f0f6e8-1892-82ce-a242-6d4ce8d4e54d": {
+  "body": "What is Self-Supervised Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ad216b37-2bcd-83df-94be-3a70b6aea1c3": {
+  "body": "What is Semi-Supervised Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3afc92ec-8efe-838d-8c4f-d6d32ee06ee4": {
+  "body": "What is Active Learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b2fd7e96-7672-8389-9bf6-f32d76b609c9": {
+  "body": "Explain Contrastive Learning\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e516d911-8e45-88df-a3d8-d7bd1a8cbef0": {
+  "body": "What is Generative AI?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "05153b43-4a64-8ea4-94ee-4056265b8485": {
+  "body": "How does a Decision Tree algorithm work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5ed80bb9-62d5-8c30-a634-5fed373e137a": {
+  "body": "How does the Random Forest algorithm work? How does it improve over Decision Trees? How does it reduce variance?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fcc8cb3e-68e2-86d4-82dd-1c4132766a98": {
+  "body": "What is Gradient Boosting? How does XGBoost work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e4e9d6f4-8ce5-88e6-afc1-875aeb28a7ed": {
+  "body": "Explain Gradient Boosting and its advantages over Random Forests.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0e540a3b-c3db-84f7-bb92-6f13595d4d74": {
+  "body": "Explain how Logistic Regression differs from Linear Regression.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6c2d1d50-3ff8-88e2-b8c6-b799b5969e04": {
+  "body": "Explain K-Means Clustering. How does it work? Limitations?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ab3dba0e-1954-840d-aace-77e2ff7b6e25": {
+  "body": "Explain Hierarchical Clustering. How does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "768f81b5-709b-8697-874e-304f8954eb3f": {
+  "body": "Explain Support Vector Machines (SVM). What is the kernel trick?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "168bf163-a2cf-8d8c-b462-98d89b5b053f": {
+  "body": "Explain Naive Bayes.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "bbc5ee44-a48e-8a00-8024-73fe8fe0413c": {
+  "body": "Explain Hidden Markov Models (HMM). What is the Viterbi algorithm?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0eafaf83-4894-80e8-881e-2ecdd9d73f70": {
+  "body": "Explain PCA (Principal Component Analysis). How does it work? When would you use it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3534b0f4-ce3a-8b6d-b250-fd5341be09ea": {
+  "body": "Explain Gradient Descent and its variants.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "776cc42d-b9e2-8d2e-b103-b4a3008c10a6": {
+  "body": "What is the difference between collaborative filtering and content-based filtering?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7cb37e69-8c55-8a7d-a290-72d374073629": {
+  "body": "What is learning to rank? Explain the pointwise, pairwise, and listwise approaches.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "abe3db61-c1da-8290-bbca-c7913713cf25": {
+  "body": "What is the ROC-AUC curve, and how is it interpreted?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e7adadc6-6bec-8716-b375-a191236357c9": {
+  "body": "What is Feature Engineering?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0f662b13-4a83-8f10-b0c2-518c39c6536b": {
+  "body": "What is one-hot encoding? When should you use it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "59218b7b-00b7-80ce-89cb-2b646f370baa": {
+  "body": "How do you handle Categorical Features?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "73f91796-4e0d-83d5-b0a0-675f20555dc4": {
+  "body": "How do you approach a dataset with highly imbalanced classes?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "37858595-272e-8704-8aab-88e57c32e9d1": {
+  "body": "Why and how do you split data into a train, test, and validation set?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "61f21812-7899-86ce-b3f5-fdef488585b7": {
+  "body": "What is stochastic gradient descent (SGD)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8f8c6d19-c8ce-8cb7-8e63-e8613bb415f0": {
+  "body": "What are vanishing gradients?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3bef166b-6a0e-80ac-befe-5439c2e65a40": {
+  "body": "What is a learning rate? How to choose a good one?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a6514210-5e82-84a6-83a2-4df633af2c3d": {
+  "body": "How does the learning rate affect model training?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fc527449-c8da-8cbb-80a7-6aab97146a4b": {
+  "body": "What is learning rate scheduling? Why is warmup used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "447e74e7-076a-87c4-a8b3-de191cca7b1c": {
+  "body": "How do you approach hyperparameter tuning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e90303cc-2533-871b-9503-08ece64b8667": {
+  "body": "What is model quantization, and when would you use it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d127b48a-9cae-8a8d-8408-2f76592ab64e": {
+  "body": "What is model pruning? Explain structured vs unstructured pruning.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b071ffdd-0b1f-83df-9291-50a9828eaf9e": {
+  "body": "Explain Grid Search vs Random Search vs Bayesian Optimization.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "382ea749-74aa-855c-87d4-352b7d606ea4": {
+  "body": "Explain Adam Optimizer.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b77b711e-6981-818e-ae81-9ef0e01b6782": {
+  "body": "Explain the RMSprop Optimizer.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5d58b4f7-0861-809c-a3bc-7d02c2b60852": {
+  "body": "What are neural networks?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7e3ce9d1-80a2-839d-9c74-10979cb87826": {
+  "body": "How does matrix multiplication work in neural networks?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "67c8f2a2-6b01-84ce-88b9-d77f3b4f6315": {
+  "body": "Explain the Feedforward Neural Network.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "366011fb-74cc-8bc3-aff8-8865b0b2f5e8": {
+  "body": "What are forward propagation and backward propagation?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "be7ed65e-6fd7-82db-961f-2f324143556c": {
+  "body": "What is backpropagation?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b26453da-d776-8f68-b538-2e2839f4d659": {
+  "body": "Why do we initialize weights randomly in a neural network? What happens if we initialize all the weights to zero?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8e0d85a1-7bd0-8b1e-a90e-b3696d45f0b2": {
+  "body": "What are activation functions, and why are they used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "34084919-0a66-8962-a713-9baf838f43c0": {
+  "body": "Explain Sigmoid, Tanh, ReLU, LeakyReLU, and Softmax activation functions with their pros and cons.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7601c6b5-6682-8ce7-a4de-b6a5e56996ce": {
+  "body": "Why are Sigmoid and Tanh not preferred in the hidden layers of a neural network?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4f886de8-d291-8b94-a005-56b5503de944": {
+  "body": "What is dropout, and why is it effective?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6e6e8699-0c97-848e-9fda-b2d5c8e62800": {
+  "body": "What is the effect of dropout on training and inference speed?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1cb3f7f9-0caa-8ea5-8502-ff626643477d": {
+  "body": "What is L1/L2 regularization, and how does it affect a neural network?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f50355c0-5628-8330-9cf5-05954cf96a3e": {
+  "body": "What is batch normalization, and why is it used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "979633c3-45e0-8ee7-a517-ffae11de6758": {
+  "body": "Explain Encoder-Decoder Architecture.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "13108d15-158c-8e32-9d3e-977d98a37e64": {
+  "body": "What is the difference between encoder-only, decoder-only, and encoder-decoder Transformer architectures?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f4c8b9c7-7252-8bd0-9167-5c523f35554c": {
+  "body": "What is a Variational Autoencoder (VAE), and how is it different from a traditional autoencoder?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5479e2ff-9622-8830-b4f3-a8415b7593af": {
+  "body": "What is the architecture of a Generative Adversarial Network (GAN)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f7139840-ede6-8b64-afa3-ebdcc258f31e": {
+  "body": "What are the roles of the generator and discriminator in a GAN?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a0c217da-4452-8761-a3aa-ed0379cf2151": {
+  "body": "What is mode collapse in GANs, and how can it be mitigated?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9acc56dd-bdd6-812c-992e-979dd4976058": {
+  "body": "Explain Convolutional Neural Networks (CNN).\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7cf86355-a3f2-82da-9226-a02aa6813449": {
+  "body": "Explain filters in CNN.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5a3c67c5-a56a-8480-826e-be6c950f4420": {
+  "body": "Explain the stride in CNN.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "061cd1aa-82b4-83cb-9a91-361be3cf2c28": {
+  "body": "Explain padding in CNN.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0feb3b58-f0ab-8e6b-88bb-51db4b48b0e7": {
+  "body": "Explain pooling in CNN.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "02b12768-0472-8ecc-9da1-e288f02e22c6": {
+  "body": "Explain fully connected layers in CNN.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "065587ef-70c7-8718-b342-cef2fc00a342": {
+  "body": "What is a Graph Neural Network (GNN), and how does message passing work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "bd57398c-520c-83f7-9fe6-c53e7d26b8c9": {
+  "body": "What is a Recurrent Neural Network (RNN)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3f976ffc-e783-8e70-90ba-67cc5e1d4459": {
+  "body": "What are the limitations of RNNs, and how are they solved?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3c04b21b-6028-8fd9-822c-b83873acd594": {
+  "body": "What are LSTM and GRU? How do they solve long-term dependency issues?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "45ed8847-669f-8776-b94d-d897100b13f5": {
+  "body": "What are the main gates in LSTM and their roles?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "abaecbe4-8713-8018-8a20-ef1a7dadc9f0": {
+  "body": "What is teacher forcing?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "915a1d63-d0ee-8c7a-8d6a-1bb7578cda18": {
+  "body": "How to identify exploding gradient issues in your model?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "71f677b6-6500-814a-8fd8-e11ee189d01b": {
+  "body": "What is mixed precision training, and why is it used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cd600406-3bb3-850d-a9a1-d1099f332a60": {
+  "body": "What is gradient checkpointing, and how does it trade compute for memory?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2385a5c5-3e2b-8a82-8d42-21e0e5bde9c0": {
+  "body": "What is a Transformer architecture, and what makes it different from CNNs and RNNs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "afeeaf07-9e12-8edf-8861-5207871e03fc": {
+  "body": "What is flow matching, and how is it different from diffusion models?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c280b6fa-546b-89ed-97c8-0c3a674f2cf5": {
+  "body": "What is Neural Architecture Search (NAS)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "00587fe5-1a45-8894-afbb-6cd97b3a1bde": {
+  "body": "What are Multimodal AI models, and how do they process different types of data?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c4e5563d-c706-86b9-98f5-1f458daa94d3": {
+  "body": "How does a Vision-Language Model (VLM) work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1778959e-248f-8d50-b1c7-2e2659def708": {
+  "body": "What is a Vision-Language-Action (VLA) model, and how does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "258e87cb-0da1-88be-a350-d18fa904ab4d": {
+  "body": "How does CLIP work, and how does it connect images and text?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5fa6a4fc-237e-8036-9287-4f00045fce40": {
+  "body": "How do World Models work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6693ad7d-b8ab-802e-b618-ae1372525362": {
+  "body": "How do Diffusion Language Models (DLMs) work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c53040cd-1301-876d-a39f-820132f8e3eb": {
+  "body": "What are the advantages of Transformers over traditional sequence-to-sequence models?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cdcb6bcf-e320-8665-98da-801e5278b6a4": {
+  "body": "Describe the process of text generation using Transformer-based language models.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e40ea550-a7fa-8d27-b348-057758ba7eec": {
+  "body": "What is perplexity used for in NLP?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8c8bc270-ecc9-8b38-acd0-bd197d7ae409": {
+  "body": "What is Word2Vec?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "637fc101-dd31-8e60-812a-5bb0be55269c": {
+  "body": "What is t-SNE, and how is it used for NLP?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "137f9c36-48af-8fbf-8ac0-55f474028605": {
+  "body": "Explain ColBERT\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "66773f1e-e874-874f-a5c1-665c204beb05": {
+  "body": "What is image segmentation, and what are its applications?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4d1c53a3-0366-8b38-9bfc-2b5df40ccc42": {
+  "body": "What is object detection, and how does it differ from image classification?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5d318ad3-b7b9-8393-896d-01dc66d5cf78": {
+  "body": "How does a face recognition system work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b4bf9a92-cbc2-8b6f-92f7-1d145249a73d": {
+  "body": "How does human pose estimation work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5a296316-a161-8447-9a89-8e6c3ff7af11": {
+  "body": "How does deepfake detection work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "18cee46c-1604-8f71-ad25-22099ebbf8b9": {
+  "body": "What is OCR, and what are its main applications?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c89d1496-1a59-8d44-8ce4-fefb730e886f": {
+  "body": "How does CNN differ from traditional neural networks in computer vision?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "557fd041-67bf-811d-a802-30b40b92551f": {
+  "body": "What is data augmentation, and what techniques are commonly used?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "393316ea-0ccf-8576-b6ad-c5cfe6876901": {
+  "body": "What is a Large Language Model (LLM), and how does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a06b8260-42f0-8f1a-a3c0-5605620177f8": {
+  "body": "What is the Transformer architecture and how does it work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fe67cfb4-f566-8b98-8050-df683100d5ec": {
+  "body": "What are the key components of the Transformer architecture?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b5d9cbec-16dd-8dcf-b94d-f802100cb43d": {
+  "body": "What Each Transformer Block Learns?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1b3228d1-8134-8a75-b97a-eaca90417e17": {
+  "body": "Why do we scale the dot product attention by √dₖ in the Transformer architecture?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "8943dc93-ddb4-8f0b-a3b2-3cf4d1429035": {
+  "body": "What is Flash Attention?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "be53055d-0eec-80ed-9f39-3ebe98a94bdd": {
+  "body": "What is speculative decoding, and how does it speed up inference?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e0f15a5d-99bc-88c7-bcbc-c501e29efacc": {
+  "body": "How does continuous batching improve LLM inference throughput?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a6d7609f-9685-8d7f-a40c-75da33364c84": {
+  "body": "What is pre-training vs fine-tuning in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7771a160-2022-8640-8524-c40f6ad07d65": {
+  "body": "What is zero-shot learning in the context of LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6dea64f8-0ea1-88dd-9e88-ac685b2240b5": {
+  "body": "How does the Transformer architecture improve LLM performance over RNNs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "aca6e20e-c44e-88f5-936e-2176a7f18f54": {
+  "body": "Explain the Query(Q), Key(K), and Value(V) in attention.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f9f060be-ab6b-82b2-81fc-873f1fa49959": {
+  "body": "What is self-attention, and how does it work in Transformers?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c2d8cdfb-26d6-8a06-aa32-ba2f5bf85215": {
+  "body": "What is Cross Attention in Transformers?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e54a6295-b9d2-8907-80ad-e87749146628": {
+  "body": "What are multi-head attention mechanisms? Why use multiple attention heads?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2da31e9c-6c19-860e-8b48-7b6cc8caf039": {
+  "body": "How does attention help capture long-range dependencies?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "32c6b2fd-366c-843f-b029-d29c12852c2b": {
+  "body": "What is Grouped-Query Attention (GQA), and how does it differ from Multi-Head Attention (MHA)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "23d6b994-eea4-800f-9ee6-ee881ce434eb": {
+  "body": "What is Multi-Head Latent Attention (MLA), and how does it reduce the KV cache?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d36b6d6b-f955-8de4-bc14-2868d7fde222": {
+  "body": "What are Feed-Forward Networks in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d248c53b-6f33-8ace-854e-c52c3add49a8": {
+  "body": "What is subword tokenization?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "d6a6a758-619e-8fbe-9504-dd949dccc9cc": {
+  "body": "What is BPE (Byte Pair Encoding) in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "09b27eeb-3935-8537-afdd-ff24412375dd": {
+  "body": "What is positional embedding in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "77043d00-a6ed-8540-92af-2ebf3e96a212": {
+  "body": "What is temperature in the context of LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "fdcf6bca-9c43-8bc2-b8d2-4412b7ab5974": {
+  "body": "Why do LLMs hallucinate?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "9de3798f-06b3-8179-9c7d-173c495db7d4": {
+  "body": "What are stop tokens in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "cb820395-0330-8239-a984-27d1c9815dc3": {
+  "body": "What is causal masking?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "44b1a79f-cf86-8a10-9241-1d310188ccca": {
+  "body": "What are skip connections?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "891b1009-0c9a-8003-a31c-d1de3c3c4e6f": {
+  "body": "How does Rotary Position Embedding (RoPE) work, and why is it preferred over learned positional embeddings?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "30a9bef8-8c72-8e4c-9f68-7f57d356b668": {
+  "body": "How do LLMs extend their context window beyond the trained length (Position Interpolation, YaRN)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "50d62562-e362-87c1-b7d5-300ac5d9fd0b": {
+  "body": "What is dropout, and how is it applied in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f84effb7-f1d0-860e-94be-cb831e593c96": {
+  "body": "Why does Attention use Softmax?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "12b05c2a-e087-85e7-a9ce-de1ab9ee1492": {
+  "body": "How do you improve inference speed in production LLM deployments?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "912df623-c1bd-8c8e-9a01-98095c0f6b69": {
+  "body": "What is the context window in LLM?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2657b1ae-4525-8285-9672-6e2ff8daecc2": {
+  "body": "Why is the context window limited in LLMs?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b58d8d49-90e6-8ef8-86ca-4ba94db8933c": {
+  "body": "Explain Prompting, Retrieval-Augmented Generation (RAG), and Fine-Tuning.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "f51741ef-a56f-8da6-9ec2-46b4cd8c2599": {
+  "body": "What is Mixture of Experts (MoE), and how does it work in models like Mixtral?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "194ead00-bc9e-8ae5-933d-c08fc5b0d02d": {
+  "body": "What is the difference between dense and sparse models?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ec00b536-dec4-86fc-9224-702fdd136b62": {
+  "body": "Transformers work on text, so can they also understand images?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5d566126-5912-87e3-9dea-f51720c69934": {
+  "body": "What is a reward model, and how is it trained?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "c19895e2-4d71-8575-b86b-e456b1dc7ecd": {
+  "body": "What is the difference between a Process Reward Model (PRM) and an Outcome Reward Model (ORM)?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "744e223f-b1ca-8989-8a2e-ebfc1b49f07c": {
+  "body": "What is RLAIF (Reinforcement Learning from AI Feedback), and how does it differ from RLHF?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "e1711536-cc06-8a1f-8559-72e7af6fd753": {
+  "body": "What is RLVR (Reinforcement Learning with Verifiable Rewards), and how does it differ from RLHF?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "60e43ef8-606e-8359-a098-506dfc7a0892": {
+  "body": "How does Knowledge Distillation work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "915dd24c-7d41-87f0-bb56-7bd4198437a6": {
+  "body": "What is instruction tuning, and why is it important for chat models?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "345757de-4948-8882-a2c7-5448b0ccfc43": {
+  "body": "How does Sliding Window Attention work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "929a7bbf-52c7-86a5-863a-6589e5baa968": {
+  "body": "How do Attention Sinks work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "998e747f-4ee8-8bd5-a3f4-2736900dc7a1": {
+  "body": "How does Linear Attention work?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "0795c566-163c-8aef-b32b-d122b210b2df": {
+  "body": "What is Mamba, and how does it compare to Transformers?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3efaf769-7e33-89ca-9867-53cb71a75e01": {
+  "body": "What are precision, recall, F1 score, and accuracy?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "befcef5c-9997-8b1d-a385-0350d1810162": {
+  "body": "What is the confusion matrix, and how do you interpret it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "09fd4969-3561-8fb3-8f91-0d3a3229cc04": {
+  "body": "What is the ROC curve? What is AUC?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "dbfeb0d6-5d85-85b6-9d43-d3d626390fcb": {
+  "body": "How do you handle imbalanced datasets?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "594440d6-4ed1-83de-b93c-34a647a750bd": {
+  "body": "Explain cross-validation and its importance.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a4546de4-74e7-8f6f-a6df-c134bc07ec50": {
+  "body": "What is Hyperparameter Tuning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "5184b485-4be3-864b-8524-ce770b4745ad": {
+  "body": "What is the difference between a parameter and a hyperparameter?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "96807588-0f76-82c2-bd81-308168e27485": {
+  "body": "How would you approach a time series forecasting problem?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "df3d2671-aa3d-8b17-b7c9-c1194a71d65a": {
+  "body": "What would be your approach to ranking search results?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "3c430dbb-5445-87ff-aa6a-4535a1f358fe": {
+  "body": "What is model drift, and how do you handle it?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "ae52cefa-4437-844c-a0ed-5b2821f75faa": {
+  "body": "What is the difference between data drift and concept drift?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "a2263915-5e5d-8bc5-8053-083a9f786bea": {
+  "body": "How do you deploy an ML model in production?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1635e78b-beb0-8e24-949a-ab0675c5e8d8": {
+  "body": "What is shadow deployment in machine learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "df1e2095-412f-8517-9c54-8bbb5753017b": {
+  "body": "What is model explainability? Why is it important?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "1ef5970c-067d-8da9-877a-07f059af28ee": {
+  "body": "Explain MLOps and its key components.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "7bcd8a15-6360-88ba-8f3b-27f4f322ecba": {
+  "body": "What is a feature store, and why is it important?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "463d8007-2e39-8c08-993d-64d27bca25c5": {
+  "body": "What is a model registry, and why is it important?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "615d10f9-e968-8057-b107-6daa7677c759": {
+  "body": "What is federated learning?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "6219944f-42c3-8fa9-8cbe-eb11622bb691": {
+  "body": "Explain the Bias-Variance Tradeoff.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "4f1a407c-c384-86c4-acc4-be933c6a0b9b": {
+  "body": "Explain Correlation vs Causation.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "429313be-5749-8a67-9104-1f2a246ed646": {
+  "body": "What is a p-value? What does statistical significance mean?\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "b7a11fa8-448f-88f7-9a5c-dd1fe5d3d10b": {
+  "body": "Explain p-values and their limitations.\n\nThis question has no written answer here. The source links to answers.",
+  "checklist": []
+ },
+ "2510d2bd-8075-8337-8465-800c827547b1": {
+  "body": "Explain Bayes' Theorem. How is it relevant to Naive Bayes or Bayesian methods?\n\nThis question has no written answer here. The source links to answers.",
   "checklist": []
  }
 }

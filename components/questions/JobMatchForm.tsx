@@ -131,7 +131,7 @@ function Results({ result }: { result: Kept }) {
             Matched to the job description
           </h2>
           <p className="text-sm text-muted-foreground">
-            Practice questions from public projects, picked for the skills above. No company is known to have asked them.
+            Practice questions written by WorkGraph or taken from public projects, picked for the skills above. No company is known to have asked them.
           </p>
           <ul className="divide-y rounded-xl border bg-card">
             {result.matched.map((question) => (
