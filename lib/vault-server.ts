@@ -216,7 +216,11 @@ async function toExperience(viewer: SupabaseClient, row: unknown): Promise<Vault
   return mapVaultExperienceRow(full);
 }
 
-export async function listPublishedExperiences(filters: VaultListFilters = {}): Promise<VaultExperienceListItem[]> {
+export async function listPublishedExperiences(
+  filters: VaultListFilters = {},
+  /** Only this seller's guides, for their public page. */
+  sellerId?: string,
+): Promise<VaultExperienceListItem[]> {
   const { supabase } = await optionalUser();
 
   let query = supabase
@@ -226,6 +230,9 @@ export async function listPublishedExperiences(filters: VaultListFilters = {}): 
     .is("removed_at", null)
     .order("published_at", { ascending: false });
 
+  if (sellerId) {
+    query = query.eq("seller_id", sellerId);
+  }
   if (filters.difficulty && isVaultDifficulty(filters.difficulty)) {
     query = query.eq("difficulty", filters.difficulty);
   }
@@ -1290,7 +1297,9 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
 
   const mapped = sellerRows.map((row) => {
     const item = mapListItem(row, verificationRecords);
-    return { ...item, earnings_inr: earningsByExperience.get(item.id) ?? 0 };
+    // An unpublished guide can keep its publish date, so the status decides.
+    const live = row.status === "published" && !row.removed_at;
+    return { ...item, earnings_inr: earningsByExperience.get(item.id) ?? 0, live };
   });
 
   const total_earnings_inr = purchases.reduce((sum, p) => sum + p.amount_inr, 0);
@@ -1380,13 +1389,4 @@ export async function getVaultHomeStats(userId: string): Promise<{
   } catch {
     return { ...EMPTY_VAULT_HOME_STATS };
   }
-}
-
-export async function requestVaultWithdrawal(_userId: string): Promise<{ ok: true; message: string }> {
-  // Payout provider and fee/payout policy are undecided. Do not persist a fake request.
-  // Buyer Razorpay unlock (PR #20) does not enable seller payouts.
-  throw new VaultApiError(
-    "Contributor payouts are not available yet. Earnings shown are from verified purchases only. Payouts are handled manually by WorkGraph when enabled.",
-    503,
-  );
 }

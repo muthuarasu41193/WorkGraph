@@ -154,6 +154,23 @@ guide_facts as (
            where table_schema = 'public' and table_name = 'vault_experiences' and column_name = q.name)
          then 'ok' else 'missing' end as status
   from (values ('experience_years'),('interview_mode'),('city'),('applied_via'),('process_weeks')) q(name)
+),
+-- Seller payouts (20261231180000 and 20261231190000).
+seller_payouts as (
+  select 'seller payouts table: ' || q.name as check_name,
+         case when to_regclass('public.' || q.name) is not null then 'ok' else 'missing' end as status
+  from (values ('vault_seller_payout_details'),('vault_payouts'),('vault_payout_sales')) q(name)
+  union all
+  select 'seller payouts closed to ' || r.role || ': ' || q.name,
+         case when to_regclass('public.' || q.name) is null
+                or has_table_privilege(r.role, to_regclass('public.' || q.name), 'SELECT, INSERT, UPDATE, DELETE')
+              then 'missing' else 'ok' end
+  from (values ('vault_seller_payout_details'),('vault_payouts'),('vault_payout_sales')) q(name),
+       (values ('anon'),('authenticated')) r(role)
+  union all
+  select 'guide city check',
+         case when exists (select 1 from pg_constraint where conname = 'vault_experiences_city_check')
+              then 'ok' else 'missing' end
 )
 select check_name, status from (
   select check_name, status from t
@@ -164,5 +181,6 @@ select check_name, status from (
   union all select check_name, status from question_bank
   union all select check_name, status from guide_studio
   union all select check_name, status from guide_facts
+  union all select check_name, status from seller_payouts
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

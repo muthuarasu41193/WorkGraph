@@ -67,7 +67,7 @@ type Props = {
   initialDraft: VaultExperience | null;
   initialResources?: ResourceLink[];
   /** `ready` is false until the studio columns exist in the database. */
-  studio: { ready: boolean; guideType: GuideType; summary: string; proven: boolean; proofread: boolean };
+  studio: { ready: boolean; guideType: GuideType; summary: string; proven: boolean; proofread: boolean; payoutsOpen: boolean };
   /** `ready` is false until the guide facts columns exist in the database. */
   facts: GuideFacts & { ready: boolean };
 };
@@ -643,6 +643,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 onChange={setPriceInr}
                 guideType={guideType}
                 proven={studio.proven}
+                payoutsOpen={studio.payoutsOpen}
                 problem={priceProblem}
               />
               <fieldset className="space-y-2 rounded-lg border p-3">

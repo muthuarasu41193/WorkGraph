@@ -167,6 +167,8 @@ export type VaultDashboardStats = {
   experiences: Array<
     VaultExperienceListItem & {
       earnings_inr: number;
+      /** Published and not removed, so its link works for anyone. */
+      live: boolean;
     }
   >;
   sales_by_day: Array<{ date: string; sales: number; earnings_inr: number }>;

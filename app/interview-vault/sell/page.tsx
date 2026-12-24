@@ -9,6 +9,7 @@ import { factsReady, readFactFields } from "@/lib/vault/facts-store";
 import { EMPTY_FACTS } from "@/lib/vault/required-fields";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { guideProofreadEnabled } from "@/lib/vault/proofread";
+import { payoutsEnabled } from "@/lib/vault/payouts";
 import { DEFAULT_STUDIO_FIELDS, readStudioFields, sellerIsProven, studioReady } from "@/lib/vault/studio-store";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export default async function VaultSellPage() {
     ready: draft ? Boolean(studioRead?.ready) : columnsReady,
     proven: await sellerIsProven(admin, user.id),
     proofread: guideProofreadEnabled(),
+    payoutsOpen: payoutsEnabled(),
   };
   const facts = {
     ...((draft && factRead?.byId.get(draft.id)) || EMPTY_FACTS),
