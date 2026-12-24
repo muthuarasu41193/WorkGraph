@@ -112,7 +112,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Interview Vault</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Real interview experiences from candidates — preview free, unlock the full playbook.
+          Interview experiences written by candidates. Preview free, pay to read the full entry.
           Evidence labels describe limited checks when available; they do not guarantee accuracy or
           outcomes. Match quality is an estimate, not a hiring probability.
         </p>
@@ -137,7 +137,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
           />
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:w-full [&_input]:min-w-0 [&>*]:min-w-0">
           <div className="space-y-1.5">
             <Label htmlFor="filter-company">Company</Label>
             <Input
@@ -237,7 +237,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
           </div>
           <div className="space-y-1.5 sm:col-span-2">
             <Label>Interview date</Label>
-            <div className="flex gap-2">
+            <div className="flex flex-col gap-2 sm:flex-row">
               <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
               <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
             </div>

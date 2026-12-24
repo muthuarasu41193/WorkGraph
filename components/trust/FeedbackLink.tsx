@@ -1,14 +1,10 @@
 import Link from "next/link"
 
-export function FeedbackLink({ className }: { className?: string }) {
+export function FeedbackLink() {
   return (
     <Link
-      data-feedback-link
       href="/#contact"
-      className={
-        className ??
-        "fixed bottom-20 left-3 z-sticky inline-flex min-h-11 items-center rounded-control border border-hairline bg-surface px-3 text-role-caption text-ink shadow-flat md:bottom-4"
-      }
+      className="mt-4 inline-flex min-h-11 items-center text-sm text-fg-tertiary underline underline-offset-4 hover:text-brand"
     >
       Send feedback to a person
     </Link>

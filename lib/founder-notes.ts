@@ -12,8 +12,8 @@ export const FOUNDER_NOTES = [
     name: FOUNDER,
     role: "On earning from experience",
     quote:
-      "Your interview experience could become passive income. Write it once, set your price in rupees, and write for whoever is heading into that room next. Payouts are not open yet, and I can't promise what you will earn.",
-    highlight: "Your interview experience could become passive income",
+      "You can sell what you learned in an interview. Write it once, set your price in rupees, and write for whoever is heading into that room next. Payouts are not open yet, and I can't promise what you will earn.",
+    highlight: "You can sell what you learned in an interview",
   },
   {
     id: "vault",

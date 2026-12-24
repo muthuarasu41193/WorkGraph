@@ -46,7 +46,7 @@ export function formatTalentIntelligenceError(error: unknown): {
   const raw = error instanceof Error ? error.message : String(error);
   if (raw.includes("Missing required environment variable: GROQ_API_KEY")) {
     return {
-      message: "Resume Intelligence is not configured on this server. Contact support.",
+      message: "Resume check is not configured on this server. Contact support.",
       code: "CONFIG_ERROR",
       status: 503,
     };
@@ -61,7 +61,7 @@ export function formatTalentIntelligenceError(error: unknown): {
   }
 
   return {
-    message: "Resume Intelligence analysis failed. Please try again in a moment.",
+    message: "Resume check failed. Please try again in a moment.",
     code: "UNKNOWN",
     status: 500,
   };

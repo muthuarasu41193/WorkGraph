@@ -100,7 +100,7 @@ export function JobTailoringPanel({
       setPrivacy(
         typeof data.privacy === "string" && data.privacy.trim()
           ? data.privacy.trim()
-          : "Tailoring sends your resume text and this job description to Groq (the existing AI processor). Results are not stored — copy what you want.",
+          : "Tailoring sends your resume text and this job description to Groq (the existing AI processor). Results are not stored, so copy what you want.",
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not tailor your resume for this job.");
@@ -125,7 +125,7 @@ export function JobTailoringPanel({
       </Text>
       <Text role="body-small" className="text-ink-muted">
         Opt-in rewrite of lines already on your resume. Each suggestion is checked against your
-        source text. Missing requirements are listed as gaps — add them only if true.
+        source text. Missing requirements are listed as gaps. Add them only if true.
       </Text>
       <Text role="caption" className="text-ink-subtle">
         Sends your resume text and this job description to Groq (the existing AI processor). Results

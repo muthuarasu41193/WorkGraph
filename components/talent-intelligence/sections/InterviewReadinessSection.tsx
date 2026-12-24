@@ -12,7 +12,7 @@ export default function InterviewReadinessSection({ items }: Props) {
   return (
     <ExpandableCard
       title="Interview Readiness"
-      description="Likely questions based on resume gaps — and how to prepare honestly."
+      description="Likely questions based on resume gaps, and how to prepare honestly."
       icon={<Mic className="h-5 w-5 text-primary" />}
       defaultOpen={false}
     >

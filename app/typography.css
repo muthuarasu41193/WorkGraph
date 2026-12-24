@@ -127,6 +127,23 @@
 }
 
 @layer utilities {
+  .measure {
+    max-width: 68ch;
+  }
+
+  .prose-rhythm :is(h1, h2, h3, h4) {
+    margin-top: var(--space-5);
+    margin-bottom: var(--space-3);
+  }
+
+  .prose-rhythm :is(h1, h2, h3, h4):first-child {
+    margin-top: 0;
+  }
+
+  .prose-rhythm p + p {
+    margin-top: var(--space-4);
+  }
+
   .font-numeric {
     font-family: var(--wg-font-sans);
     font-variant-numeric: tabular-nums;
@@ -265,7 +282,3 @@
   }
 }
 
-/* The signed-in shell offers feedback in the account menu, so the floating link would cover the sidebar. */
-body:has([data-app-shell]) [data-feedback-link] {
-  display: none;
-}

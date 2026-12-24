@@ -6,6 +6,10 @@
 export const messages = {
   statesPageDidNotLoad: "This page did not load",
   statesPageStopped: "The page stopped before it could finish. Refresh it to try again.",
+  statesNotFoundTitle: "This page does not exist",
+  statesNotFoundBody: "The link may be old or mistyped. Start again from the job search or the home page.",
+  statesSearchJobs: "Search jobs",
+  statesGoHome: "Go to the home page",
   statesTryAgain: "Try again",
   statesOffline: "You are offline. Saved changes wait on this device until the connection returns.",
   statesOfflineWaiting: (count: string) => `${count} waiting.`,

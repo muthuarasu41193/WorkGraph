@@ -45,7 +45,7 @@ export default function MissingSkillsSection({ data }: Props) {
   return (
     <ExpandableCard
       title="Missing Skills"
-      description="Gaps identified — only highlight skills you genuinely possess."
+      description="Gaps identified. Only highlight skills you genuinely possess."
       icon={<AlertTriangle className="h-5 w-5 text-caution" />}
     >
       <div className="space-y-6">

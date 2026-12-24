@@ -11,13 +11,13 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "white",
     icons: [
       {
-        src: "/brand/workgraph-icon-1024.png",
+        src: "/brand/workgraph-graph-mark-1024.png",
         sizes: "1024x1024",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: "/brand/workgraph-icon.svg",
+        src: "/brand/workgraph-graph-mark.svg",
         sizes: "any",
         type: "image/svg+xml",
         purpose: "any",

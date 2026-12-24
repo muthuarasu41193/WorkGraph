@@ -546,7 +546,7 @@ export function TrackerBoard({
           <Text role="body-small">Documents used: none are stored on this application.</Text>
           <div className="mt-4 space-y-2">
             <Text as="h3" role="subheading">Follow-up</Text>
-            <Text role="caption" className="text-ink-muted">Drafts are a short template — not AI. Nothing moves stages automatically.</Text>
+            <Text role="caption" className="text-ink-muted">Drafts are a short template, not AI. Nothing moves stages automatically.</Text>
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" className="min-h-11" onClick={() => setDraftOpen((open) => !open)}>
                 Draft follow-up
@@ -565,7 +565,7 @@ export function TrackerBoard({
                         title: "Follow-up recorded",
                         description: saved.next_step_date
                           ? `Next nudge set for ${saved.next_step_date}.`
-                          : "Two follow-ups recorded — nudges stopped for this card.",
+                          : "Two follow-ups recorded. Nudges stopped for this card.",
                         variant: "success",
                       })
                     })

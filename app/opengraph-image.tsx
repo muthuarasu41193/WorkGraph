@@ -30,21 +30,12 @@ export default function OpenGraphImage() {
             marginBottom: "32px",
           }}
         >
-          <div
-            style={{
-              width: 48,
-              height: 48,
-              background: WG_COLORS.accent,
-              borderRadius: 12,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 28,
-              fontWeight: 700,
-            }}
-          >
-            W
-          </div>
+          <svg width="56" height="56" viewBox="0 0 32 32">
+            <path d="M16 7L7 23M16 7L25 23M9 23H23" stroke={WG_COLORS.accentInk} strokeWidth="1.25" />
+            <circle cx="16" cy="7" r="3.25" fill={WG_COLORS.accentInk} />
+            <circle cx="7" cy="23" r="3.25" fill={WG_COLORS.accentInk} />
+            <circle cx="25" cy="23" r="3.25" fill={WG_COLORS.accentInk} />
+          </svg>
           <span style={{ fontSize: 36, fontWeight: 700 }}>WorkGraph</span>
         </div>
         <h1 style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.1, margin: 0, maxWidth: 900 }}>

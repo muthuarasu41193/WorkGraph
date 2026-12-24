@@ -66,10 +66,6 @@ export function AuthSplitShell({
             ) : null}
           </div>
         </div>
-
-        <p className="relative mt-12 max-w-md text-xs leading-relaxed text-muted-foreground lg:mt-0">
-          Profiles tuned for recruiters and ATS scans — refine anytime after sign-in.
-        </p>
       </aside>
 
       <section

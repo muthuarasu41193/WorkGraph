@@ -13,7 +13,7 @@ export default function OverallMatchScoreSection({ data }: Props) {
   return (
     <ExpandableCard
       title="Overall Match Score"
-      description="Weighted analysis across 11 dimensions — not simple keyword matching."
+      description="Weighted analysis across 11 dimensions, not simple keyword matching."
       icon={<Target className="h-5 w-5 text-primary" />}
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start">

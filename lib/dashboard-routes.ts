@@ -46,7 +46,7 @@ export const DASHBOARD_ROUTES: DashboardRoute[] = [
   },
   {
     id: "resume-intelligence",
-    label: "Resume Intelligence",
+    label: "Resume check",
     shortLabel: "Intelligence",
     icon: Brain,
     description: "Compare your resume to any job with honest, evidence-based analysis",

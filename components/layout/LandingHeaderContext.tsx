@@ -23,13 +23,19 @@ type LandingHeaderContextValue = {
 
 const LandingHeaderContext = createContext<LandingHeaderContextValue | null>(null);
 
-export function LandingHeaderProvider({ children }: { children: ReactNode }) {
+export function LandingHeaderProvider({
+  children,
+  hasAnnouncement = false,
+}: {
+  children: ReactNode;
+  hasAnnouncement?: boolean;
+}) {
   const [announcementVisible, setAnnouncementVisible] = useState(false);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- state comes from the browser or a fetch, so it is set after mount
-    setAnnouncementVisible(localStorage.getItem(STORAGE_KEY) !== "true");
-  }, []);
+    setAnnouncementVisible(hasAnnouncement && localStorage.getItem(STORAGE_KEY) !== "true");
+  }, [hasAnnouncement]);
 
   const dismissAnnouncement = useCallback(() => {
     setAnnouncementVisible(false);

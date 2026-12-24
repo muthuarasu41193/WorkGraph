@@ -19,7 +19,7 @@ export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/interview-vault/questions", label: "Interview questions", short: "Questions", tab: false, group: "primary", needsQuestions: true },
   { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true, group: "primary" },
-  { href: "/profile?view=resume-intelligence", label: "Resume Intelligence", short: "Resume", tab: false, group: "primary" },
+  { href: "/profile?view=resume-intelligence", label: "Resume check", short: "Resume", tab: false, group: "primary" },
   { href: "/notes", label: "Notes & to-dos", short: "Notes", tab: false, group: "primary" },
   { href: "/profile?view=cover-letters", label: "Cover Letter Builder", short: "Letters", tab: false, group: "primary" },
   { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: false, group: "primary" },

@@ -31,7 +31,7 @@ describe("honest pricing and privacy copy", () => {
     assert.match(pricing, /Razorpay/);
     assert.match(pricing, /never resume data/);
     assert.match(pricing, /cover letters per month/);
-    assert.match(pricing, /Pause or cancel the day you get hired/);
+    assert.match(pricing, /Nothing to cancel when you get hired/);
     assert.doesNotMatch(pricing, /only \d+ left/i);
     assert.doesNotMatch(pricing, /countdown/i);
   });

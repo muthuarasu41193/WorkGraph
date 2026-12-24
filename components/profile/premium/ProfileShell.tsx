@@ -172,7 +172,7 @@ function ProfileShellInner({
       "resume-intelligence": (
         <div className="space-y-6">
           <PageHero
-            title="Your Resume Intelligence"
+            title="Your resume check"
             subtitle="Improve your interview chances by fixing the highest-impact resume issues."
           />
           <ResumeIntelligenceSection

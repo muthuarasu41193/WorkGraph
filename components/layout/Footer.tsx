@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { Logo } from "@/components/ui/Logo";
+import { FeedbackLink } from "@/components/trust/FeedbackLink";
 import { SocialLinks } from "@/components/brand/SocialLinks";
 import { FOOTER_LINKS, SITE } from "@/lib/constants";
 import { CookiePreferencesButton } from "@/components/consent/CookiePreferencesButton";
@@ -58,7 +59,7 @@ export default function Footer() {
                 Search the live job index.
               </p>
               <SocialLinks className="mt-6" />
-              <p className="mt-6 text-sm text-fg-tertiary">Feedback goes to a person through the contact form.</p>
+              <FeedbackLink />
             </div>
 
             <FooterColumn title="Product" links={FOOTER_LINKS.product} />
