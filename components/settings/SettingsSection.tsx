@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useProfileTheme } from "@/components/profile/theme/ProfileThemeProvider";
-import PageHero from "@/components/design-system/PageHero";
+import { PageHeader } from "@/components/ui/page-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -111,9 +111,9 @@ export default function SettingsSection({
 
   return (
     <div className="space-y-6">
-      <PageHero
+      <PageHeader
         title="Settings"
-        subtitle="Dark mode is saved on this device. Other preferences on this page are not stored."
+        description="Dark mode is saved on this device. Other preferences on this page are not stored."
       />
 
       <section className="rounded-card border border-hairline bg-surface-raised p-4">
@@ -153,6 +153,7 @@ export default function SettingsSection({
           </div>
           <Checkbox
             id="dark-mode"
+            className="wg-touch-target"
             checked={resolved === "dark"}
             onCheckedChange={() => toggle()}
             aria-label="Dark mode"

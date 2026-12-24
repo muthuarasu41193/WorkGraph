@@ -41,15 +41,6 @@ export function shellInitials(name: string | null | undefined, email: string | n
   return (fromName || email?.trim()[0] || "WG").toUpperCase()
 }
 
-export function shellTitle(pathname: string): string {
-  if (pathname.startsWith("/jobs/")) return messages.shellJob
-  if (pathname.startsWith("/jobs")) return messages.shellJobs
-  if (pathname.startsWith("/notes")) return "Notes and to-dos"
-  if (pathname.startsWith("/tracker")) return messages.shellTracker
-  if (pathname.startsWith("/onboarding")) return messages.shellOnboarding
-  return messages.shellHome
-}
-
 export function shellActive(pathname: string, href: string, search = ""): boolean {
   const view = new URLSearchParams(search).get("view")
   const [path = href, query] = href.split("?")

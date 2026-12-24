@@ -17,7 +17,7 @@ import { WorkGraphMark } from "@/components/brand/WorkGraphLogo"
 import { useTheme } from "@/components/theme/ThemeProvider"
 import { signOutClient } from "@/lib/auth/client"
 import { readShellScroll, saveShellScroll, shellScrollId } from "@/lib/shell-scroll"
-import { shellActive, shellDestinations, shellInitials, shellTitle } from "@/lib/shell-nav"
+import { shellActive, shellDestinations, shellInitials } from "@/lib/shell-nav"
 import { cn } from "@/lib/utils"
 
 const ICONS: Record<string, LucideIcon> = {
@@ -65,7 +65,6 @@ export function AppShell({
   const more = [...primary.filter((dest) => !dest.tab), ...account]
   const initials = shellInitials(name, email)
   const displayName = name?.trim() || email || "Account"
-  const title = shellTitle(pathname)
   // Find jobs has its own search fields, so the top bar offers only the command palette there.
   const compactSearch = pathname === "/jobs"
 
@@ -240,8 +239,6 @@ export function AppShell({
               </div>
             </header>
             <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none md:pb-6">
-              {/* Documents and Alerts print their own page heading. */}
-              {compactSearch || /^\/(notes|tracker|onboarding)/.test(pathname) || ["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
               {children}
             </div>
           </div>

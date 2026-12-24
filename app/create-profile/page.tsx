@@ -601,10 +601,10 @@ export default function CreateProfilePage() {
         "Clear prompts help keep shared experiences useful and respectful",
       ]}
     >
-      <div className="wg-auth-enter space-y-7">
+      <div data-touch-form className="wg-auth-enter space-y-7">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="min-w-0">
-            <h2 className="text-3xl font-semibold tracking-tight text-foreground">Set up your contributor profile</h2>
+            <h2 className="text-role-title text-ink">Set up your contributor profile</h2>
             <p className="mt-2 max-w-2xl text-md leading-relaxed text-muted-foreground">
               Account created. Choose resume upload or manual entry. Both paths ask for the same public profile links and contribution guidelines.
             </p>

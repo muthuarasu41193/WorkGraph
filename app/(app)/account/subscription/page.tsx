@@ -2,7 +2,8 @@ import type { Metadata } from "next"
 import { redirect } from "next/navigation"
 import { SubscriptionView } from "@/components/billing/SubscriptionView"
 import type { PassCheckoutOption } from "@/components/marketing/PassCheckout"
-import { Text } from "@/components/ui/text"
+import { PageContainer } from "@/components/ui/page-container"
+import { PageHeader } from "@/components/ui/page-header"
 import { getSessionUser } from "@/lib/auth/session-server"
 import { loadAccountView } from "@/lib/billing/account-load"
 import { razorpayKeyId, razorpayKeySecret } from "@/lib/billing/env"
@@ -31,16 +32,11 @@ export default async function SubscriptionPage() {
   const checkoutAvailable = Boolean(razorpayKeyId() && razorpayKeySecret())
 
   return (
-    <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-8">
-      <Text as="h1" role="title">
-        Subscription and billing
-      </Text>
-      <Text role="body" className="mt-2 max-w-2xl text-ink-muted">
-        Your plan, what you have used this month, and your payments.
-      </Text>
-      <div className="mt-6">
+    <main>
+      <PageContainer width="reading" className="py-8">
+        <PageHeader title="Subscription and billing" description="Your plan, what you have used this month, and your payments." />
         <SubscriptionView view={view} options={options} checkoutAvailable={checkoutAvailable} priceNote={passPriceNote()} buyingOpen={buyingOpen} />
-      </div>
+      </PageContainer>
     </main>
   )
 }

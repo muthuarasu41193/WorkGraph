@@ -53,7 +53,7 @@ These are shadcn-style wrappers on the `radix-ui` package. Missing from this set
 
 | Directory | Role |
 |---|---|
-| `components/design-system/` | Live composites: `JobCard`, `JobApplyButton`, `EmptyState`, `MetricCard`, `InsightCard`, `CommandPalette`, `ActivityTimeline`, `PageHero`, `SectionHeader`, `MiniChart`, `ApplyFollowupPrompt`. `JobCard` is the feed row used by the home matches list and `RecommendedJobsSection`. |
+| `components/design-system/` | Live composites: `JobCard`, `JobApplyButton`, `EmptyState`, `MetricCard`, `InsightCard`, `CommandPalette`, `ActivityTimeline`, `SectionHeader`, `MiniChart`, `ApplyFollowupPrompt`. `JobCard` is the feed row used by the home matches list and `RecommendedJobsSection`. |
 | `components/dashboard/` | Authenticated home and shell: `DashboardLayout`, `SideNav`, `TopNav`, `MobileNav`, `GlobalSearch`, home sections. |
 | `components/applications/` | Tracker: `ApplicationsTracker`, `KanbanBoard`, `ApplicationCard`, `ApplicationDetailDrawer`, `AddApplicationDialog`. |
 | `components/profile/` | Profile editor, job list (`RecommendedJobsSection`, `ProfileJobsView`), premium profile sections, and a second primitive set. |

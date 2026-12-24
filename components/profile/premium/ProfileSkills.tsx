@@ -152,7 +152,7 @@ export default function ProfileSkills({ userId, initialSkills }: Props) {
                     <button
                       type="button"
                       onClick={() => void removeSkill(skill.name)}
-                      className="opacity-0 transition group-hover:opacity-100"
+                      className="wg-touch-target transition focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                       aria-label={`Remove ${skill.name}`}
                     >
                       <X className={iconClass()} />

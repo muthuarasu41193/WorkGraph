@@ -176,7 +176,16 @@ body {
   }
 }
 
+/* Form controls in signed-in pages and account forms are at least 44px tall on touch screens. */
 @media (pointer: coarse) {
+  :is([data-app-shell], [data-touch-form]) :is([data-slot="input"], [data-slot="tabs-trigger"], select, summary, label:has(> input[type="radio"]), label:has(> input[type="checkbox"])) {
+    min-height: 44px;
+  }
+
+  :is([data-app-shell], [data-touch-form]) [data-slot="tabs-list"] {
+    height: auto;
+  }
+
   .wg-touch-target {
     position: relative;
   }
