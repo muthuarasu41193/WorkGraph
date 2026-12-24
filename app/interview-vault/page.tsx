@@ -1,10 +1,13 @@
 import { PageContainer } from "@/components/ui/page-container";
 import Link from "next/link";
 
+import VaultFrontIntro from "@/components/vault/VaultFrontIntro";
 import VaultMarketplace from "@/components/vault/VaultMarketplace";
 import { questionBankAvailable } from "@/lib/questions/server";
 import { listPublishedExperiences } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { messages } from "@/lib/messages";
+import { getVaultPlatformFeeRate } from "@/lib/vault/earnings";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
 
@@ -29,20 +32,21 @@ export default async function InterviewVaultPage() {
 
   return (
     <PageContainer>
+      <VaultFrontIntro feeRate={getVaultPlatformFeeRate()} />
       <VaultMarketplace
         initialExperiences={experiences}
         loadError={loadError}
         promo={
           showQuestions ? (
-            <Link
-              href="/interview-vault/questions"
-              className={cn("block rounded-card border border-hairline bg-surface-raised p-4 hover:border-accent", FOCUS_RING)}
-            >
-              <span className="block font-semibold">Interview questions by company</span>
-              <span className="block text-sm text-muted-foreground">
-                Practise by role and round. 5 full questions free each month.
-              </span>
-            </Link>
+            <p className="text-role-body-small text-ink-muted">
+              <Link
+                href="/interview-vault/questions"
+                className={cn("font-semibold text-accent underline underline-offset-4", FOCUS_RING)}
+              >
+                {messages.vaultFrontQuestionsLink}
+              </Link>{" "}
+              {messages.vaultFrontQuestionsNote}
+            </p>
           ) : null
         }
       />

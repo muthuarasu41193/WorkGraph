@@ -4,6 +4,7 @@
  */
 
 import { formatInr } from "@/lib/billing/inr";
+import { GUIDE_TYPES, GUIDE_TYPE_LABELS, PRICE_BANDS, type GuideType } from "./price-bands";
 
 /** Planning assumption only. Not final fee policy. Override via VAULT_PLATFORM_FEE_RATE (0–1). */
 export const VAULT_PLATFORM_FEE_RATE_DEFAULT = 0.25;
@@ -55,6 +56,37 @@ export function computeContributorEarnings(
     netInr,
     feeRatePercentLabel: `${percent}%`,
     feePolicyNote: VAULT_PLATFORM_FEE_LABEL,
+  };
+}
+
+export type VaultEarningsRow = {
+  kind: "lowest" | "suggested" | "highest";
+  /** Listed price before GST. */
+  priceInr: number;
+  shareInr: number;
+  keepInr: number;
+};
+
+/** What one sale splits into, at the lowest, suggested and highest price of each guide type. */
+export function vaultEarningsTable(feeRate: number = getVaultPlatformFeeRate()): {
+  feePercentLabel: string;
+  types: Array<{ type: GuideType; label: string; rows: VaultEarningsRow[] }>;
+} {
+  const row = (kind: VaultEarningsRow["kind"], priceInr: number): VaultEarningsRow => {
+    const { feeInr, netInr } = computeContributorEarnings(priceInr, feeRate);
+    return { kind, priceInr, shareInr: feeInr, keepInr: netInr };
+  };
+
+  return {
+    feePercentLabel: computeContributorEarnings(0, feeRate).feeRatePercentLabel,
+    types: GUIDE_TYPES.map((type) => {
+      const { min, suggested, max } = PRICE_BANDS[type];
+      return {
+        type,
+        label: GUIDE_TYPE_LABELS[type],
+        rows: [row("lowest", min), row("suggested", suggested), row("highest", max)],
+      };
+    }),
   };
 }
 

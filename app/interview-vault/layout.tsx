@@ -12,7 +12,7 @@ import { routeShareMetadata } from "@/lib/seo";
 
 const VAULT_TITLE = "Interview Vault | WorkGraph";
 const VAULT_DESCRIPTION =
-  "Buy and sell real interview experiences from candidates who got the offer.";
+  "Read and sell interview write-ups from candidates who attended them.";
 const share = routeShareMetadata("./");
 
 export const metadata: Metadata = {
