@@ -36,7 +36,7 @@ export default async function PrepPackLayout({ children }: { children: React.Rea
     return (
       <WorkGraphProviders>
         <SignedInShell>
-          <main className="w-full">{children}</main>
+          <main className="w-full py-8">{children}</main>
         </SignedInShell>
       </WorkGraphProviders>
     );
@@ -47,7 +47,7 @@ export default async function PrepPackLayout({ children }: { children: React.Rea
       <div className="min-h-dvh bg-background">
         <SkipLink />
         <header className="sticky top-0 z-modal border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-          <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
+          <div className="mx-auto flex h-14 max-w-[var(--layout-page-max)] items-center justify-between gap-4 px-[var(--layout-gutter)]">
             <Link href="/prep-pack" className="flex items-center gap-2 shrink-0">
               <WorkGraphLogo className="h-7 w-auto" />
               <span className="hidden text-sm font-semibold sm:inline">Prep pack</span>
@@ -62,7 +62,7 @@ export default async function PrepPackLayout({ children }: { children: React.Rea
             </nav>
           </div>
         </header>
-        <main id="main-content" tabIndex={-1} className="outline-none">
+        <main id="main-content" tabIndex={-1} className="py-8 outline-none">
           {children}
         </main>
         <Footer />

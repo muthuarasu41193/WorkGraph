@@ -1,3 +1,5 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import { redirect } from "next/navigation";
 import VaultDashboard from "@/components/vault/VaultDashboard";
 import { getSessionUser } from "@/lib/auth/session-server";
@@ -15,9 +17,12 @@ export default async function VaultDashboardPage() {
 
   if (!supabaseConfigured()) {
     return (
-      <p className="text-sm text-muted-foreground">
-        Interview Vault requires Supabase. Configure your environment to use the seller dashboard.
-      </p>
+      <PageContainer>
+        <PageHeader
+          title="Seller Dashboard"
+          description="Interview Vault requires Supabase. Configure your environment to use the seller dashboard."
+        />
+      </PageContainer>
     );
   }
 
@@ -28,5 +33,9 @@ export default async function VaultDashboardPage() {
     dashboard = emptyVaultEarningsDashboard();
   }
 
-  return <VaultDashboard dashboard={dashboard} />;
+  return (
+    <PageContainer>
+      <VaultDashboard dashboard={dashboard} />
+    </PageContainer>
+  );
 }

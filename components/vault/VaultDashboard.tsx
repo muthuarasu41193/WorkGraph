@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, ShoppingBag, Wallet } from "lucide-react";
@@ -95,20 +96,20 @@ export default function VaultDashboard({ dashboard }: Props) {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Seller Dashboard</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Earnings from verified purchases only. Amounts below are estimates in Indian rupees, before GST.
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Buyer unlocks use Razorpay. Contributor payouts are handled manually by WorkGraph when enabled.
-          </p>
-        </div>
-        <Button variant="outline" asChild>
-          <Link href="/interview-vault/sell">Create new experience</Link>
-        </Button>
-      </header>
+      <div className="space-y-1">
+        <PageHeader
+          title="Seller Dashboard"
+          description="Earnings from verified purchases only. Amounts below are estimates in Indian rupees, before GST."
+          actions={
+            <Button variant="outline" asChild>
+              <Link href="/interview-vault/sell">Create new experience</Link>
+            </Button>
+          }
+        />
+        <p className="text-xs text-muted-foreground">
+          Buyer unlocks use Razorpay. Contributor payouts are handled manually by WorkGraph when enabled.
+        </p>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map(({ label, value, icon: Icon }) => (
@@ -180,7 +181,7 @@ export default function VaultDashboard({ dashboard }: Props) {
               {experiences.map((exp) => (
                 <li key={exp.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 space-y-1">
-                    <Link href={`/interview-vault/${exp.id}`} className="font-medium hover:text-primary">
+                    <Link href={`/interview-vault/${exp.id}`} className="inline-flex min-h-11 items-center font-medium hover:text-primary">
                       {exp.company || "Untitled"} — {exp.role || "Draft"}
                     </Link>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">

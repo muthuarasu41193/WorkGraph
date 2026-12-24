@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/vault/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -19,18 +22,18 @@ export default async function ReferenceGuidePage({ params }: PageProps) {
   if (!guide) notFound();
 
   return (
-    <article className="mx-auto w-full max-w-3xl px-4 py-8">
-      <Link href="/interview-vault/reference" className="text-role-body text-accent">
-        All reference guides
-      </Link>
+    <PageContainer width="reading">
+    <article>
+      <BackLink href="/interview-vault/reference">All reference guides</BackLink>
       <p role="note" className="mt-4 rounded-card border border-accent bg-accent-wash p-4 text-role-body text-ink">
         {REFERENCE_NOTICE}
       </p>
 
-      <h1 className="mt-6 text-role-title">{guide.role}</h1>
-      <p className="mt-1 text-role-body text-ink-muted">
-        {guide.employer} · {guide.level} · {guide.skills.join(", ")}
-      </p>
+      <PageHeader
+        className="mt-6"
+        title={guide.role}
+        description={`${guide.employer} · ${guide.level} · ${guide.skills.join(", ")}`}
+      />
       <p className="mt-4 text-role-body-lg text-ink">{guide.summary}</p>
 
       {guide.rounds.map((round) => (
@@ -73,5 +76,6 @@ export default async function ReferenceGuidePage({ params }: PageProps) {
         .
       </p>
     </article>
+    </PageContainer>
   );
 }

@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function ReferenceGuidesPage() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8">
+    <PageContainer>
       <ReferenceGuides heading="h1" />
-    </div>
+    </PageContainer>
   );
 }

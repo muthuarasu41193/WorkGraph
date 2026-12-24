@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import { DEFAULT_GUIDE_PRICE_INR } from "@/lib/billing/inr";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -242,11 +243,11 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
 
   return (
     <div className="space-y-6">
-      <header>
-        <h1 className="text-2xl font-bold tracking-tight">Sell Your Experience</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Share your interview playbook and earn when others unlock it. Drafts auto-save every few seconds.
-        </p>
+      <div>
+        <PageHeader
+          title="Sell Your Experience"
+          description="Share your interview playbook and earn when others unlock it. Drafts auto-save every few seconds."
+        />
         <p className="mt-2 text-sm text-muted-foreground" role="note">
           Publish only firsthand, original, non-confidential content from interviews you personally
           attended. Do not include private contact details, confidential questions you are not allowed
@@ -272,7 +273,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
             "Draft will auto-save as you type"
           )}
         </p>
-      </header>
+      </div>
 
       <ol className="flex flex-wrap gap-2" aria-label="Form steps">
         {VAULT_SELL_STEPS.map((s) => (
@@ -281,7 +282,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
               type="button"
               onClick={() => setStep(s.id)}
               className={cn(
-                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors focus-visible:outline-2",
                 step === s.id ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
                 step > s.id && "border-positive/50 text-positive ",
               )}
@@ -459,7 +460,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                     <li key={line}>{line}</li>
                   ))}
                 </ul>
-                <label className="flex items-start gap-2 text-sm">
+                <label className="flex min-h-11 items-start gap-2 text-sm">
                   <input
                     type="checkbox"
                     className="mt-1"

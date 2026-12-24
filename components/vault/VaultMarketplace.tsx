@@ -1,7 +1,8 @@
 "use client";
 
+import { EmptyState } from "@/components/states/EmptyState";
+import { PageHeader } from "@/components/ui/page-header";
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
@@ -27,9 +28,11 @@ import { filterAndSortVaultBrowse, type VaultSort } from "@/lib/vault/filters";
 type Props = {
   initialExperiences: VaultExperienceListItem[];
   loadError?: string | null;
+  /** Shown between the page header and the filters. */
+  promo?: React.ReactNode;
 };
 
-export default function VaultMarketplace({ initialExperiences, loadError = null }: Props) {
+export default function VaultMarketplace({ initialExperiences, loadError = null, promo }: Props) {
   const [experiences] = useState(initialExperiences);
   const [query, setQuery] = useState("");
   const [company, setCompany] = useState("");
@@ -108,16 +111,16 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
   }, [experiences]);
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Interview Vault</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Interview experiences written by candidates. Preview free, pay to read the full entry.
-          Evidence labels describe limited checks when available; they do not guarantee accuracy or
-          outcomes. Match quality is an estimate, not a hiring probability.
-        </p>
+    <>
+      <div className="space-y-2">
+        <PageHeader
+          title="Interview Vault"
+          description="Interview experiences written by candidates. Preview free, pay to read the full entry. Evidence labels describe limited checks when available; they do not guarantee accuracy or outcomes. Match quality is an estimate, not a hiring probability."
+        />
         <VaultEvidenceLabelsExplainer />
-      </header>
+      </div>
+
+      {promo}
 
       {loadError ? (
         <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
@@ -125,11 +128,11 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
         </p>
       ) : null}
 
-      <div className="space-y-4 rounded-xl border bg-card p-4">
+      <div className="space-y-4 rounded-card border border-hairline bg-surface-raised p-4">
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            className="pl-9"
+            className="min-h-11 pl-9"
             placeholder="Search company, role, skills…"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -137,7 +140,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:w-full [&_input]:min-w-0 [&>*]:min-w-0">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:w-full [&_input]:min-w-0 [&_input]:min-h-11 [&_[data-slot=select-trigger]]:min-h-11 [&_[data-slot=select-trigger]]:w-full [&>*]:min-w-0">
           <div className="space-y-1.5">
             <Label htmlFor="filter-company">Company</Label>
             <Input
@@ -254,18 +257,17 @@ export default function VaultMarketplace({ initialExperiences, loadError = null 
           ))}
         </ul>
       ) : (
-        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground" role="status">
-          No experiences match your filters yet. Be the first to{" "}
-          <Link href="/interview-vault/sell" className="text-primary underline-offset-4 hover:underline">
-            sell an experience
-          </Link>
-          .
-        </p>
+        <div role="status">
+          <EmptyState
+            title="No matching experiences"
+            reason="No experiences match your filters yet. Be the first to sell an experience."
+            actionLabel="Sell an experience"
+            actionHref="/interview-vault/sell"
+          />
+        </div>
       )}
 
-      <div className="mt-10">
-        <ReferenceGuides />
-      </div>
-    </div>
+      <ReferenceGuides />
+    </>
   );
 }

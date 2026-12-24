@@ -1,3 +1,7 @@
+import { FOCUS_RING } from "@/lib/focus-ring";
+import { cn } from "@/lib/utils";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -38,9 +42,9 @@ export default async function QuestionsPage({ searchParams }: Props) {
   const companyNames = new Map(bank.companies.map((company) => [company.slug, company.name]));
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Interview questions</h1>
+    <PageContainer>
+      <div className="space-y-2">
+        <PageHeader title="Interview questions" />
         <p className="text-sm text-muted-foreground">
           Every title is free to browse. A free account opens 5 full questions with answer checklists each month; a
           Pass opens all of them. Open-source questions under CC BY are always free to read.{" "}
@@ -71,14 +75,14 @@ export default async function QuestionsPage({ searchParams }: Props) {
             and earn Pass days or unlocks once it is approved.
           </p>
         ) : null}
-      </header>
+      </div>
 
       <nav aria-label="Companies" className="flex flex-wrap gap-2">
         {bank.companies.map((company) => (
           <Link
             key={company.slug}
             href={`/interview-vault/companies/${company.slug}`}
-            className="rounded-full border px-3 py-2 text-sm hover:bg-muted"
+            className={cn("inline-flex min-h-11 items-center rounded-full border border-hairline px-4 text-sm hover:bg-muted", FOCUS_RING)}
           >
             {company.name}
           </Link>
@@ -93,6 +97,6 @@ export default async function QuestionsPage({ searchParams }: Props) {
       />
 
       {user ? <CompanyRequestForm /> : null}
-    </div>
+    </PageContainer>
   );
 }

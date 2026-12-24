@@ -1,6 +1,9 @@
 /** Filters, list and pages. A plain GET form, so it works without JavaScript and the address can be shared. */
+
 import Link from "next/link";
 
+import { FOCUS_RING } from "@/lib/focus-ring";
+import { cn } from "@/lib/utils";
 import { QuestionList } from "@/components/questions/QuestionList";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,7 +43,7 @@ function Select(props: {
         id={id}
         name={props.name}
         defaultValue={props.value}
-        className="h-11 w-full rounded-md border border-input bg-background px-3 text-sm"
+        className={cn("h-11 w-full rounded-control border border-input bg-background px-3 text-sm", FOCUS_RING)}
       >
         <option value="">{props.empty ?? "Any"}</option>
         {props.options.map(([value, text]) => (
@@ -74,7 +77,7 @@ export function QuestionBrowser({
   return (
     <div className="space-y-4">
       {/* The key resets the fields when a link changes the address. */}
-      <form key={filterQuery(filters, { page: 1 })} action={path} method="get" className="space-y-3 rounded-xl border bg-card p-4">
+      <form key={filterQuery(filters, { page: 1 })} action={path} method="get" className="space-y-3 rounded-card border border-hairline bg-surface-raised p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {companyNames ? (
             <Select name="company" label="Company" value={filters.company ?? ""} options={[...companyNames]} />
@@ -105,7 +108,7 @@ export function QuestionBrowser({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit">Show questions</Button>
-          <Link href={path} className="text-sm underline">
+          <Link href={path} className="inline-flex min-h-11 items-center text-sm underline">
             Clear filters
           </Link>
         </div>
@@ -119,13 +122,13 @@ export function QuestionBrowser({
       {shown.pages > 1 ? (
         <nav aria-label="Pages" className="flex items-center gap-4 text-sm">
           {shown.page > 1 ? (
-            <Link className="underline" href={`${path}${filterQuery(filters, { page: shown.page - 1 })}`}>Previous</Link>
+            <Link className="inline-flex min-h-11 items-center underline" href={`${path}${filterQuery(filters, { page: shown.page - 1 })}`}>Previous</Link>
           ) : null}
           <span>
             Page {shown.page} of {shown.pages}
           </span>
           {shown.page < shown.pages ? (
-            <Link className="underline" href={`${path}${filterQuery(filters, { page: shown.page + 1 })}`}>Next</Link>
+            <Link className="inline-flex min-h-11 items-center underline" href={`${path}${filterQuery(filters, { page: shown.page + 1 })}`}>Next</Link>
           ) : null}
         </nav>
       ) : null}

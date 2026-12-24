@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/vault/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -54,18 +57,16 @@ export default async function CompanyPage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <div className="space-y-6">
+    <PageContainer>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
-      <header className="space-y-2">
-        <Link href="/interview-vault/questions" className="text-sm underline">
-          All companies
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{company.name} interview preparation</h1>
+      <div className="space-y-2">
+        <BackLink href="/interview-vault/questions">All companies</BackLink>
+        <PageHeader title={`${company.name} interview preparation`} />
         <p className="text-sm text-muted-foreground">
           WorkGraph is not affiliated with or endorsed by {company.name}. A free account opens 5 full questions a month.
         </p>
         <LabelKey hasReported={questions.some((question) => question.label === "reported")} />
-      </header>
+      </div>
 
       <QuestionBrowser path={`/interview-vault/companies/${company.slug}`} questions={questions} filters={filters} />
 
@@ -90,7 +91,7 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           <ul className="divide-y rounded-xl border bg-card">
             {jobs.map((job) => (
               <li key={job.id} className="p-4">
-                <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className="font-medium underline">
+                <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-medium underline">
                   {job.title}
                 </a>
                 {job.location ? <p className="text-sm text-muted-foreground">{job.location}</p> : null}
@@ -99,6 +100,6 @@ export default async function CompanyPage({ params, searchParams }: Props) {
           </ul>
         </section>
       ) : null}
-    </div>
+    </PageContainer>
   );
 }

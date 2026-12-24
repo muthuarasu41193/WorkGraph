@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/vault/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -47,12 +50,10 @@ export default async function QuestionsForJobPage({ searchParams }: Props) {
     : "";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
-      <header className="space-y-2">
-        <Link href="/interview-vault/questions" className="text-sm underline">
-          All questions
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Questions for your job description</h1>
+    <PageContainer width="reading">
+      <div className="space-y-2">
+        <BackLink href="/interview-vault/questions">All questions</BackLink>
+        <PageHeader title="Questions for your job description" />
         {subject ? (
           <p className="text-sm text-muted-foreground">
             Filled in from {subject.target.title}
@@ -60,7 +61,7 @@ export default async function QuestionsForJobPage({ searchParams }: Props) {
             {plainText(subject.target.description) ? "" : " The posting text is not available, so add what you know of it."}
           </p>
         ) : null}
-      </header>
+      </div>
       {user ? (
         <JobMatchForm
           key={query}
@@ -81,6 +82,6 @@ export default async function QuestionsForJobPage({ searchParams }: Props) {
           </p>
         </section>
       )}
-    </div>
+    </PageContainer>
   );
 }

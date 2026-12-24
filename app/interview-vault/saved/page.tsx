@@ -1,3 +1,6 @@
+import { EmptyState } from "@/components/states/EmptyState";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -21,11 +24,10 @@ export default async function SavedInterviewsPage() {
   const saved = published.filter((guide) => reactions[guide.id]?.bookmarked);
 
   return (
-    <div>
-      <h1 className="text-role-title">Saved interviews</h1>
-      <p className="mt-1 text-role-body text-ink-muted">Guides you have bookmarked.</p>
+    <PageContainer width="reading">
+      <PageHeader title="Saved interviews" description="Guides you have bookmarked." />
       {saved.length ? (
-        <ul className="mt-4 rounded-card border border-hairline bg-surface-raised">
+        <ul className="rounded-card border border-hairline bg-surface-raised">
           {saved.map((guide) => (
             <li key={guide.id} className="flex items-center gap-4 border-b border-hairline px-5 py-3 last:border-b-0">
               <Link href={`/interview-vault/${guide.id}`} className="min-w-0 flex-1 text-ink">
@@ -37,11 +39,13 @@ export default async function SavedInterviewsPage() {
           ))}
         </ul>
       ) : (
-        <p className="mt-4 rounded-card border border-hairline bg-surface-raised p-5 text-role-body text-ink-muted">
-          Nothing saved yet. <Link href="/interview-vault" className="text-accent underline">Browse experiences</Link> and use the
-          bookmark on any guide.
-        </p>
+        <EmptyState
+          title="Nothing saved yet"
+          reason="Use the bookmark on any guide to keep it here."
+          actionLabel="Browse experiences"
+          actionHref="/interview-vault"
+        />
       )}
-    </div>
+    </PageContainer>
   );
 }
