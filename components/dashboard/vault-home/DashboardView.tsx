@@ -2,6 +2,7 @@ import { ArrowRight, BookOpen, Bookmark, Briefcase, Coins, type LucideIcon } fro
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { ReactionButton } from "@/components/vault/ReactionButton";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import { browseLabel } from "@/lib/home-view";
@@ -67,7 +68,7 @@ function SectionHead({ id, title, note, href, link }: { id: string; title: strin
         <h2 id={id} className="text-role-subheading">{title}</h2>
         <p className="text-role-body text-ink-muted">{note}</p>
       </div>
-      <Link href={href} className="inline-flex min-h-10 items-center gap-2 text-role-body font-medium text-accent">
+      <Link href={href} className="inline-flex min-h-11 items-center gap-2 text-role-body font-medium text-accent">
         {link}
         <ArrowRight aria-hidden className="size-4" />
       </Link>
@@ -108,12 +109,7 @@ function GuideRow({ guide }: { guide: DashboardGuide }) {
 export function DashboardView({ greeting, firstName, experienceCount, contributions, sales, guides, jobs, plan, pipeline }: DashboardViewProps) {
   return (
     <div className="flex flex-col gap-4">
-      <header>
-        <p className="text-role-body-lg text-ink-muted">
-          {greeting}, {firstName}
-        </p>
-        <h1 className="mt-1 text-role-display">Interviews, jobs and applications</h1>
-      </header>
+      <PageHeader title="Interviews, jobs and applications" description={`${greeting}, ${firstName}`} />
 
       <section aria-labelledby="vault-panel" className="relative overflow-hidden rounded-card border border-hairline bg-surface-sunken p-5 md:px-9 md:py-6">
         <VaultBooks className="pointer-events-none absolute right-6 top-1/2 hidden w-[300px] -translate-y-1/2 xl:block" />

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import ApplicationsTracker from "@/components/applications/ApplicationsTracker";
+import { PageContainer } from "@/components/ui/page-container";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { loadUserProfile } from "@/lib/load-profile";
 
@@ -12,5 +13,11 @@ export default async function ApplicationsPage() {
   const profile = await loadUserProfile(sessionUser.id);
   if (!profile) redirect("/create-profile");
 
-  return <ApplicationsTracker userId={sessionUser.id} />;
+  return (
+    <main>
+      <PageContainer width="wide" gap="none" className="py-4">
+        <ApplicationsTracker userId={sessionUser.id} />
+      </PageContainer>
+    </main>
+  );
 }

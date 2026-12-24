@@ -13,6 +13,9 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core"
 import { EmptyState } from "@/components/states/EmptyState"
+import { ErrorState } from "@/components/states/ErrorState"
+import { PageContainer } from "@/components/ui/page-container"
+import { PageHeader } from "@/components/ui/page-header"
 import { SwipeRow } from "@/components/states/SwipeRow"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -302,7 +305,7 @@ export function TrackerBoard({
 
   const board = (
     <DndContext sensors={sensors} onDragEnd={onDragEnd} onDragOver={(event) => setOverId(event.over ? String(event.over.id) : null)}>
-      <div className="grid gap-3 md:grid-cols-5">
+      <div className="grid gap-3 md:grid-cols-[repeat(5,minmax(12rem,1fr))] md:overflow-x-auto md:pb-2">
         {APPLICATION_COLUMNS.map((column) => (
           <Column key={column.id} status={column.id} active={overId === columnDroppableId(column.id)}>
             {visible.filter((row) => row.status === column.id).map((row) => (
@@ -358,19 +361,23 @@ export function TrackerBoard({
   )
 
   return (
-    <main className="flex flex-col gap-4 p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Text as="h2" role="heading">Tracker</Text>
-        <div className="ml-auto flex gap-2">
-          <Button type="button" variant={viewChoice === "board" ? "default" : "outline"} className="min-h-11" onClick={() => setView("board")}>Board</Button>
-          <Button type="button" variant={viewChoice === "table" ? "default" : "outline"} className="min-h-11" onClick={() => setView("table")}>Table</Button>
-        </div>
-      </div>
-      <form className="order-last flex flex-wrap gap-2 bg-surface py-2 md:order-none" onSubmit={(event) => void quickAdd(event)}>
-        <div>
+    <main>
+      <PageContainer width="wide" gap="none" className="flex flex-col gap-4 py-3 lg:py-4">
+      <PageHeader
+        title="Tracker"
+        description="Every application, its stage and your next step."
+        actions={
+          <div className="flex gap-2" role="group" aria-label="View">
+            <Button type="button" variant={viewChoice === "board" ? "default" : "outline"} aria-pressed={viewChoice === "board"} className="min-h-11" onClick={() => setView("board")}>Board</Button>
+            <Button type="button" variant={viewChoice === "table" ? "default" : "outline"} aria-pressed={viewChoice === "table"} className="min-h-11" onClick={() => setView("table")}>Table</Button>
+          </div>
+        }
+      />
+      <form className="order-last flex flex-wrap items-start gap-2 rounded-card border border-hairline bg-surface-raised p-3 md:order-none" onSubmit={(event) => void quickAdd(event)}>
+        <div className="w-full min-w-0 sm:w-56">
           <Input
             ref={companyRef}
-            className="min-h-11 max-w-xs"
+            className="min-h-11"
             aria-label="Company"
             aria-invalid={Boolean(companyError)}
             aria-describedby="tracker-company-error"
@@ -382,10 +389,10 @@ export function TrackerBoard({
           />
           <p id="tracker-company-error" className="min-h-5 text-role-caption text-danger">{companyError}</p>
         </div>
-        <div>
+        <div className="w-full min-w-0 sm:w-56">
           <Input
             ref={roleRef}
-            className="min-h-11 max-w-xs"
+            className="min-h-11"
             aria-label="Role"
             aria-invalid={Boolean(roleError)}
             aria-describedby="tracker-role-error"
@@ -398,9 +405,9 @@ export function TrackerBoard({
           <p id="tracker-role-error" className="min-h-5 text-role-caption text-danger">{roleError}</p>
         </div>
         <Button type="submit" className="min-h-11" disabled={logging}>{logging ? messages.trackerLogging : messages.trackerLog}</Button>
-        <label className="inline-flex min-h-11 items-center text-role-caption text-ink-muted">
+        <label className="inline-flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-2 text-role-caption text-ink-muted">
           Import CSV
-          <input className="ml-2" type="file" accept=".csv,text/csv" aria-label="CSV import" onChange={(event) => {
+          <input className="min-h-11 min-w-0 max-w-full py-2" type="file" accept=".csv,text/csv" aria-label="CSV import" onChange={(event) => {
             const file = event.target.files?.[0]
             if (file) void importCsv(file)
           }} />
@@ -421,14 +428,14 @@ export function TrackerBoard({
         ) : null}
         <label className="text-role-caption text-ink-muted">
           Filter
-          <select className="ml-2 min-h-11 bg-surface" value={statusFilter} aria-label="Filter by stage" onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | "all")}>
+          <select className="ml-2 min-h-11 rounded-control border border-hairline bg-surface-raised px-2 text-role-body-small text-ink" value={statusFilter} aria-label="Filter by stage" onChange={(event) => setStatusFilter(event.target.value as ApplicationStatus | "all")}>
             <option value="all">All stages</option>
             {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{APPLICATION_STATUS_LABELS[status]}</option>)}
           </select>
         </label>
         <label className="text-role-caption text-ink-muted">
           Sort
-          <select className="ml-2 min-h-11 bg-surface" value={sortKey} aria-label="Sort applications" onChange={(event) => setSortKey(event.target.value as "updated" | "company" | "role")}>
+          <select className="ml-2 min-h-11 rounded-control border border-hairline bg-surface-raised px-2 text-role-body-small text-ink" value={sortKey} aria-label="Sort applications" onChange={(event) => setSortKey(event.target.value as "updated" | "company" | "role")}>
             <option value="updated">Latest update</option>
             <option value="company">Company</option>
             <option value="role">Role</option>
@@ -436,7 +443,7 @@ export function TrackerBoard({
         </label>
         {selected.length > 0 ? (
           <>
-            <select className="min-h-11 bg-surface" aria-label="Bulk stage" value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as ApplicationStatus | "")}>
+            <select className="min-h-11 rounded-control border border-hairline bg-surface-raised px-2 text-role-body-small text-ink" aria-label="Bulk stage" value={bulkStatus} onChange={(event) => setBulkStatus(event.target.value as ApplicationStatus | "")}>
               <option value="">Move selected to…</option>
               {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{APPLICATION_STATUS_LABELS[status]}</option>)}
             </select>
@@ -454,10 +461,7 @@ export function TrackerBoard({
         </div>
       ) : null}
       {loadError ? (
-        <div className="space-y-2">
-          <Text role="body" className="text-danger">{loadError}</Text>
-          <Button type="button" className="min-h-11" onClick={() => window.location.reload()}>Try again</Button>
-        </div>
+        <ErrorState message={loadError} onRetry={() => window.location.reload()} />
       ) : null}
       {!loadError && rows.length === 0 ? (
         <EmptyState
@@ -509,7 +513,7 @@ export function TrackerBoard({
         </>
       ) : null}
       <section className="rounded-card border border-hairline bg-surface-raised p-3">
-        <Text as="h3" role="subheading">What the tracker can measure</Text>
+        <Text as="h2" role="subheading">What the tracker can measure</Text>
         <ul className="mt-2 space-y-2 text-role-body-small">
           <li>{rows.length} logged {rows.length === 1 ? "application" : "applications"}.</li>
           <li>{movedPastApplied} moved past Applied. That count is not a response rate.</li>
@@ -614,9 +618,7 @@ export function TrackerBoard({
           </label>
         </div>
       ) : null}
-      <Text role="caption" className="text-ink-subtle">
-        The applications page at <Link href="/applications" className="text-accent">/applications</Link> is unchanged.
-      </Text>
+      </PageContainer>
     </main>
   )
 }
@@ -654,8 +656,8 @@ function TrackerCard({
   return (
     <article ref={setNodeRef} className={cn("rounded-card border border-hairline bg-surface-raised p-2", isDragging && "opacity-60")}>
       <div className="flex items-start gap-2">
-        <input type="checkbox" aria-label={`Select ${application.role}`} checked={selected} onChange={onToggle} />
-        <button type="button" className="min-h-11 flex-1 text-left" onClick={onOpen}>
+        <input type="checkbox" className="wg-touch-target mt-1 size-5 shrink-0 accent-accent" aria-label={`Select ${application.role}`} checked={selected} onChange={onToggle} />
+        <button type="button" className="min-h-11 min-w-0 flex-1 text-left" onClick={onOpen}>
           <span className="block text-role-body-small font-medium">{application.role}</span>
           <span className="block text-role-caption text-ink-muted">{application.company}</span>
         </button>
@@ -672,7 +674,7 @@ function TrackerCard({
       {quiet ? <p className="text-role-caption text-ink-muted">{messages.trackerQuiet}</p> : null}
       <label className="mt-1 block text-role-caption text-ink-subtle">
         Stage
-        <select className="mt-1 block min-h-11 w-full bg-surface" value={application.status} aria-label={`Stage for ${application.role}`} onChange={(event) => onMove(event.target.value as ApplicationStatus)}>
+        <select className="mt-1 block min-h-11 w-full rounded-control border border-hairline bg-surface-raised px-2 text-role-body-small text-ink" value={application.status} aria-label={`Stage for ${application.role}`} onChange={(event) => onMove(event.target.value as ApplicationStatus)}>
           {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{APPLICATION_STATUS_LABELS[status]}</option>)}
         </select>
       </label>
