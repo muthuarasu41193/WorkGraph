@@ -9,7 +9,7 @@ export function PipelineStrip({ pipeline }: { pipeline: PipelineSummary | null }
     <section aria-labelledby="pipeline-heading">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <h2 id="pipeline-heading" className="text-role-subheading">Job applications</h2>
-        <Link href="/tracker" className="inline-flex min-h-10 items-center text-role-body font-medium text-accent">Open tracker</Link>
+        <Link href="/tracker" className="inline-flex min-h-11 items-center text-role-body font-medium text-accent">Open tracker</Link>
       </div>
       {pipeline ? (
         <>

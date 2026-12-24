@@ -7,6 +7,8 @@ import { PreferenceDetailFields } from "@/components/preferences/PreferenceDetai
 import { AIProvenance } from "@/components/product/AIProvenance"
 import { ProductJobCard } from "@/components/product/JobCard"
 import { Button } from "@/components/ui/button"
+import { PageContainer } from "@/components/ui/page-container"
+import { PageHeader } from "@/components/ui/page-header"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Text } from "@/components/ui/text"
@@ -182,14 +184,16 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
   ].filter((item): item is string => Boolean(item))
 
   return (
-    <main className="mx-auto grid max-w-5xl gap-6 p-4 lg:grid-cols-[minmax(0,1fr)_18rem]">
-      <div>
-        <Text role="caption" className="text-ink-muted">
+    <main>
+      <PageContainer width="default" gap="none" className="grid gap-6 py-8 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div className="min-w-0">
+        <PageHeader className="mb-4" title="Set up your job search" description="A few answers so the jobs you see fit you. You can skip the resume step." />
+        <Text role="caption" className="block text-ink-muted">
           Step {position + 1} of {steps.length}: {STEP_LABEL[draft.step] ?? "Onboarding"}
         </Text>
-        <Text role="caption" className="text-ink-subtle">{messages.onboardingSaved}</Text>
-        <div className="mt-2 h-1 bg-surface-sunken" aria-hidden>
-          <div className="h-1 bg-accent" style={{ width: `${((position + 1) / steps.length) * 100}%` }} />
+        <Text role="caption" className="block text-ink-subtle">{messages.onboardingSaved}</Text>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-sunken" aria-hidden>
+          <div className="h-1 rounded-full bg-accent" style={{ width: `${((position + 1) / steps.length) * 100}%` }} />
         </div>
 
         {draft.step === 0 ? (
@@ -308,7 +312,8 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
                 <button
                   key={mode}
                   type="button"
-                  className={`min-h-11 rounded-control border px-3 text-role-body-small ${draft.remote === mode ? "border-accent bg-accent-wash text-accent" : "border-hairline"}`}
+                  aria-pressed={draft.remote === mode}
+                  className={`min-h-11 rounded-control border px-4 text-role-body-small capitalize ${draft.remote === mode ? "border-accent bg-accent-wash text-accent" : "border-hairline"}`}
                   onClick={() => update({ remote: draft.remote === mode ? "" : mode })}
                 >
                   {mode}
@@ -352,7 +357,7 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
           )}
         </div>
       </div>
-      <aside className="h-fit rounded-card border border-hairline bg-surface-raised p-3">
+      <aside className="h-fit rounded-card border border-hairline bg-surface-raised p-4">
         <Text as="h2" role="subheading">What would improve matching</Text>
         {missing.length === 0 ? <Text role="body-small" className="mt-2">The draft has the items this flow can use.</Text> : (
           <ul className="mt-2 space-y-2">
@@ -362,6 +367,7 @@ export function OnboardingFlow({ userId }: { userId: string | null }) {
           </ul>
         )}
       </aside>
+      </PageContainer>
     </main>
   )
 }

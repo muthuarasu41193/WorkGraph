@@ -41,21 +41,21 @@ function Row({
         onClick={onOpen}
         aria-current={selected ? "true" : undefined}
         data-job={job.id}
-        className="flex gap-3 px-4 pt-3 pb-1"
+        className="flex gap-3 px-4 pt-4 pb-1"
       >
         <CompanyLogo company={job.company} logoUrl={job.logoUrl} domain={job.companyDomain} />
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 text-role-body font-medium text-ink">{job.title}</span>
-          <span className="block truncate text-role-body-small text-ink">{job.company}</span>
+          <span className="line-clamp-2 text-role-card-title text-ink">{job.title}</span>
+          <span className="mt-0.5 block truncate text-role-body-small text-ink-muted">{job.company}</span>
           <span className={cn("block text-role-caption", stale ? "text-caution" : "text-ink-subtle")}>
             {ageLabel(job.postedAt)}
             {stale ? " · may be closed" : ""}
             {notes ? ` · ${notes}` : ""}
           </span>
-          <JobFacts job={job} className="mt-1.5" />
-          <JobTags job={job} className="mt-1.5" />
+          <JobFacts job={job} className="mt-2 flex flex-wrap" />
+          <JobTags job={job} className="mt-2" />
           {job.matchedSkills.length ? (
-            <span className="mt-1.5 block truncate text-role-caption text-positive">
+            <span className="mt-2 block truncate text-role-caption text-positive">
               Your skills: {job.matchedSkills.slice(0, SKILLS_SHOWN).join(", ")}
               {job.matchedSkills.length > SKILLS_SHOWN ? ` +${job.matchedSkills.length - SKILLS_SHOWN}` : ""}
             </span>
@@ -63,11 +63,11 @@ function Row({
         </span>
         {job.matchPercent === null ? null : <MatchRing percent={job.matchPercent} />}
       </a>
-      <div className="flex items-center justify-end px-2 pb-1">
+      <div className="flex items-center justify-end px-2 pb-2">
         <PrepForThisLink jobId={job.id} className="mr-auto px-2" />
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:text-ink"
+          className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-sunken hover:text-ink"
           onClick={onSave}
           aria-pressed={state.saved}
           aria-label={`${state.saved ? "Remove from saved" : "Save"}: ${job.title}`}
@@ -76,7 +76,7 @@ function Row({
         </button>
         <button
           type="button"
-          className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:text-ink"
+          className="inline-flex size-11 items-center justify-center rounded-control text-ink-muted hover:bg-surface-sunken hover:text-ink"
           onClick={onDismiss}
           aria-label={`Not interested: ${job.title}`}
         >
@@ -112,7 +112,7 @@ export function JobList({
         justHidden.has(job.id) ? (
           <li key={job.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline bg-surface-sunken px-4 py-3">
             <span className="min-w-0 flex-1 truncate text-role-body-small text-ink-muted">Hidden: {job.title}</span>
-            <button type="button" className="min-h-11 text-role-body-small text-accent" onClick={() => onUndo(job)}>
+            <button type="button" className="min-h-11 min-w-11 text-role-body-small text-accent" onClick={() => onUndo(job)}>
               Undo
             </button>
           </li>

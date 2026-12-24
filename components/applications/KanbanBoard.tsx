@@ -19,6 +19,7 @@ import AddApplicationDialog from "@/components/applications/AddApplicationDialog
 import ApplicationDetailDrawer from "@/components/applications/ApplicationDetailDrawer";
 import EmptyState from "@/components/design-system/EmptyState";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/lib/utils";
 import {
   APPLICATION_COLUMNS,
@@ -193,31 +194,29 @@ export default function KanbanBoard({
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Application Tracker</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Drag cards across stages · {applications.length} total applications
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {followUpCount > 0 ? (
-            <Button
-              type="button"
-              variant={needsFollowUpOnly ? "secondary" : "outline"}
-              size="sm"
-              aria-pressed={needsFollowUpOnly}
-              onClick={() => setNeedsFollowUpOnly((value) => !value)}
-            >
-              Needs follow-up ({followUpCount})
+      <PageHeader
+        title="Application tracker"
+        description={`Drag cards across stages · ${applications.length} total ${applications.length === 1 ? "application" : "applications"}`}
+        actions={
+          <>
+            {followUpCount > 0 ? (
+              <Button
+                type="button"
+                variant={needsFollowUpOnly ? "secondary" : "outline"}
+                className="min-h-11"
+                aria-pressed={needsFollowUpOnly}
+                onClick={() => setNeedsFollowUpOnly((value) => !value)}
+              >
+                Needs follow-up ({followUpCount})
+              </Button>
+            ) : null}
+            <Button type="button" className="min-h-11" onClick={() => setAddOpen(true)}>
+              <Plus className={iconClass()} />
+              Add Application
             </Button>
-          ) : null}
-          <Button type="button" onClick={() => setAddOpen(true)}>
-            <Plus className={iconClass()} />
-            Add Application
-          </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       {applications.length === 0 ? (
         <EmptyState
@@ -238,7 +237,7 @@ export default function KanbanBoard({
         onDragStart={handleDragStart}
         onDragEnd={(e) => void handleDragEnd(e)}
       >
-        <div className="flex gap-3 overflow-x-auto pb-2 pt-1">
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2 pt-1">
           {APPLICATION_COLUMNS.map((column) => (
             <KanbanColumn
               key={column.id}

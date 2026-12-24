@@ -14,6 +14,7 @@ import { SalaryDisplay } from "@/components/product/SalaryDisplay"
 import { SourceAttribution } from "@/components/product/SourceAttribution"
 import { TrustIndicator } from "@/components/product/TrustIndicator"
 import { Button } from "@/components/ui/button"
+import { PageContainer } from "@/components/ui/page-container"
 import { Text } from "@/components/ui/text"
 import { toast } from "@/hooks/use-toast"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
@@ -137,7 +138,8 @@ export function JobDecision({
   const similar = `/jobs?q=${encodeURIComponent(job.title)}`
 
   return (
-    <article className="mx-auto max-w-3xl px-4 pb-28 pt-4">
+    <PageContainer width="reading" gap="none" className="pb-28 pt-4">
+    <article>
       {view.stale ? (
         <div className="mb-4 rounded-card border border-hairline bg-surface-sunken p-3">
           <Text role="body">This posting may be closed. It was posted {job.postedAgo}. Applying is turned off.</Text>
@@ -236,5 +238,6 @@ export function JobDecision({
         </div>
       ) : null}
     </article>
+    </PageContainer>
   )
 }

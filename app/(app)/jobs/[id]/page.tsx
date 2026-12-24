@@ -11,9 +11,10 @@ import { loadJobItem } from "@/lib/jobs-search/job-item"
 import { loadUserProfile } from "@/lib/load-profile"
 import { loadJobPreferences } from "@/lib/preferences/store"
 import { createServerSupabaseClient } from "@/lib/supabase"
-import { Text } from "@/components/ui/text"
+import { EmptyState } from "@/components/states/EmptyState"
+import { PageContainer } from "@/components/ui/page-container"
+import { PageHeader } from "@/components/ui/page-header"
 import { sanitizeJobDescription } from "@/lib/job-summary"
-import Link from "next/link"
 
 export const dynamic = "force-dynamic"
 
@@ -38,9 +39,16 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 function Missing() {
   return (
-    <main className="measure p-4">
-      <Text as="h2" role="heading">This role is not in the live index.</Text>
-      <Link href="/jobs" className="mt-3 inline-flex min-h-11 items-center text-accent">Back to jobs</Link>
+    <main>
+      <PageContainer width="reading" className="py-8">
+        <PageHeader title="Job not found" />
+        <EmptyState
+          title="This role is not in the live index"
+          reason="The listing may have been removed by the employer or the source."
+          actionLabel="Back to jobs"
+          actionHref="/jobs"
+        />
+      </PageContainer>
     </main>
   )
 }
