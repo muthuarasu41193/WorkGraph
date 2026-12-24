@@ -1,3 +1,5 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 
 import { TakedownForm } from "@/components/questions/TakedownForm";
@@ -19,14 +21,14 @@ export default async function TakedownPage({ searchParams }: Props) {
   const officer = process.env.GRIEVANCE_OFFICER_NAME?.trim();
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Report a problem or ask for removal</h1>
+    <PageContainer width="reading">
+      <div className="space-y-2">
+        <PageHeader title="Report a problem or ask for removal" />
         <p className="text-sm text-muted-foreground">
           For employers, candidates and anyone else. You do not need an account.
           {questionId ? " This report is about the question you came from." : " Name the question or page in the box."}
         </p>
-      </header>
+      </div>
       <TakedownForm questionId={questionId} />
       <p className="text-sm text-muted-foreground">
         {officer ? `Grievance officer: ${officer}. ` : ""}We acknowledge a request within 24 hours and aim to resolve it within 7 days. You can also email{" "}
@@ -35,6 +37,6 @@ export default async function TakedownPage({ searchParams }: Props) {
         </a>
         .
       </p>
-    </div>
+    </PageContainer>
   );
 }

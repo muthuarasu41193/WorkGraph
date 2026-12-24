@@ -17,7 +17,7 @@ export function ReferenceGuides({ heading = "h2" }: { heading?: "h1" | "h2" }) {
           <li key={guide.slug}>
             <Link
               href={`/interview-vault/reference/${guide.slug}`}
-              className="flex h-full flex-col gap-2 rounded-card border border-hairline bg-surface-raised p-4 text-ink hover:border-accent hover:no-underline"
+              className="flex h-full flex-col gap-2 rounded-card border border-hairline bg-surface-raised p-4 text-ink hover:border-accent hover:no-underline focus-visible:outline-2"
             >
               <span className="text-role-caption font-medium text-accent">Reference only · Free</span>
               <span className="text-role-card-title">{guide.role}</span>

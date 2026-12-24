@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import { notFound } from "next/navigation";
 import VaultExperienceDetail from "@/components/vault/VaultExperienceDetail";
 import { getSessionUser } from "@/lib/auth/session-server";
@@ -35,6 +36,7 @@ export default async function VaultExperiencePage({ params }: PageProps) {
   ]);
 
   return (
+    <PageContainer width="reading">
     <VaultExperienceDetail
       buyingOpen={await requestBuyingOpen()}
       experience={view.experience}
@@ -56,5 +58,6 @@ export default async function VaultExperiencePage({ params }: PageProps) {
       canRequestRefund={view.can_request_refund}
       refundWindowDays={view.refund_window_days}
     />
+    </PageContainer>
   );
 }

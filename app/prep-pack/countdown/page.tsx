@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
@@ -69,11 +70,10 @@ function headline(daysLeft: number): string {
 
 function Message({ title, body }: { title: string; body: string }) {
   return (
-    <PageContainer className="py-8">
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-semibold text-fg-primary">{title}</h1>
-        <p className="mt-2 text-role-body text-fg-secondary">{body}</p>
-        <div className="mt-4 flex flex-wrap gap-2">
+    <PageContainer width="reading">
+      <PageHeader title={title} description={body} />
+      <div>
+        <div className="flex flex-wrap gap-2">
           <Button asChild className="min-h-11">
             <Link href="/tracker">Open your tracker</Link>
           </Button>
@@ -119,7 +119,7 @@ function DayCard({ day, today }: { day: CountdownDay; today: string }) {
 
 function Gaps({ view, signedIn, loginHref }: { view: CountdownView; signedIn: boolean; loginHref: string }) {
   return (
-    <section aria-labelledby="countdown-gaps" className="max-w-3xl">
+    <section aria-labelledby="countdown-gaps">
       <h2 id="countdown-gaps" className="text-lg font-semibold text-fg-primary">
         Resume gaps
       </h2>
@@ -222,8 +222,8 @@ export default async function CountdownPage({ searchParams }: Props) {
   // Off unless DEVICE_LIMITS_ENABLED=true. Plans are one person's, so a shared login stops here.
   if (user && !(await deviceAllowed(user.id))) {
     return (
-      <PageContainer className="max-w-xl space-y-3 py-8">
-        <h1 className="text-xl font-semibold">Too many browsers on this account</h1>
+      <PageContainer width="reading">
+        <PageHeader title="Too many browsers on this account" />
         <p role="alert" className="text-role-body text-fg-secondary">
           This account has been used on too many browsers lately, so plans are paused here. Use a browser you used
           before, or sign out the others.
@@ -299,8 +299,8 @@ export default async function CountdownPage({ searchParams }: Props) {
   const renameStep = !application?.next_step || application.next_step === DEFAULT_FOLLOWUP_NEXT_STEP;
 
   return (
-    <PageContainer className="py-8">
-      <div className="max-w-3xl">
+    <PageContainer width="reading">
+      <div>
         <p className="text-role-body text-fg-secondary">
           {target.title} · {target.company}
         </p>
@@ -329,7 +329,7 @@ export default async function CountdownPage({ searchParams }: Props) {
         loginHref={`/login?next=${encodeURIComponent(`/prep-pack/countdown?job=${encodeURIComponent(jobId ?? "")}`)}`}
       />
 
-      <section aria-labelledby="countdown-plan" className="max-w-3xl">
+      <section aria-labelledby="countdown-plan">
         <h2 id="countdown-plan" className="text-lg font-semibold text-fg-primary">
           Your daily plan
         </h2>
@@ -370,7 +370,7 @@ export default async function CountdownPage({ searchParams }: Props) {
       </section>
 
       {view.guides.length > 0 ? (
-        <section aria-labelledby="countdown-guides" className="max-w-3xl">
+        <section aria-labelledby="countdown-guides">
           <h2 id="countdown-guides" className="text-lg font-semibold text-fg-primary">
             Interview Vault guides
           </h2>
@@ -386,7 +386,7 @@ export default async function CountdownPage({ searchParams }: Props) {
         </section>
       ) : null}
 
-      <p className="max-w-3xl text-role-caption text-fg-tertiary">
+      <p className="text-role-caption text-fg-tertiary">
         WorkGraph is not affiliated with or endorsed by {target.company || "this employer"}. A plan does not guarantee
         any question or result.
       </p>

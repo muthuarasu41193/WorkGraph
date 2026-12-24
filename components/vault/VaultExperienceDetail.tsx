@@ -385,7 +385,7 @@ export default function VaultExperienceDetail({
       <header className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">{experience.company}</h1>
+            <h1 className="text-role-title text-ink">{experience.company}</h1>
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>
@@ -681,7 +681,7 @@ export default function VaultExperienceDetail({
       <VaultReportForm experienceId={experience.id} isLoggedIn={isLoggedIn} />
 
       <p className="text-center text-sm text-muted-foreground">
-        <Link href="/interview-vault" className="text-primary underline-offset-4 hover:underline">
+        <Link href="/interview-vault" className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">
           ← Back to marketplace
         </Link>
       </p>

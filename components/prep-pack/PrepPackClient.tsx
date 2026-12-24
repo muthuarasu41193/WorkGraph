@@ -1,5 +1,6 @@
 "use client";
 
+import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Loader2 } from "lucide-react";
@@ -208,11 +209,8 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
   const showResults = pack && (uiState === "success" || uiState === "empty");
 
   return (
-    <PageContainer className="py-8">
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-semibold tracking-tight text-fg-primary sm:text-3xl">{m.title}</h1>
-        <p className="mt-2 text-role-body text-fg-secondary">{m.subtitle}</p>
-      </div>
+    <PageContainer width="reading">
+      <PageHeader title={m.title} description={m.subtitle} />
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">
         {announce}
@@ -220,7 +218,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
 
       <section
         aria-labelledby="prep-pack-form-heading"
-        className="max-w-3xl rounded-lg border border-border-default bg-surface p-4 sm:p-6"
+        className="rounded-lg border border-border-default bg-surface p-4 sm:p-6"
       >
         <h2 id="prep-pack-form-heading" className="sr-only">
           Build form
@@ -292,7 +290,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
       </section>
 
       {uiState === "error" ? (
-        <Alert variant="destructive" className="max-w-3xl">
+        <Alert variant="destructive">
           <AlertTitle>{m.errorTitle}</AlertTitle>
           <AlertDescription>
             <p>{errorMessage || m.errorBody}</p>
@@ -305,12 +303,12 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
 
       {showResults ? (
         <div className="flex flex-col gap-8">
-          <Alert className="max-w-3xl border-border-default bg-surface-sunken">
+          <Alert className="border-border-default bg-surface-sunken">
             <AlertTitle>Estimate</AlertTitle>
             <AlertDescription>{pack.estimateNotice || m.estimateBanner}</AlertDescription>
           </Alert>
 
-          <section aria-labelledby="prep-skills-heading" className="max-w-3xl">
+          <section aria-labelledby="prep-skills-heading">
             <h2 id="prep-skills-heading" className="text-lg font-semibold text-fg-primary">
               {m.skillsHeading}
             </h2>
@@ -346,7 +344,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
             </div>
 
             {uiState === "empty" || pack.guides.length === 0 ? (
-              <div className="mt-3 max-w-3xl rounded-lg border border-dashed border-border-default p-4">
+              <div className="mt-3 rounded-lg border border-dashed border-border-default p-4">
                 <p className="font-medium text-fg-primary">{m.noGuidesTitle}</p>
                 <p className="mt-1 text-role-body text-fg-secondary">{m.noGuidesBody}</p>
                 <Button asChild className="mt-4 min-h-11">
@@ -396,7 +394,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
             )}
           </section>
 
-          <section aria-labelledby="prep-checklist-heading" className="max-w-3xl">
+          <section aria-labelledby="prep-checklist-heading">
             <h2 id="prep-checklist-heading" className="text-lg font-semibold text-fg-primary">
               {m.checklistHeading}
             </h2>
@@ -412,7 +410,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
 
           <section
             aria-labelledby="prep-save-heading"
-            className="max-w-3xl rounded-lg border border-border-default bg-surface p-4 sm:p-5"
+            className="rounded-lg border border-border-default bg-surface p-4 sm:p-5"
           >
             <h2 id="prep-save-heading" className="text-lg font-semibold text-fg-primary">
               {m.savePromptTitle}
@@ -456,7 +454,7 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
       ) : null}
 
       {isSignedIn ? (
-        <section aria-labelledby="prep-saved-heading" className="max-w-3xl">
+        <section aria-labelledby="prep-saved-heading">
           <h2 id="prep-saved-heading" className="text-lg font-semibold text-fg-primary">
             {m.savedHeading}
           </h2>

@@ -1,3 +1,5 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -19,18 +21,17 @@ export const metadata: Metadata = {
 export default async function AmbassadorPage() {
   if (!ambassadorsEnabled() || !(await ambassadorsAvailable())) {
     return (
-      <div className="space-y-2">
-        <h1 className="text-2xl font-semibold">Campus ambassadors</h1>
-        <p>This programme is not open yet.</p>
-      </div>
+      <PageContainer width="reading">
+        <PageHeader title="Campus ambassadors" description="This programme is not open yet." />
+      </PageContainer>
     );
   }
   const user = await getSessionUser();
   const mine = user ? await supabaseAmbassadorStore.mine(user.id) : null;
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <h1 className="text-2xl font-semibold">Campus ambassadors</h1>
+    <PageContainer width="reading">
+      <PageHeader title="Campus ambassadors" />
       <p>
         Share WorkGraph with students at your college. We count the people who sign up with your link. We promise no pay,
         prize or job. Any thank-you is decided later and told to you first.
@@ -56,6 +57,6 @@ export default async function AmbassadorPage() {
         We keep your college name and referral counts while you are an ambassador. See the{" "}
         <Link className="underline" href="/legal/privacy">privacy notice</Link>. Not reviewed by a lawyer.
       </p>
-    </div>
+    </PageContainer>
   );
 }

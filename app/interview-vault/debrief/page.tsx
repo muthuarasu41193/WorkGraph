@@ -1,3 +1,5 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -38,15 +40,15 @@ export default async function DebriefPage({ searchParams }: Props) {
   const others = interviewsToReport(applications, new Date()).filter((row) => row.id !== applicationId);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">How did the interview go?</h1>
+    <PageContainer width="reading">
+      <div className="space-y-2">
+        <PageHeader title="How did the interview go?" />
         <p className="text-sm text-muted-foreground">
           About 90 seconds. Reports are private until a person approves them, and are published without your name. Your
           first approved report gives 7 days of Pass; each later one gives 10 question unlocks, up to{" "}
           {REWARDED_PER_MONTH} rewarded reports a month.
         </p>
-      </header>
+      </div>
 
       {!user ? (
         <p className="rounded-xl border bg-card p-5">
@@ -68,7 +70,7 @@ export default async function DebriefPage({ searchParams }: Props) {
                 <Link
                   key={row.id}
                   href={`/interview-vault/debrief?application=${row.id}`}
-                  className="rounded-full border px-3 py-2 hover:bg-muted"
+                  className="inline-flex min-h-11 items-center rounded-full border border-hairline px-4 hover:bg-muted"
                 >
                   {row.company} · {row.role}
                 </Link>
@@ -79,6 +81,6 @@ export default async function DebriefPage({ searchParams }: Props) {
           <DebriefForm key={applicationId ?? "blank"} {...prefill} />
         </>
       )}
-    </div>
+    </PageContainer>
   );
 }

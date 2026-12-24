@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/vault/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 
@@ -12,19 +15,17 @@ export const metadata: Metadata = {
 
 export default function CreditsPage() {
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
-      <header className="space-y-2">
-        <Link href="/interview-vault/questions" className="text-sm underline">
-          Interview questions
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight">Question credits and licences</h1>
+    <PageContainer width="reading">
+      <div className="space-y-2">
+        <BackLink href="/interview-vault/questions">Interview questions</BackLink>
+        <PageHeader title="Question credits and licences" />
         <p className="text-sm text-muted-foreground">
           Questions marked Open source come from these public projects. WorkGraph reformatted them as plain text and added
           tags, retitled some, added notes marked as WorkGraph notes, and shortened the longest ones. Each question links to its original, which is free to read. None of them
           says what any company asks, and none of these authors endorses WorkGraph. Questions marked Practice were written by
           WorkGraph, with AI help, and come from none of these projects.
         </p>
-      </header>
+      </div>
       {(Object.keys(OPEN_SOURCES) as OpenSourceId[]).map((id) => {
         const source = OPEN_SOURCES[id];
         return (
@@ -49,6 +50,6 @@ export default function CreditsPage() {
           </section>
         );
       })}
-    </div>
+    </PageContainer>
   );
 }

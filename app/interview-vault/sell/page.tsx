@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import { redirect } from "next/navigation";
 import VaultSellForm from "@/components/vault/VaultSellForm";
 import { getSessionUser } from "@/lib/auth/session-server";
@@ -37,5 +38,9 @@ export default async function VaultSellPage() {
     proofread: guideProofreadEnabled(),
   };
 
-  return <VaultSellForm initialDraft={draft} initialResources={resources} studio={studio} />;
+  return (
+    <PageContainer width="reading">
+      <VaultSellForm initialDraft={draft} initialResources={resources} studio={studio} />
+    </PageContainer>
+  );
 }

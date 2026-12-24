@@ -61,7 +61,7 @@ export function ReactionButton({
       aria-pressed={on}
       aria-label={kind === "bookmark" ? label : `Mark as helpful${count > 0 ? `, ${count} so far` : ""}`}
       className={cn(
-        "inline-flex min-h-10 min-w-10 items-center justify-center gap-2 rounded-control px-2 text-role-body hover:bg-surface-sunken",
+        "inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-control px-2 text-role-body hover:bg-surface-sunken",
         on ? "text-accent" : "text-ink",
       )}
     >

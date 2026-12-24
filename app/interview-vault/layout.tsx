@@ -39,7 +39,7 @@ export default async function InterviewVaultLayout({ children }: { children: Rea
     return (
       <WorkGraphProviders>
         <SignedInShell>
-          <main className="mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">{children}</main>
+          <main className="w-full py-8">{children}</main>
         </SignedInShell>
       </WorkGraphProviders>
     );
@@ -50,7 +50,7 @@ export default async function InterviewVaultLayout({ children }: { children: Rea
       <div className="min-h-dvh bg-background">
         <SkipLink />
         <VaultNav showQuestions={await questionBankAvailable()} />
-        <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 outline-none">{children}</main>
+        <main id="main-content" tabIndex={-1} className="w-full py-8 outline-none">{children}</main>
         <Footer />
       </div>
     </WorkGraphProviders>

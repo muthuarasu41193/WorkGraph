@@ -1,3 +1,6 @@
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { BackLink } from "@/components/vault/BackLink";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -72,7 +75,7 @@ function resetDate(iso: string | null): string {
 }
 
 function Panel({ children }: { children: React.ReactNode }) {
-  return <section className="space-y-3 rounded-xl border bg-card p-5">{children}</section>;
+  return <section className="space-y-3 rounded-card border border-hairline bg-surface-raised p-5">{children}</section>;
 }
 
 function Body({
@@ -200,13 +203,12 @@ export default async function QuestionPage({ params }: Props) {
   ]);
 
   return (
-    <article className="mx-auto max-w-3xl space-y-5">
+    <PageContainer width="reading">
+    <article className="space-y-5">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <header className="space-y-2">
-        <Link href={back.path} className="text-sm underline">
-          {back.label}
-        </Link>
-        <h1 className="text-2xl font-bold tracking-tight">{question.title}</h1>
+        <BackLink href={back.path}>{back.label}</BackLink>
+        <PageHeader title={question.title} />
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {imported ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
           {questionFacts(question)}
@@ -234,10 +236,11 @@ export default async function QuestionPage({ params }: Props) {
         <SightingButton questionId={question.id} />
       ) : null}
       <p className="text-sm">
-        <Link href={`/interview-vault/takedown?question=${question.id}`} className="underline">
+        <Link href={`/interview-vault/takedown?question=${question.id}`} className="inline-flex min-h-11 items-center underline">
           Report a problem or ask for removal
         </Link>
       </p>
     </article>
+    </PageContainer>
   );
 }
