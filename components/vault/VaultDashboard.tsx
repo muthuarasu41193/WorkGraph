@@ -14,6 +14,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import VaultFreshness from "@/components/vault/VaultFreshness";
+import CopyShareLink from "@/components/vault/CopyShareLink";
+import SellerPageSettings from "@/components/vault/SellerPageSettings";
+import type { SellerProfile } from "@/lib/vault/seller-profile-store";
+import { guidePath } from "@/lib/vault/share-links";
 import { formatInrEarnings } from "@/lib/vault/earnings";
 import { messages } from "@/lib/messages";
 import type { MaskedPayoutDetails } from "@/lib/vault/payouts";
@@ -26,9 +30,11 @@ type Props = {
   payoutsOpen: boolean;
   /** Null while payouts are off, or until the payout SQL is run. */
   payoutForm: { details: MaskedPayoutDetails | null; rules: string[] } | null;
+  /** Null until the seller page SQL is run. */
+  sellerPage: { profile: SellerProfile | null } | null;
 };
 
-export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payoutForm }: Props) {
+export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payoutForm, sellerPage }: Props) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [experiences, setExperiences] = useState(dashboard.experiences);
 
@@ -149,6 +155,10 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
         </CardContent>
       </Card>
 
+      {sellerPage ? (
+        <SellerPageSettings profile={sellerPage.profile} hasLiveGuide={experiences.some((exp) => exp.live)} />
+      ) : null}
+
       <Card>
         <CardHeader>
           <CardTitle className="text-lg">Your experiences</CardTitle>
@@ -190,6 +200,7 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                         {confirmingId === exp.id ? "Updating…" : "Mark guide as current"}
                       </Button>
                     ) : null}
+                    {exp.live ? <CopyShareLink path={guidePath(exp.id)} /> : null}
                     <Badge variant={exp.published_at ? "default" : "secondary"}>
                       {exp.published_at ? "Published" : "Draft"}
                     </Badge>

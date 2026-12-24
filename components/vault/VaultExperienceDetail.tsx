@@ -6,7 +6,9 @@ import { useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { Lock, Star, Unlock } from "lucide-react";
+import CopyShareLink from "@/components/vault/CopyShareLink";
 import { GuideResources } from "@/components/vault/GuideResources";
+import { guidePath } from "@/lib/vault/share-links";
 import type { ResourceLink } from "@/lib/vault/resources";
 import { factLabels, type GuideFacts } from "@/lib/vault/required-fields";
 import { GUIDE_TYPE_LABELS, type GuideType } from "@/lib/vault/price-bands";
@@ -392,7 +394,12 @@ export default function VaultExperienceDetail({
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>
-          <Badge className="px-3 py-1 text-base">{formatInr(experience.price_inr)} + GST</Badge>
+          <div className="flex flex-wrap items-center gap-2">
+            {isOwner && experience.status === "published" && !experience.removed_at ? (
+              <CopyShareLink path={guidePath(experience.id)} />
+            ) : null}
+            <Badge className="px-3 py-1 text-base">{formatInr(experience.price_inr)} + GST</Badge>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">

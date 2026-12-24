@@ -72,6 +72,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Interview Vault payout details: legal name and UPI ID or bank code (PAN and account number are left out of the download)",
   },
   {
+    table: "vault_seller_profiles",
+    ownerColumn: "seller_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Interview Vault seller page: the display name you chose and whether the page is shown",
+  },
+  {
     table: "vault_payout_sales",
     ownerColumn: "seller_id",
     export: true,
