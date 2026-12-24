@@ -198,7 +198,7 @@ export function SeekerPricing({
             buyingOpen={buyingOpen}
             options={checkoutOptions}
             taxWording={taxWording}
-            policyBesideBuy="Pause or cancel the day you get hired"
+            policyBesideBuy="Nothing to cancel when you get hired"
           />
         </section>
       </div>

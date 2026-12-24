@@ -150,7 +150,7 @@ export function JobDecision({
         <div className="mt-4">
           {view.stale || !job.applyUrl ? (
             <Button type="button" className="min-h-11" disabled>
-              {view.stale ? "Apply unavailable — posting may be closed" : "No apply link is stored"}
+              {view.stale ? "Apply unavailable: posting may be closed" : "No apply link is stored"}
             </Button>
           ) : (
             <Button type="button" className="min-h-11" onClick={apply}>{view.applyLabel}</Button>

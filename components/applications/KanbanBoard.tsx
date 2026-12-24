@@ -79,7 +79,7 @@ function KanbanColumn({
       <ul className="flex min-h-[120px] flex-1 flex-col gap-2 p-2">
         {applications.length === 0 ? (
           <li className="rounded-lg border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
-            Empty — drop cards here
+            Empty. Drop cards here
           </li>
         ) : (
           applications.map((application) => (

@@ -66,7 +66,7 @@ export function PassCheckout({
   taxWording,
   buyingOpen = true,
   /** Plain sentence rendered beside each buy control. */
-  policyBesideBuy = "Pause or cancel the day you get hired",
+  policyBesideBuy = "Nothing to cancel when you get hired",
 }: {
   signedIn: boolean;
   options: PassCheckoutOption[];

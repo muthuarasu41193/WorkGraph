@@ -6,7 +6,7 @@ describe("FOUNDER_NOTES", () => {
   it("has six notes, earning from experience first", () => {
     assert.equal(FOUNDER_NOTES.length, 6);
     assert.equal(FOUNDER_NOTES[0].id, "earn");
-    assert.match(FOUNDER_NOTES[0].highlight, /passive income/);
+    assert.match(FOUNDER_NOTES[0].highlight, /sell what you learned/);
   });
 
   it("marks a phrase that is word for word in each note", () => {

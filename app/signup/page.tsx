@@ -79,7 +79,7 @@ export default function SignupPage() {
       }
 
       setMessage(
-        "Account created. Before you can sign in, Supabase may require you to confirm your email — open the message we sent (check spam), then sign in to finish your profile."
+        "Account created. Before you can sign in, Supabase may require you to confirm your email. Open the message we sent (check spam), then sign in to finish your profile."
       );
     } catch (err) {
       setError(describeAuthError(err));

@@ -13,7 +13,7 @@ export default function ResumeImprovementsSection({ items }: Props) {
   return (
     <ExpandableCard
       title="Resume Improvement Suggestions"
-      description="Section-by-section guidance — never fabricated content."
+      description="Section-by-section guidance, never fabricated content."
       icon={<FileEdit className="h-5 w-5 text-primary" />}
       defaultOpen={false}
     >

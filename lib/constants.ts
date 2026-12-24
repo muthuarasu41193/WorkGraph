@@ -53,7 +53,7 @@ export const FEATURES = [
   },
   {
     icon: "Brain" as const,
-    title: "Resume Intelligence",
+    title: "Resume check",
     description:
       "Get ATS scoring, gap analysis, and tailored rewrites so every application lands with impact.",
     accent: "blue",

@@ -37,8 +37,8 @@ export function WorkGraphLogo({
       <WorkGraphMark className={iconClassName} />
       {showWordmark ? (
         <span className={cn("text-lg leading-none tracking-tight", wordmarkClassName)}>
-          <span className="font-normal text-muted-foreground">work</span>
-          <span className="font-semibold text-foreground">graph</span>
+          <span className="font-normal text-muted-foreground">Work</span>
+          <span className="font-semibold text-foreground">Graph</span>
         </span>
       ) : null}
     </span>

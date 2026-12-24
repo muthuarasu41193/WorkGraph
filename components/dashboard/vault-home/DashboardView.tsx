@@ -112,10 +112,7 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
         <p className="text-role-body-lg text-ink-muted">
           {greeting}, {firstName}
         </p>
-        <h1 className="mt-1 text-role-display">Your next move starts with what you know.</h1>
-        <p className="mt-1 text-role-body-lg text-ink-muted">
-          Real interview experiences, role insights, and career opportunities — all in one place.
-        </p>
+        <h1 className="mt-1 text-role-display">Interviews, jobs and applications</h1>
       </header>
 
       <section aria-labelledby="vault-panel" className="relative overflow-hidden rounded-card border border-hairline bg-surface-sunken p-5 md:px-9 md:py-6">
@@ -125,9 +122,9 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
             <BookOpen aria-hidden className="size-5" strokeWidth={1.75} />
             Interview vault
           </p>
-          <h2 id="vault-panel" className="mt-3 text-role-title">Real interviews. Shared by people who’ve been there.</h2>
+          <h2 id="vault-panel" className="mt-3 text-role-title">Read what other candidates were asked</h2>
           <p className="mt-1 max-w-[680px] text-role-body-lg text-ink-muted">
-            Access candid interview experiences, questions, and prep insights from candidates across top companies and roles.
+            Rounds, questions and preparation notes, written by people who interviewed.
           </p>
           <div className="mt-4 flex flex-wrap gap-5">
             <Button asChild size="lg">

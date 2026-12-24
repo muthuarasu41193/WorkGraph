@@ -1,7 +1,7 @@
 # WorkGraph brand assets
 
-## Landing logo (triangle mark)
-Used on the marketing site navbar and footer.
+## Old triangle mark (not used in the product)
+Kept for reference. The site and app use the graph mark.
 
 | File | Use case |
 |------|----------|
@@ -14,8 +14,8 @@ Used on the marketing site navbar and footer.
 | workgraph-logo-horizontal.svg | Full lockup with wordmark |
 | workgraph-logo-horizontal-2400.png | Twitter/X header, LinkedIn banner |
 
-## App logo (graph mark)
-Used in the dashboard, auth, and product UI.
+## Logo (graph mark)
+Used on every page.
 
 | File | Use case |
 |------|----------|

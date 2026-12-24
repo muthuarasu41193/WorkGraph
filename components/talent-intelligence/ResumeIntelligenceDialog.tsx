@@ -48,7 +48,7 @@ export default function ResumeIntelligenceDialog({
 
   async function runAnalysis() {
     if (!hasResume) {
-      setError("Upload your resume first to use Resume Intelligence.");
+      setError("Upload your resume first to use Resume check.");
       return;
     }
 
@@ -126,10 +126,10 @@ export default function ResumeIntelligenceDialog({
         <DialogHeader className="border-b px-6 py-4">
           <DialogTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5 text-primary" />
-            Resume Intelligence
+            Resume check
           </DialogTitle>
           <DialogDescription>
-            {jobTitle} at {company} — honest fit analysis using your real experience.
+            {jobTitle} at {company}: honest fit analysis using your real experience.
           </DialogDescription>
         </DialogHeader>
         <ScrollArea className="max-h-[calc(90vh-5rem)] px-6 py-4">

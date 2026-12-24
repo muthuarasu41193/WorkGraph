@@ -47,7 +47,7 @@ export default function HiddenJobsSection() {
         <EmptyState
           icon={Eye}
           title="No hidden jobs yet"
-          description="When browsing listings, use Hide on roles you are not interested in — they will appear here."
+          description="When browsing listings, use Hide on roles you are not interested in. They will appear here."
           action={
             <Button asChild size="sm">
               <Link href={dashboardHref("jobs")}>Browse jobs</Link>

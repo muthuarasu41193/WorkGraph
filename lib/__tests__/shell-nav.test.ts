@@ -18,7 +18,7 @@ describe("sidebar", () => {
   it("puts the Interview Vault first after the dashboard", () => {
     assert.deepEqual(
       shellDestinations(false).filter((dest) => dest.group === "primary").map((dest) => dest.label),
-      ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume Intelligence", "Notes & to-dos", "Cover Letter Builder", "My contributions"],
+      ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume check", "Notes & to-dos", "Cover Letter Builder", "My contributions"],
     );
   });
 

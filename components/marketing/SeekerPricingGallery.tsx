@@ -48,7 +48,7 @@ const LONG_FAQ = [
     id: "cancellation",
     question: "Can I pause or cancel when I get hired?",
     answer:
-      "There is no subscription to cancel. The Pass ends when its days run out and does not renew. Pause or cancel the day you get hired by simply not buying another Pass.",
+      "There is no subscription to cancel. The Pass ends when its days run out and does not renew. When you get hired, just do not buy another one.",
   },
 ];
 

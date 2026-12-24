@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorkGraphLogo } from "@/components/brand/WorkGraphLogo";
 import { cn } from "@/lib/utils";
 
 type LogoProps = {
@@ -11,27 +12,9 @@ export function Logo({ className, href = "/" }: LogoProps) {
     <Link
       href={href}
       className={cn("group flex items-center gap-2.5", className)}
-      aria-label="workgraph home"
+      aria-label="WorkGraph home"
     >
-      <svg
-        width="28"
-        height="28"
-        viewBox="0 0 28 28"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden
-        className="shrink-0"
-      >
-        <path d="M14 3L25 23H3L14 3Z" fill="var(--ink)" />
-        <path
-          d="M14 8L20.5 20H7.5L14 8Z"
-          fill="var(--wg-primary)"
-          className="opacity-90"
-        />
-      </svg>
-      <span className="text-role-subheading text-fg-primary lowercase">
-        workgraph
-      </span>
+      <WorkGraphLogo />
     </Link>
   );
 }

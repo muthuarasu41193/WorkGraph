@@ -8,9 +8,9 @@ function HeaderSpacer() {
   return <div aria-hidden style={{ height: headerOffset }} />;
 }
 
-export function SiteHeader({ children }: { children: ReactNode }) {
+export function SiteHeader({ children, hasAnnouncement }: { children: ReactNode; hasAnnouncement?: boolean }) {
   return (
-    <LandingHeaderProvider>
+    <LandingHeaderProvider hasAnnouncement={hasAnnouncement}>
       <header className="fixed inset-x-0 top-0 z-modal">{children}</header>
       <HeaderSpacer />
     </LandingHeaderProvider>

@@ -109,14 +109,7 @@ export default function LoginPage() {
 
   return (
     <AuthSplitShell
-      panelEyebrow="Welcome back"
-      panelHeadline="Sign in and keep your profile interview-ready."
-      panelDescription="Use your WorkGraph email and password."
-      highlights={[
-        "Secure email + password sign in",
-        "Pick up where you left off on any device",
-        "Designed for ATS-friendly layouts",
-      ]}
+      panelHeadline="Sign in to your WorkGraph account"
     >
       <div className="wg-auth-enter space-y-8">
         <div>
@@ -204,7 +197,7 @@ export default function LoginPage() {
             {showForgot ? (
               <form className="mt-3 space-y-2" onSubmit={onForgotPassword}>
                 <p className="text-xs leading-relaxed">
-                  Uses the email in the &quot;Email&quot; field. We send a reset link — you&apos;ll set a new password on the next screen.
+                  Uses the email in the &quot;Email&quot; field. We send a reset link, then you&apos;ll set a new password on the next screen.
                 </p>
                 <Button type="submit" variant="outline" disabled={forgotBusy} className="w-full">
                   {forgotBusy ? "Sending…" : "Send reset link"}

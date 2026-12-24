@@ -6,7 +6,7 @@ import { messages } from "@/lib/messages"
 
 export default function RouteError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
-    <main className="measure px-4 py-8">
+    <main className="measure mx-auto px-4 py-8">
       <Text as="h1" role="heading">{messages.statesPageDidNotLoad}</Text>
       <Text role="body" className="mt-2 text-ink-muted">
         {messages.statesPageStopped}

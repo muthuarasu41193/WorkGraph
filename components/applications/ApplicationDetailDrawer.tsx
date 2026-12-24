@@ -156,7 +156,7 @@ function DrawerBody({
         title: "Follow-up recorded",
         description: updated.next_step_date
           ? `Next nudge set for ${updated.next_step_date}.`
-          : "Two follow-ups recorded — nudges stopped for this card.",
+          : "Two follow-ups recorded. Nudges stopped for this card.",
         variant: "success",
       });
     } catch (err) {
@@ -252,7 +252,7 @@ function DrawerBody({
             Follow-up
           </h2>
           <p className="text-xs text-muted-foreground">
-            Drafts are a short template — not AI. Nothing moves stages automatically.
+            Drafts are a short template, not AI. Nothing moves stages automatically.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setDraftOpen((value) => !value)}>

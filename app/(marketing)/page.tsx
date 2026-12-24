@@ -119,7 +119,7 @@ export default async function HomePage({
               <Text role="caption" className="mt-2 text-ink-subtle">{countedAtLabel(countedAt)}</Text>
             ) : null}
             <Text role="caption" className="mt-3 text-ink-subtle">
-              Posted means the listing date we stored. It is not a verification time.
+              Posted means the date on the listing.
             </Text>
           </aside>
         </div>

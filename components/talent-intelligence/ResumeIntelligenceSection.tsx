@@ -1,8 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Brain, Sparkles } from "lucide-react";
-import { iconClass } from "@/lib/icon-styles";
 import type { ResumeIntelligenceReport } from "@/lib/talent-intelligence/types";
 import { apiErrorMessage, readApiJson, withSupabaseAuthHeaders } from "@/lib/api-fetch";
 import { Button } from "@/components/ui/button";
@@ -131,20 +129,19 @@ export default function ResumeIntelligenceSection({
     <section className="space-y-8" aria-labelledby="resume-intelligence-heading">
       <header>
         <div className="flex items-center gap-2">
-          <Brain className={iconClass("standalone", "text-primary")} />
           <h1 id="resume-intelligence-heading" className="text-2xl font-bold tracking-tight">
-            Resume Intelligence
+            Resume check
           </h1>
         </div>
         <p className="mt-1 text-sm text-muted-foreground">
-          Compare your genuine experience against any job. WorkGraph explains fit, gaps, and improvements — never fabricates content.
+          Compare your genuine experience against any job. See what fits, what is missing and what to change. Nothing is made up.
         </p>
       </header>
 
       {!hasResume ? (
         <Alert variant="destructive">
           <AlertDescription>
-            Upload your resume first via Profile or Upload. Resume Intelligence uses your stored resume — it will not invent experience.
+            Upload your resume first via Profile or Upload. The check uses your stored resume. It will not invent experience.
           </AlertDescription>
         </Alert>
       ) : null}
@@ -152,7 +149,6 @@ export default function ResumeIntelligenceSection({
       <Card className="wg-dash-section-card">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-lg">
-            <Sparkles className="h-5 w-5 text-primary" />
             Analyze against a job
           </CardTitle>
           <CardDescription>

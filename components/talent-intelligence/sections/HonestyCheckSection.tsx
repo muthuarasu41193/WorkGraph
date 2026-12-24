@@ -19,7 +19,7 @@ export default function HonestyCheckSection({ data }: Props) {
   return (
     <ExpandableCard
       title="Honesty Check"
-      description="Authenticity signals — buzzwords, generic language, and weak measurables."
+      description="Authenticity signals: buzzwords, generic language, and weak measurables."
       icon={<ShieldCheck className="h-5 w-5 text-positive" />}
       defaultOpen={false}
     >
