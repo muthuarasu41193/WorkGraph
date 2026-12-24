@@ -66,6 +66,8 @@ export function AppShell({
   const initials = shellInitials(name, email)
   const displayName = name?.trim() || email || "Account"
   const title = shellTitle(pathname)
+  // Find jobs has its own search fields, so the top bar offers only the command palette there.
+  const compactSearch = pathname === "/jobs"
 
   const accountItems = (items: typeof destinations) => (
     <>
@@ -203,33 +205,43 @@ export function AppShell({
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-nav flex min-h-[60px] items-center gap-3 bg-surface px-4 lg:px-12">
-              <Link href="/home" aria-label="WorkGraph home" className="shrink-0 md:hidden">
-                <WorkGraphMark className="size-7" />
-              </Link>
-              <button
-                id="shell-search"
-                type="button"
-                className="inline-flex min-h-10 w-full min-w-0 max-w-[525px] items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted"
-                onClick={() => setPalette(true)}
-              >
-                <Search aria-hidden className="size-4 shrink-0" />
-                <span className="truncate">Search jobs, companies, or skills</span>
-              </button>
-              {userId ? (
-                <DropdownMenu>
-                  <DropdownMenuTrigger aria-label="Account menu" className={`${AVATAR} ml-auto`}>{initials}</DropdownMenuTrigger>
-                  <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
-                </DropdownMenu>
-              ) : (
-                <Button asChild size="sm" className="ml-auto shrink-0">
-                  <Link href="/login?next=/home">Sign in</Link>
-                </Button>
-              )}
+            <header className="sticky top-0 z-nav bg-surface">
+              <div className="mx-auto flex min-h-[var(--layout-header-height)] w-full max-w-[var(--shell-content-max,none)] items-center gap-3 px-[var(--layout-gutter)]">
+                <Link href="/home" aria-label="WorkGraph home" className="shrink-0 md:hidden">
+                  <WorkGraphMark className="size-7" />
+                </Link>
+                <button
+                  id="shell-search"
+                  type="button"
+                  aria-label={compactSearch ? "Search everything" : undefined}
+                  className={cn(
+                    "inline-flex min-h-11 items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted",
+                    compactSearch ? "ml-auto shrink-0" : "w-full min-w-0 max-w-[525px]",
+                  )}
+                  onClick={() => setPalette(true)}
+                >
+                  <Search aria-hidden className="size-4 shrink-0" />
+                  {compactSearch ? (
+                    <span aria-hidden className="hidden text-role-caption md:inline">Ctrl K</span>
+                  ) : (
+                    <span className="truncate">Search jobs, companies, or skills</span>
+                  )}
+                </button>
+                {userId ? (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger aria-label="Account menu" className={cn(AVATAR, "size-11", !compactSearch && "ml-auto")}>{initials}</DropdownMenuTrigger>
+                    <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
+                  </DropdownMenu>
+                ) : (
+                  <Button asChild size="sm" className={cn("shrink-0", !compactSearch && "ml-auto")}>
+                    <Link href="/login?next=/home">Sign in</Link>
+                  </Button>
+                )}
+              </div>
             </header>
             <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none md:pb-6">
               {/* Documents and Alerts print their own page heading. */}
-              {["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
+              {compactSearch || ["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
               {children}
             </div>
           </div>

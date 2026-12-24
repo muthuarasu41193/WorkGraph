@@ -162,6 +162,56 @@ body {
   color: var(--foreground);
 }
 
+/* The top bar takes the width of the page under it, so its search lines up with the content. */
+[data-app-shell]:has([data-page-width="default"]) { --shell-content-max: var(--layout-page-max); }
+[data-app-shell]:has([data-page-width="reading"]) { --shell-content-max: var(--layout-reading-max); }
+[data-app-shell]:has([data-page-width="wide"]) { --shell-content-max: var(--layout-wide-max); }
+
+/* A list or detail pane on a wide work surface: fills the screen under the top bar. */
+@media (min-width: 1024px) {
+  .wg-split-pane {
+    height: calc(100dvh - var(--layout-header-height) - var(--space-8));
+    min-height: 28rem;
+    overflow: auto;
+  }
+}
+
+@media (pointer: coarse) {
+  .wg-touch-target {
+    position: relative;
+  }
+
+  .wg-touch-target::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: var(--duration-none) !important;
+    transition-duration: var(--duration-none) !important;
+    scroll-behavior: auto !important;
+  }
+
+  *:not(.animate-spin),
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+  }
+
+  .animate-spin {
+    animation-duration: var(--wg-time-1500) !important;
+  }
+}
+
 @media (max-width: 767px) {
   input,
   select,

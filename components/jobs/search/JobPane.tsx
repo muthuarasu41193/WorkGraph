@@ -52,7 +52,7 @@ export function JobPane({
   const { text, failed } = useJobDescription(job)
   const view = jobCardView({ ...toCard(job), description: text ?? "" })
   return (
-    <article aria-label={`${job.title} at ${job.company}`} className="p-5">
+    <article aria-label={`${job.title} at ${job.company}`} className="max-w-4xl p-5">
       <JobHeader job={job}>
         {view.stale ? (
           <p className="mt-3 rounded-card bg-caution-wash p-3 text-role-body-small text-ink">

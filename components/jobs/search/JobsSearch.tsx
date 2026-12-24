@@ -5,6 +5,9 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 
 import { EmptyState } from "@/components/states/EmptyState"
+import { ErrorState } from "@/components/states/ErrorState"
+import { PageContainer } from "@/components/ui/page-container"
+import { PageHeader } from "@/components/ui/page-header"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { feedFocusAnnouncement, nextListIndex } from "@/lib/a11y"
@@ -143,11 +146,10 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
 
   const chips = activeChips(filters, names)
   const relaxed = filters.q ? relaxQuery(filters.q) : null
-  const columnHeight = "lg:h-[calc(100vh-17rem)] lg:min-h-96 lg:overflow-auto"
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-3 p-3 lg:p-4" onKeyDown={onKeyDown}>
-      <h1 className="sr-only">Find jobs</h1>
+    <PageContainer width="wide" gap="none" className="flex flex-col gap-3 py-3 lg:py-4" onKeyDown={onKeyDown}>
+      <PageHeader title="Find jobs" description="Search open roles, narrow them down, and keep track of where you apply." />
       <SearchBox filters={filters} onChange={change} />
       <FilterBar
         filters={filters}
@@ -209,18 +211,13 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
         </p>
       ) : null}
 
-      {error ? (
-        <div role="alert" className="flex flex-wrap items-center gap-3 rounded-card border border-hairline bg-surface-sunken p-3">
-          <p className="text-role-body-small">{error}</p>
-          <Button type="button" variant="outline" className="min-h-11" onClick={retry}>Try again</Button>
-        </div>
-      ) : null}
+      {error ? <ErrorState message={error} onRetry={retry} /> : null}
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
         <div
           ref={listRef}
-          className={cn("overflow-hidden rounded-card border border-hairline bg-surface-raised transition-opacity", columnHeight, loading && result && "opacity-60")}
+          className={cn("overflow-hidden rounded-card border border-hairline bg-surface-raised transition-opacity wg-split-pane", loading && result && "opacity-60")}
           aria-busy={loading}
         >
           {!result ? (
@@ -267,7 +264,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
             </>
           )}
         </div>
-        <div ref={paneRef} className={cn("hidden rounded-card border border-hairline bg-surface-raised lg:block", columnHeight)}>
+        <div ref={paneRef} className={"wg-split-pane hidden rounded-card border border-hairline bg-surface-raised lg:block"}>
           {selected ? (
             <JobPane
               job={selected}
@@ -290,6 +287,6 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
           <Button type="button" variant="outline" className="min-h-11" onClick={actions.closeTrack}>Not now</Button>
         </div>
       ) : null}
-    </div>
+    </PageContainer>
   )
 }

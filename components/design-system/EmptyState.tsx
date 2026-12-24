@@ -17,16 +17,16 @@ export default function EmptyState({ icon, title, description, action, className
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-xl border border-dashed border-hairline bg-surface-raised px-6 py-12 text-center  ",
+        "flex flex-col items-center justify-center rounded-card border border-dashed border-hairline bg-surface-raised px-6 py-12 text-center",
         className,
       )}
     >
       <span className="relative mb-4 flex h-16 w-16 items-center justify-center">
         <span
-          className="absolute inset-0 rounded-2xl bg-danger-wash"
+          className="absolute inset-0 rounded-2xl bg-accent-wash"
           aria-hidden
         />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-surface-raised text-danger shadow-sm ring-1 ring-hairline/80">
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-xl bg-surface-raised text-accent ring-1 ring-hairline">
           <WgIcon icon={icon} size="standalone" />
         </span>
       </span>

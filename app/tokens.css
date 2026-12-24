@@ -41,6 +41,8 @@
   --shadow-raised: 0 1px 2px rgb(20 24 31 / 0.08);
   --shadow-overlay: 0 12px 32px rgb(20 24 31 / 0.18);
 
+  /* Used to switch motion off under prefers-reduced-motion. */
+  --duration-none: 0.01ms;
   --duration-fast: 120ms;
   --duration-base: 180ms;
   --duration-slow: 260ms;
@@ -81,9 +83,13 @@
   --space-9: 48px;
   --space-10: 48px;
 
+  /* Page widths. See docs/design-rework.md. */
   --layout-page-max: 1120px;
-  --layout-page-pad: 32px;
-  --layout-page-pad-mobile: 16px;
+  --layout-reading-max: 760px;
+  --layout-wide-max: 1680px;
+  /* Side padding shared by the top bar and every page container. */
+  --layout-gutter: 16px;
+  --layout-header-height: 60px;
   --layout-section-gap: 32px;
   --layout-section-title-gap: 12px;
   --layout-card-pad: 20px;
@@ -131,6 +137,14 @@
   --mark-hn: #ff6600;
   --mark-wellfound: #059669;
   --mark-remoteok: #0891b2;
+}
+
+@media (min-width: 768px) {
+  :root { --layout-gutter: 24px; }
+}
+
+@media (min-width: 1024px) {
+  :root { --layout-gutter: 32px; }
 }
 
 @media (prefers-color-scheme: dark) {
