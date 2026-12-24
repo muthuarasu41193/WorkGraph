@@ -6,12 +6,14 @@ import { messages } from "@/lib/messages"
 export function SwipeRow({
   title,
   detail,
+  stage,
   onOpen,
   onBack,
   onForward,
 }: {
   title: string
   detail: string
+  stage: string
   onOpen: () => void
   onBack: () => void
   onForward: () => void
@@ -45,8 +47,8 @@ export function SwipeRow({
         <button type="button" className="min-h-11 w-full text-left" onClick={onOpen}>
           <span className="block text-role-body-small">{title}</span>
           <span className="block text-role-caption text-ink-muted">{detail}</span>
+          <span className="block text-role-caption text-ink">Stage: {stage}</span>
         </button>
-        <p className="text-role-caption text-ink-subtle">{messages.swipeHint}</p>
       </div>
     </div>
   )
