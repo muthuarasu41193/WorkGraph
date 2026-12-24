@@ -3,7 +3,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { VAULT_LIST_SELECT } from "../../vault.ts";
-import { attachGuideBodies, VAULT_BODY_COLUMNS, VAULT_ROW_SELECT, VAULT_STUDIO_COLUMNS } from "../guide-body.ts";
+import { attachGuideBodies, VAULT_BODY_COLUMNS, VAULT_FACT_COLUMNS, VAULT_ROW_SELECT, VAULT_STUDIO_COLUMNS } from "../guide-body.ts";
 
 const MIGRATIONS = new URL("../../../supabase/migrations/", import.meta.url);
 const sql = readdirSync(MIGRATIONS)
@@ -64,9 +64,11 @@ describe("paid guide text is not publicly readable", () => {
     const table = sql.match(/create table if not exists public\.vault_experiences \(([\s\S]*?)\n\);/)![1];
     const columns = [
       ...[...table.matchAll(/^\s+([a-z_]+) /gm)].map((m) => m[1]),
-      ...[...sql.matchAll(/alter table public\.vault_experiences\s+add column if not exists ([a-z_]+)/g)].map((m) => m[1]),
+      ...[...sql.matchAll(/alter table public\.vault_experiences\s+(add column if not exists [^;]+);/g)].flatMap((m) =>
+        [...m[1].matchAll(/add column if not exists ([a-z_]+)/g)].map((added) => added[1]),
+      ),
     ];
-    const known = new Set([...VAULT_ROW_SELECT.split(","), ...VAULT_BODY_COLUMNS, ...VAULT_STUDIO_COLUMNS]);
+    const known = new Set([...VAULT_ROW_SELECT.split(","), ...VAULT_BODY_COLUMNS, ...VAULT_STUDIO_COLUMNS, ...VAULT_FACT_COLUMNS]);
     assert.deepEqual([...new Set(columns)].filter((column) => !known.has(column)), []);
   });
 

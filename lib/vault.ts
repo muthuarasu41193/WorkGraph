@@ -1,6 +1,7 @@
 import { isVaultPaymentStatus, type VaultPaymentStatus } from "@/lib/security/vault-entitlement";
 import type { VaultEvidenceLabelPublic } from "@/lib/vault-evidence-labels";
 import { vaultFreshnessDisplay } from "@/lib/vault/freshness";
+import type { AppliedVia, GuideFacts, InterviewMode } from "@/lib/vault/required-fields";
 
 export const VAULT_DIFFICULTIES = ["easy", "medium", "hard"] as const;
 export type VaultDifficulty = (typeof VAULT_DIFFICULTIES)[number];
@@ -94,6 +95,8 @@ export type VaultExperienceListItem = Pick<
   stale: boolean;
   last_confirmed_label: string;
   stale_label: string | null;
+  /** Absent until the guide facts columns exist. */
+  facts?: GuideFacts;
 };
 
 export type VaultExperienceInsert = {
@@ -114,6 +117,12 @@ export type VaultExperienceInsert = {
   draft_step?: number;
   attestation_accepted?: boolean;
   attestation_version?: string | null;
+  /** Guide facts. Saved once their columns exist. */
+  experience_years?: number | null;
+  interview_mode?: InterviewMode | null;
+  city?: string;
+  applied_via?: AppliedVia | null;
+  process_weeks?: number | null;
   /** Guide studio. Saved once the studio columns exist. */
   guide_type?: "single_round" | "full_guide";
   preview_summary?: string;

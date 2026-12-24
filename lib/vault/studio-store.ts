@@ -14,7 +14,7 @@ export type StudioFields = { guideType: GuideType; summary: string };
 export const DEFAULT_STUDIO_FIELDS: StudioFields = { guideType: "full_guide", summary: "" };
 
 /** Postgres "no such column", or the API not knowing the column yet. */
-function isMissingColumn(error: { code?: string }): boolean {
+export function isMissingColumn(error: { code?: string }): boolean {
   return error.code === "42703" || error.code === "PGRST204";
 }
 

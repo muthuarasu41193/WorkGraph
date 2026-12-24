@@ -10,6 +10,9 @@ import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import { checkGuidePrice, type GuideType } from "@/lib/vault/price-bands";
 import { buildFreePreview, normalizeRounds } from "@/lib/vault/studio";
 import { checkStudioRules, type StoredGuide } from "@/lib/vault/studio-rules";
+import { checkFactRules, type FactStoredGuide } from "@/lib/vault/fact-rules";
+import { loadFactFields, readFactFields } from "@/lib/vault/facts-store";
+import type { GuideFacts } from "@/lib/vault/required-fields";
 import {
   loadStudioFields,
   readStudioFields,
@@ -251,8 +254,15 @@ export async function listPublishedExperiences(filters: VaultListFilters = {}): 
   const experienceIds = experiences.map((e) => e.id);
   const records = await loadContributorVerifications(contributorIds, experienceIds);
 
-  const studio = await readStudioFields(createSupabaseAdminClient() ?? supabase, experienceIds);
-  const items = rows.map((row) => mapListItem(row, records, studio.byId.get(String(row.id))?.summary));
+  const reader = createSupabaseAdminClient() ?? supabase;
+  const [studio, facts] = await Promise.all([
+    readStudioFields(reader, experienceIds),
+    readFactFields(reader, experienceIds),
+  ]);
+  const items = rows.map((row): VaultExperienceListItem => ({
+    ...mapListItem(row, records, studio.byId.get(String(row.id))?.summary),
+    facts: facts.byId.get(String(row.id)),
+  }));
   const sortedIds = filterAndSortVaultBrowse(
     items.map(toBrowseItem),
     {
@@ -339,6 +349,8 @@ export type VaultExperienceView = {
   preview_opening: string;
   /** Null for guides published before the guide studio. */
   guide_type: GuideType | null;
+  /** Null until the guide facts columns exist. */
+  facts: GuideFacts | null;
   full_content: string;
   unlocked: boolean;
   is_owner: boolean;
@@ -428,7 +440,11 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
   }
 
   const rawFull = buildFullContent(experience);
-  const studio = await readStudioFields(createSupabaseAdminClient() ?? (await requireSupabase()), [experience.id]);
+  const reader = createSupabaseAdminClient() ?? (await requireSupabase());
+  const [studio, facts] = await Promise.all([
+    readStudioFields(reader, [experience.id]),
+    readFactFields(reader, [experience.id]),
+  ]);
   const fields = studio.byId.get(experience.id);
   const free = fields?.summary.trim() ? buildFreePreview(fields.summary, experience.rounds_data) : null;
   const preview = free ? free.summary : buildAutoPreview(experience);
@@ -440,6 +456,7 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
     preview,
     preview_opening: free?.opening ?? "",
     guide_type: free && fields ? fields.guideType : null,
+    facts: facts.byId.get(experience.id) ?? null,
     full_content,
     unlocked,
     is_owner,
@@ -519,7 +536,7 @@ export async function updateExperienceForSeller(
 
   const { data: existing, error: fetchError } = await supabase
     .from("vault_experiences")
-    .select("seller_id, price_inr, company, role, status")
+    .select("seller_id, price_inr, company, role, status, skills, difficulty, result, interview_date")
     .eq("id", id)
     .maybeSingle();
 
@@ -530,15 +547,27 @@ export async function updateExperienceForSeller(
 
   // Price band and template checks, before anything is saved.
   const reader = createSupabaseAdminClient() ?? supabase;
+  const readStudio = async () => {
+    const studio = await loadStudioFields(reader, [id]);
+    return { ready: studio.ready, fields: studio.byId.get(id) };
+  };
+  const storedRounds = async () => (await attachGuideBodies(reader, [{ id }], ["rounds_data"]))[0]?.rounds_data;
   const rules = await checkStudioRules(input, existing as StoredGuide, {
-    studio: async () => {
-      const studio = await loadStudioFields(reader, [id]);
-      return { ready: studio.ready, fields: studio.byId.get(id) };
-    },
+    studio: readStudio,
     proven: () => sellerIsProven(createSupabaseAdminClient(), user.id),
-    storedRounds: async () => (await attachGuideBodies(reader, [{ id }], ["rounds_data"]))[0]?.rounds_data,
+    storedRounds,
   });
   if (!rules.ok) throw new VaultApiError(rules.error, 400);
+  // Required fields at the move to published, and the guide facts.
+  const facts = await checkFactRules(input, existing as FactStoredGuide, {
+    facts: async () => {
+      const found = await loadFactFields(reader, [id]);
+      return { ready: found.ready, fields: found.byId.get(id) };
+    },
+    studio: readStudio,
+    storedRounds,
+  });
+  if (!facts.ok) throw new VaultApiError(facts.error, 400);
 
   const patch: Record<string, unknown> = {};
   if (input.company !== undefined) patch.company = input.company.trim();
@@ -557,7 +586,7 @@ export async function updateExperienceForSeller(
   if (input.tips_html !== undefined) patch.tips_html = input.tips_html;
   if (input.price_inr !== undefined) patch.price_inr = input.price_inr;
   if (input.draft_step !== undefined) patch.draft_step = input.draft_step;
-  Object.assign(patch, rules.columns);
+  Object.assign(patch, rules.columns, facts.columns);
   if (input.status !== undefined) {
     if (input.status === "published") {
       const attestation = requireAttestationForPublish({

@@ -8,6 +8,7 @@ import Script from "next/script";
 import { Lock, Star, Unlock } from "lucide-react";
 import { GuideResources } from "@/components/vault/GuideResources";
 import type { ResourceLink } from "@/lib/vault/resources";
+import { factLabels, type GuideFacts } from "@/lib/vault/required-fields";
 import { GUIDE_TYPE_LABELS, type GuideType } from "@/lib/vault/price-bands";
 import { iconClass } from "@/lib/icon-styles";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
@@ -56,6 +57,7 @@ type Props = {
   /** The first part of round one, for guides with a free summary. */
   previewOpening?: string;
   guideType?: GuideType | null;
+  facts?: GuideFacts | null;
   /** Empty unless the viewer has access. */
   resources?: ResourceLink[];
   /** How many seller links a locked guide holds. */
@@ -140,6 +142,7 @@ export default function VaultExperienceDetail({
   fullContent,
   previewOpening = "",
   guideType = null,
+  facts = null,
   resources = [],
   resourceCount = 0,
   unlocked: initialUnlocked,
@@ -406,6 +409,11 @@ export default function VaultExperienceDetail({
           ) : null}
           {experience.result ? <Badge variant="outline">{VAULT_RESULT_LABELS[experience.result]}</Badge> : null}
           {interviewMonthYear ? <Badge variant="outline">Interview {interviewMonthYear}</Badge> : null}
+          {factLabels(facts, { all: true }).map((label) => (
+            <Badge key={label} variant="outline">
+              {label}
+            </Badge>
+          ))}
           {experience.skills.map((skill) => (
             <Badge key={skill} variant="outline">
               {skill}

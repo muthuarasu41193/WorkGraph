@@ -81,6 +81,29 @@ export function summaryProblem(summary: string): string | null {
   return null;
 }
 
+export function freeSummaryProblem(value: string): string | null {
+  const summary = value.trim();
+  if (summary.length < SUMMARY_MIN) {
+    return `Write a free summary of at least ${SUMMARY_MIN} characters, so buyers can judge the guide.`;
+  }
+  return summaryProblem(summary);
+}
+
+/** `guideType` is null while the database has no guide types, so any number of rounds passes. */
+export function roundsContentProblem(guideType: GuideType | null, rounds: VaultRound[]): string | null {
+  if (rounds.length === 0) return "Add at least one round.";
+  if (guideType === "single_round" && rounds.length !== 1) {
+    return "A single round note has exactly one round. Choose the full guide for more.";
+  }
+  if (guideType === "full_guide" && rounds.length < 2) {
+    return "A full guide has at least two rounds. Choose the single round note for one.";
+  }
+  const empty = rounds.findIndex(
+    (round) => !round.name?.trim() || !plainText(`${round.description ?? ""} ${round.asked ?? ""}`),
+  );
+  return empty === -1 ? null : `Round ${empty + 1} needs a name, and what happened or what was asked.`;
+}
+
 /** Null when the guide fills the template well enough to publish. */
 export function templateProblem(guide: {
   guideType: GuideType;
@@ -92,24 +115,7 @@ export function templateProblem(guide: {
   if (!guide.company.trim()) return "Company is required.";
   if (!guide.role.trim()) return "Job role is required.";
 
-  const summary = guide.summary.trim();
-  if (summary.length < SUMMARY_MIN) {
-    return `Write a free summary of at least ${SUMMARY_MIN} characters, so buyers can judge the guide.`;
-  }
-  const problem = summaryProblem(summary);
-  if (problem) return problem;
-
-  if (guide.guideType === "single_round" && guide.rounds.length !== 1) {
-    return "A single round note has exactly one round. Choose the full guide for more.";
-  }
-  if (guide.guideType === "full_guide" && guide.rounds.length < 2) {
-    return "A full guide has at least two rounds. Choose the single round note for one.";
-  }
-  const empty = guide.rounds.findIndex(
-    (round) =>
-      !round.name.trim() || !plainText(`${round.description ?? ""} ${round.asked ?? ""}`),
-  );
-  return empty === -1 ? null : `Round ${empty + 1} needs a name, and what happened or what was asked.`;
+  return freeSummaryProblem(guide.summary) ?? roundsContentProblem(guide.guideType, guide.rounds);
 }
 
 /** The first part of round one. Never the answers or mistakes, never the whole text. */

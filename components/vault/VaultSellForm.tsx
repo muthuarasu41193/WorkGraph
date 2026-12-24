@@ -11,13 +11,34 @@ import { ResourceLinksEditor } from "@/components/vault/ResourceLinksEditor";
 import type { ResourceLink } from "@/lib/vault/resources";
 import VaultRichEditor from "@/components/vault/VaultRichEditor";
 import { RoundFields } from "@/components/vault/guide-studio/RoundFields";
+import {
+  ApplicationFields,
+  CityField,
+  ExperienceField,
+  InterviewModeField,
+  InterviewMonthField,
+  type MonthValue,
+} from "@/components/vault/guide-studio/FactFields";
+import { FieldLabel, FieldProblem, invalidProps, Need } from "@/components/vault/guide-studio/FieldMeta";
+import { MissingList } from "@/components/vault/guide-studio/MissingList";
+import { flushSync } from "react-dom";
+import {
+  cityProblem,
+  isExperienceYears,
+  isProcessWeeks,
+  publishProblems,
+  type GuideFacts,
+  type InterviewMode,
+  type AppliedVia,
+  type PublishField,
+  type PublishProblem,
+} from "@/lib/vault/required-fields";
 import { FreeSummary, GuideTypePicker, PriceField } from "@/components/vault/guide-studio/PriceAndPreview";
 import { checkGuidePrice, PRICE_BANDS, type GuideType } from "@/lib/vault/price-bands";
-import { plainText, summaryProblem, templateProblem } from "@/lib/vault/studio";
+import { plainText, summaryProblem } from "@/lib/vault/studio";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -47,9 +68,39 @@ type Props = {
   initialResources?: ResourceLink[];
   /** `ready` is false until the studio columns exist in the database. */
   studio: { ready: boolean; guideType: GuideType; summary: string; proven: boolean; proofread: boolean };
+  /** `ready` is false until the guide facts columns exist in the database. */
+  facts: GuideFacts & { ready: boolean };
 };
 
 const AUTOSAVE_MS = 2000;
+
+/** The step and the element each required field lives at. */
+const FIELD_AT: Record<PublishField, { step: number; id: string }> = {
+  company: { step: 0, id: "company" },
+  interviewDate: { step: 0, id: "interview-month" },
+  difficulty: { step: 0, id: "difficulty" },
+  interviewMode: { step: 0, id: "interview-mode" },
+  city: { step: 0, id: "city" },
+  role: { step: 1, id: "role" },
+  experienceYears: { step: 1, id: "experience-years" },
+  result: { step: 1, id: "result" },
+  skills: { step: 1, id: "skills" },
+  processWeeks: { step: 1, id: "process-weeks" },
+  rounds: { step: 2, id: "round-0-name" },
+  summary: { step: 5, id: "free-summary" },
+  price: { step: 5, id: "price" },
+  agreement: { step: 5, id: "agreement" },
+};
+
+function parseMonth(date: string | null | undefined): MonthValue {
+  const [year = "", month = ""] = (date ?? "").split("-");
+  return { year, month };
+}
+
+/** A blank box clears the value; one that is not a number fails the range checks. */
+function numberOrNull(value: string): number | null {
+  return value.trim() ? Number(value) : null;
+}
 
 /** Older drafts hold editor HTML in the round description. */
 function initialRounds(rounds: VaultRound[] | undefined): VaultRound[] {
@@ -61,7 +112,7 @@ function initialRounds(rounds: VaultRound[] | undefined): VaultRound[] {
   );
 }
 
-export default function VaultSellForm({ initialDraft, initialResources = [], studio }: Props) {
+export default function VaultSellForm({ initialDraft, initialResources = [], studio, facts }: Props) {
   const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
   const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
@@ -78,7 +129,16 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
   const [difficulty, setDifficulty] = useState(initialDraft?.difficulty ?? "");
   const [rounds, setRounds] = useState(String(initialDraft?.rounds ?? ""));
   const [result, setResult] = useState(initialDraft?.result ?? "");
-  const [interviewDate, setInterviewDate] = useState(initialDraft?.interview_date ?? "");
+  const [interviewMonth, setInterviewMonth] = useState(() => parseMonth(initialDraft?.interview_date));
+  const interviewDate =
+    interviewMonth.year && interviewMonth.month ? `${interviewMonth.year}-${interviewMonth.month}-01` : "";
+  const [experienceYears, setExperienceYears] = useState(String(facts.experienceYears ?? ""));
+  const [interviewMode, setInterviewMode] = useState<string>(facts.interviewMode ?? "");
+  const [city, setCity] = useState(facts.city);
+  const [appliedVia, setAppliedVia] = useState<string>(facts.appliedVia ?? "");
+  const [processWeeks, setProcessWeeks] = useState(String(facts.processWeeks ?? ""));
+  const [tried, setTried] = useState(false);
+  const [touched, setTouched] = useState<ReadonlySet<PublishField>>(new Set());
   const [roundsData, setRoundsData] = useState<VaultRound[]>(() => initialRounds(initialDraft?.rounds_data));
   const [guideType, setGuideType] = useState<GuideType>(studio.guideType);
   const [summary, setSummary] = useState(studio.summary);
@@ -111,6 +171,18 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     return data.experience.id as string;
   }, [draftId]);
 
+  const savedFacts = useCallback(() => {
+    const years = numberOrNull(experienceYears);
+    const weeks = numberOrNull(processWeeks);
+    return {
+      interview_mode: (interviewMode || null) as InterviewMode | null,
+      applied_via: (appliedVia || null) as AppliedVia | null,
+      ...(cityProblem(city) ? {} : { city }),
+      ...(years === null || isExperienceYears(years) ? { experience_years: years } : {}),
+      ...(weeks === null || isProcessWeeks(weeks) ? { process_weeks: weeks } : {}),
+    };
+  }, [experienceYears, processWeeks, interviewMode, appliedVia, city]);
+
   const saveDraft = useCallback(async (): Promise<boolean> => {
     setSaving(true);
     try {
@@ -132,6 +204,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
           questions_html: questionsHtml,
           tips_html: tipsHtml,
           // Values the server would refuse are left out, so the rest still saves.
+          ...(facts.ready ? savedFacts() : {}),
           ...(priceProblem
             ? {}
             : { price_inr: price, ...(studio.ready ? { guide_type: guideType } : {}) }),
@@ -164,6 +237,8 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     rounds,
     result,
     interviewDate,
+    savedFacts,
+    facts.ready,
     roundsData,
     questionsHtml,
     tipsHtml,
@@ -185,22 +260,54 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     };
   }, [saveDraft]);
 
+  const problems = publishProblems(
+    {
+      guideType,
+      company,
+      role,
+      interviewDate,
+      result,
+      difficulty,
+      experienceYears: numberOrNull(experienceYears),
+      interviewMode: (interviewMode || null) as InterviewMode | null,
+      city,
+      skills: parseSkills(),
+      processWeeks: numberOrNull(processWeeks),
+      summary,
+      rounds: roundsData,
+      priceProblem,
+      agreed: attestationAccepted,
+    },
+    { studioReady: studio.ready, factsReady: facts.ready },
+  );
+
+  /** A problem is shown once the seller has left the field or asked to publish. */
+  function problemFor(field: PublishField): string | undefined {
+    if (!tried && !touched.has(field)) return undefined;
+    return problems.find((problem) => problem.field === field)?.message;
+  }
+
+  function touch(field: PublishField) {
+    setTouched((prev) => new Set(prev).add(field));
+  }
+
+  function jumpTo(problem: PublishProblem) {
+    const target = FIELD_AT[problem.field];
+    const round = problem.field === "rounds" ? /^Round (\d+)/.exec(problem.message)?.[1] : undefined;
+    // Render the step first, so the field exists to be focused.
+    flushSync(() => {
+      setTried(true);
+      setStep(target.step);
+    });
+    document.getElementById(round ? `round-${Number(round) - 1}-name` : target.id)?.focus();
+  }
+
   async function publish() {
-    if (!company.trim() || !role.trim()) {
-      toast({ title: "Missing fields", description: "Company and role are required.", variant: "error" });
-      return;
-    }
-    const problem =
-      priceProblem ??
-      (studio.ready ? templateProblem({ guideType, company, role, summary, rounds: roundsData }) : null);
-    if (problem) {
-      toast({ title: "Not ready to publish", description: problem, variant: "error" });
-      return;
-    }
-    if (!attestationAccepted) {
+    setTried(true);
+    if (problems.length > 0) {
       toast({
-        title: "Attestation required",
-        description: "Accept the contributor attestation before publishing.",
+        title: "Not ready to publish",
+        description: "The list under the button shows what is still needed.",
         variant: "error",
       });
       return;
@@ -245,7 +352,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     <div className="space-y-6">
       <div>
         <PageHeader
-          title="Sell Your Experience"
+          title="Sell your experience"
           description="Share your interview playbook and earn when others unlock it. Drafts auto-save every few seconds."
         />
         <p className="mt-2 text-sm text-muted-foreground" role="note">
@@ -273,10 +380,15 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
             "Draft will auto-save as you type"
           )}
         </p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Fields marked required are needed to publish. A draft saves without them.
+        </p>
       </div>
 
       <ol className="flex flex-wrap gap-2" aria-label="Form steps">
-        {VAULT_SELL_STEPS.map((s) => (
+        {VAULT_SELL_STEPS.map((s) => {
+          const done = step > s.id && !problems.some((problem) => FIELD_AT[problem.field].step === s.id);
+          return (
           <li key={s.id}>
             <button
               type="button"
@@ -284,22 +396,23 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
               className={cn(
                 "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors focus-visible:outline-2",
                 step === s.id ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
-                step > s.id && "border-positive/50 text-positive ",
+                done && "border-positive/50 text-positive ",
               )}
             >
-              {step > s.id ? <Check className={iconClass()} /> : null}
+              {done ? <Check className={iconClass()} /> : null}
               {s.label}
             </button>
           </li>
-        ))}
+          );
+        })}
       </ol>
 
       <Card>
         <CardHeader>
           <CardTitle>{VAULT_SELL_STEPS[step]?.label}</CardTitle>
           <CardDescription>
-            {step === 0 && "Which company did you interview with?"}
-            {step === 1 && "What role and level was the interview for?"}
+            {step === 0 && "Where, when and how the interview happened."}
+            {step === 1 && "The role, your experience then, and how it ended."}
             {step === 2 && "Describe each round of the process."}
             {step === 3 && "Any other questions, tasks or tests, in your own words."}
             {step === 4 && "How you would prepare if you did it again, and what helped."}
@@ -313,14 +426,26 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 <GuideTypePicker value={guideType} proven={studio.proven} onChange={changeGuideType} />
               ) : null}
               <div className="space-y-1.5">
-                <Label htmlFor="company">Company</Label>
-                <Input id="company" value={company} onChange={(e) => setCompany(e.target.value)} placeholder="e.g. Northwind Fabrication, St Mary's Hospital" />
+                <FieldLabel htmlFor="company" required>
+                  Company
+                </FieldLabel>
+                <Input
+                  id="company"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  onBlur={() => touch("company")}
+                  placeholder="e.g. Northwind Fabrication, St Mary's Hospital"
+                  {...invalidProps("company", problemFor("company"))}
+                />
+                <FieldProblem id="company" message={problemFor("company")} />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="difficulty">Difficulty</Label>
+                  <FieldLabel htmlFor="difficulty" required>
+                    Difficulty
+                  </FieldLabel>
                   <Select value={difficulty} onValueChange={setDifficulty}>
-                    <SelectTrigger id="difficulty">
+                    <SelectTrigger id="difficulty" {...invalidProps("difficulty", problemFor("difficulty"))}>
                       <SelectValue placeholder="Select" />
                     </SelectTrigger>
                     <SelectContent>
@@ -331,30 +456,59 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                       ))}
                     </SelectContent>
                   </Select>
+                  <FieldProblem id="difficulty" message={problemFor("difficulty")} />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="interview-date">Interview date</Label>
-                  <Input id="interview-date" type="date" value={interviewDate} onChange={(e) => setInterviewDate(e.target.value)} />
-                </div>
+                <InterviewMonthField
+                  value={interviewMonth}
+                  onChange={setInterviewMonth}
+                  problem={problemFor("interviewDate")}
+                />
               </div>
+              {facts.ready ? (
+                <>
+                  <InterviewModeField
+                    value={interviewMode}
+                    onChange={setInterviewMode}
+                    problem={problemFor("interviewMode")}
+                  />
+                  <CityField
+                    value={city}
+                    onChange={setCity}
+                    onBlur={() => touch("city")}
+                    problem={cityProblem(city) ?? problemFor("city")}
+                  />
+                </>
+              ) : null}
             </>
           ) : null}
 
           {step === 1 ? (
             <>
               <div className="space-y-1.5">
-                <Label htmlFor="role">Role</Label>
-                <Input id="role" value={role} onChange={(e) => setRole(e.target.value)} placeholder="e.g. Electrician, Staff nurse, Software engineer" />
+                <FieldLabel htmlFor="role" required>
+                  Job role
+                </FieldLabel>
+                <Input
+                  id="role"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  onBlur={() => touch("role")}
+                  placeholder="e.g. Electrician, Staff nurse, Software engineer"
+                  {...invalidProps("role", problemFor("role"))}
+                />
+                <FieldProblem id="role" message={problemFor("role")} />
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="level">Level</Label>
+                  <FieldLabel htmlFor="level">Level</FieldLabel>
                   <Input id="level" value={level} onChange={(e) => setLevel(e.target.value)} placeholder="e.g. Apprentice, Senior, L4" />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="result">Interview outcome (self-reported)</Label>
+                  <FieldLabel htmlFor="result" required>
+                    Interview outcome (self-reported)
+                  </FieldLabel>
                   <Select value={result} onValueChange={setResult}>
-                    <SelectTrigger id="result">
+                    <SelectTrigger id="result" {...invalidProps("result", problemFor("result"))}>
                       <SelectValue placeholder="Select an outcome" />
                     </SelectTrigger>
                     <SelectContent>
@@ -365,21 +519,44 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                       ))}
                     </SelectContent>
                   </Select>
+                  <FieldProblem id="result" message={problemFor("result")} />
                   <p className="text-xs text-muted-foreground">
                     This outcome is self-reported and is not independently confirmed. Buyers will see
                     an &quot;Outcome self-reported&quot; evidence label when you select a value.
                   </p>
                 </div>
               </div>
+              {facts.ready ? (
+                <ExperienceField
+                  value={experienceYears}
+                  onChange={setExperienceYears}
+                  onBlur={() => touch("experienceYears")}
+                  problem={problemFor("experienceYears")}
+                />
+              ) : null}
               <div className="space-y-1.5">
-                <Label htmlFor="skills">Skills (comma-separated)</Label>
+                <FieldLabel htmlFor="skills" required>
+                  Skills, separated by commas
+                </FieldLabel>
                 <Input
                   id="skills"
                   value={skillsText}
                   onChange={(e) => setSkillsText(e.target.value)}
+                  onBlur={() => touch("skills")}
                   placeholder="e.g. Welding, Patient care, SQL"
+                  {...invalidProps("skills", problemFor("skills"))}
                 />
+                <FieldProblem id="skills" message={problemFor("skills")} />
               </div>
+              {facts.ready ? (
+                <ApplicationFields
+                  appliedVia={appliedVia}
+                  onAppliedVia={setAppliedVia}
+                  processWeeks={processWeeks}
+                  onProcessWeeks={setProcessWeeks}
+                  weeksProblem={problems.find((problem) => problem.field === "processWeeks")?.message}
+                />
+              ) : null}
             </>
           ) : null}
 
@@ -387,11 +564,11 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
             <>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="round-count">Total rounds</Label>
+                  <FieldLabel htmlFor="round-count">Total rounds</FieldLabel>
                   <Input id="round-count" type="number" min={1} max={20} value={rounds} onChange={(e) => setRounds(e.target.value)} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="interview-round">Primary round (for filters)</Label>
+                  <FieldLabel htmlFor="interview-round">Primary round (for filters)</FieldLabel>
                   <Input
                     id="interview-round"
                     value={interviewRound}
@@ -400,12 +577,14 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                   />
                 </div>
               </div>
+              <FieldProblem id="rounds" message={problemFor("rounds")} />
               {roundsData.map((round, i) => (
                 <RoundFields
                   key={i}
                   index={i}
                   round={round}
                   proofread={studio.proofread}
+                  showProblems={tried}
                   onChange={(patch) => updateRound(i, patch)}
                   onRemove={
                     roundsData.length > 1
@@ -418,6 +597,13 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 Add round
               </Button>
             </>
+          ) : null}
+
+          {step === 3 || step === 4 ? (
+            <p className="text-sm">
+              This step
+              <Need />
+            </p>
           ) : null}
 
           {step === 3 ? (
@@ -444,7 +630,13 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
           {step === 5 ? (
             <>
               {studio.ready ? (
-                <FreeSummary value={summary} onChange={setSummary} rounds={roundsData} proofread={studio.proofread} />
+                <FreeSummary
+                  value={summary}
+                  onChange={setSummary}
+                  rounds={roundsData}
+                  proofread={studio.proofread}
+                  missing={problemFor("summary")}
+                />
               ) : null}
               <PriceField
                 value={priceInr}
@@ -454,7 +646,10 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 problem={priceProblem}
               />
               <fieldset className="space-y-2 rounded-lg border p-3">
-                <legend className="px-1 text-sm font-medium">Seller agreement</legend>
+                <legend className="px-1 text-sm font-medium">
+                  Seller agreement
+                  <Need required />
+                </legend>
                 <ul className="list-disc space-y-1 pl-5 text-xs text-muted-foreground">
                   {VAULT_ATTESTATION_COPY.map((line) => (
                     <li key={line}>{line}</li>
@@ -462,6 +657,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 </ul>
                 <label className="flex min-h-11 items-start gap-2 text-sm">
                   <input
+                    id="agreement"
                     type="checkbox"
                     className="mt-1"
                     checked={attestationAccepted}
@@ -476,10 +672,12 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                     and confirm the statements above. A copy is emailed to you.
                   </span>
                 </label>
+                <FieldProblem id="agreement" message={problemFor("agreement")} />
               </fieldset>
-              <Button type="button" onClick={() => void publish()} disabled={saving || !attestationAccepted}>
+              <Button type="button" onClick={() => void publish()} disabled={saving}>
                 Publish to marketplace
               </Button>
+              <MissingList problems={problems} onJump={jumpTo} />
             </>
           ) : null}
         </CardContent>
