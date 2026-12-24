@@ -1,6 +1,6 @@
 "use client";
 
-import PageHero from "@/components/design-system/PageHero";
+import { PageHeader } from "@/components/ui/page-header";
 import type { FeedDemoHint, JobPipelineCounts, RecommendedJobCard } from "@/lib/job-dashboard";
 import ProfileJobDashboard from "./ProfileJobDashboard";
 import RecommendedJobsSection from "./RecommendedJobsSection";
@@ -39,9 +39,9 @@ export default function ProfileJobsView({
 }: Props) {
   return (
     <div className="space-y-4">
-      <PageHero
+      <PageHeader
         title="Jobs"
-        subtitle="Ranked by how your skills overlap each role."
+        description="Ranked by how your skills overlap each role."
       />
       <ProfileJobDashboard
         stats={jobPipeline}

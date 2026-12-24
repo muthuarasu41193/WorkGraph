@@ -126,18 +126,7 @@ export default function ResumeIntelligenceSection({
   }
 
   return (
-    <section className="space-y-8" aria-labelledby="resume-intelligence-heading">
-      <header>
-        <div className="flex items-center gap-2">
-          <h1 id="resume-intelligence-heading" className="text-2xl font-bold tracking-tight">
-            Resume check
-          </h1>
-        </div>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Compare your genuine experience against any job. See what fits, what is missing and what to change. Nothing is made up.
-        </p>
-      </header>
-
+    <section className="space-y-8" aria-label="Resume check">
       {!hasResume ? (
         <Alert variant="destructive">
           <AlertDescription>
@@ -221,7 +210,7 @@ export default function ResumeIntelligenceSection({
                   <button
                     type="button"
                     onClick={() => loadReport(h.id)}
-                    className="flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-sm transition hover:bg-muted/50"
+                    className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left text-sm transition hover:bg-muted/50"
                   >
                     <span>
                       {h.jobTitle ?? "Untitled role"}

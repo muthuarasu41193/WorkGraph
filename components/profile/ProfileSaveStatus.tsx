@@ -142,7 +142,7 @@ export default function ProfileSaveStatus() {
     <div
       role="status"
       className={cn(
-        "wg-toast fixed bottom-5 right-5 z-overlay flex items-center gap-3 border border-hairline bg-surface-raised p-3.5 shadow-lg  ",
+        "wg-toast fixed bottom-20 right-5 md:bottom-5 z-overlay flex items-center gap-3 border border-hairline bg-surface-raised p-3.5 shadow-lg  ",
       )}
       style={{ borderRadius: 10 }}
     >

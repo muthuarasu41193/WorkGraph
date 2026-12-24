@@ -9,7 +9,7 @@ import { JobTags } from "./JobTags"
 import { MatchRing } from "./MatchRing"
 
 /** The top of a job, the same in the side panel and on the full page. `children` are the actions. */
-export function JobHeader({ job, children }: { job: JobItem; children?: React.ReactNode }) {
+export function JobHeader({ job, titleAs = "h2", children }: { job: JobItem; titleAs?: "h1" | "h2"; children?: React.ReactNode }) {
   return (
     <header>
       <div className="flex items-start gap-3">
@@ -20,7 +20,7 @@ export function JobHeader({ job, children }: { job: JobItem; children?: React.Re
         </div>
         {job.matchPercent === null ? null : <MatchRing percent={job.matchPercent} size="lg" />}
       </div>
-      <Text as="h2" role="heading" className="mt-3">{job.title}</Text>
+      <Text as={titleAs} role="heading" className="mt-3">{job.title}</Text>
       <JobTags job={job} className="mt-2" />
       <JobFacts job={job} className="mt-3 rounded-card bg-surface-sunken p-3 sm:grid-cols-3" />
       {job.salary ? null : <p className="mt-2 text-role-caption text-ink-muted">Pay is not stated in the posting.</p>}
