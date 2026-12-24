@@ -36,7 +36,8 @@ export default function ProfileSaveStatus() {
   const [saveAllPending, setSaveAllPending] = useState<string[]>([]);
   const [saveAllFailed, setSaveAllFailed] = useState<string[]>([]);
   const [saveAllCompleted, setSaveAllCompleted] = useState(false);
-  const [visible, setVisible] = useState(true);
+  // Stays hidden until a save starts, so a plain visit shows nothing.
+  const [visible, setVisible] = useState(false);
 
   useEffect(() => {
     const finalizeSaveAll = () => {
@@ -117,7 +118,7 @@ export default function ProfileSaveStatus() {
       return `Saving ${section}...`;
     }
     if (state === "error") return `Could not save ${section}: ${errorMessage}`;
-    if (!savedAt) return "Changes will autosave as you edit.";
+    if (!savedAt) return "";
     return `Saved ${section} at ${formatSavedTime(savedAt)}`;
   }, [savedAt, section, state, errorMessage, saveAllCompleted, saveAllPending.length, saveAllFailed.length]);
 
@@ -136,7 +137,7 @@ export default function ProfileSaveStatus() {
       </span>
     );
 
-  if (!visible) return null;
+  if (!visible || state === "idle") return null;
 
   return (
     <div

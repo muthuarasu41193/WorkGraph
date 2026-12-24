@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { Upload } from "lucide-react"
 import {
   DndContext,
   KeyboardSensor,
@@ -134,6 +135,7 @@ export function TrackerBoard({
   const [markingFollowUp, setMarkingFollowUp] = useState(false)
   const companyRef = useRef<HTMLInputElement>(null)
   const roleRef = useRef<HTMLInputElement>(null)
+  const csvRef = useRef<HTMLInputElement>(null)
 
   const today = todayDateOnly()
   const followUpCount = useMemo(() => countFollowUpsNeedingAttention(rows, today), [rows, today])
@@ -305,7 +307,7 @@ export function TrackerBoard({
 
   const board = (
     <DndContext sensors={sensors} onDragEnd={onDragEnd} onDragOver={(event) => setOverId(event.over ? String(event.over.id) : null)}>
-      <div className="grid gap-3 md:grid-cols-[repeat(5,minmax(12rem,1fr))] md:overflow-x-auto md:pb-2">
+      <div className="grid gap-3 md:grid-flow-col md:auto-cols-[minmax(12rem,1fr)] md:overflow-x-auto md:p-1">
         {APPLICATION_COLUMNS.map((column) => (
           <Column key={column.id} status={column.id} active={overId === columnDroppableId(column.id)}>
             {visible.filter((row) => row.status === column.id).map((row) => (
@@ -405,13 +407,14 @@ export function TrackerBoard({
           <p id="tracker-role-error" className="min-h-5 text-role-caption text-danger">{roleError}</p>
         </div>
         <Button type="submit" className="min-h-11" disabled={logging}>{logging ? messages.trackerLogging : messages.trackerLog}</Button>
-        <label className="inline-flex min-h-11 min-w-0 max-w-full flex-wrap items-center gap-2 text-role-caption text-ink-muted">
+        <Button type="button" variant="outline" className="min-h-11 gap-2" onClick={() => csvRef.current?.click()}>
+          <Upload className="size-4" aria-hidden />
           Import CSV
-          <input className="min-h-11 min-w-0 max-w-full py-2" type="file" accept=".csv,text/csv" aria-label="CSV import" onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file) void importCsv(file)
-          }} />
-        </label>
+        </Button>
+        <input ref={csvRef} className="hidden" type="file" accept=".csv,text/csv" aria-label="CSV import" onChange={(event) => {
+          const file = event.target.files?.[0]
+          if (file) void importCsv(file)
+        }} />
         <p className="min-h-5 w-full text-role-caption text-danger" role="status">{errorSummary}</p>
       </form>
       <div className="flex flex-wrap gap-2">
@@ -490,11 +493,13 @@ export function TrackerBoard({
       {rows.length > 0 && viewChoice === "table" ? (
         <>
           <div className="space-y-2 md:hidden">
+            {visible.length > 0 ? <p className="text-role-caption text-ink-subtle">{messages.swipeHint}</p> : null}
             {visible.map((row) => (
               <div key={row.id}>
                 <SwipeRow
                   title={row.role}
                   detail={row.company}
+                  stage={APPLICATION_STATUS_LABELS[row.status]}
                   onOpen={() => setDetailId(row.id)}
                   onBack={() => {
                     const status = neighbor(row.status, -1)

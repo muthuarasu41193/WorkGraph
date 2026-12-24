@@ -74,14 +74,14 @@ export function NotesBoard({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <form onSubmit={submit} className="flex flex-wrap gap-2">
+      <form onSubmit={submit} className={compact ? "flex flex-wrap gap-2" : "flex flex-col gap-2 sm:flex-row sm:flex-wrap"}>
         {compact ? null : (
           <select aria-label="Type" className={FIELD} value={kind} onChange={(event) => setKind(event.target.value as Note["kind"])}>
             <option value="todo">To-do</option>
             <option value="note">Note</option>
           </select>
         )}
-        <input aria-label={kind === "note" && !compact ? "Note title" : "New to-do"} className={`${FIELD} min-w-0 flex-1`} maxLength={NOTE_TITLE_MAX} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Add something to do" />
+        <input aria-label={kind === "note" && !compact ? "Note title" : "New to-do"} className={`${FIELD} flex-1 ${compact ? "min-w-0" : "sm:min-w-56"}`} maxLength={NOTE_TITLE_MAX} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="Add something to do" />
         {compact ? null : <input type="date" aria-label="Due date" className={FIELD} value={dueOn} onChange={(event) => setDueOn(event.target.value)} />}
         <Button type="submit" disabled={!title.trim()}>Add</Button>
       </form>
