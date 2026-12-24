@@ -380,6 +380,11 @@ export function buildAutoPreview(experience: Pick<VaultExperience, "rounds_data"
   );
 }
 
+/** The seller's account id for the seller themselves, blank for everyone else. */
+export function sellerIdFor(viewerId: string | null | undefined, sellerId: string): string {
+  return viewerId && viewerId === sellerId ? sellerId : "";
+}
+
 export function redactVaultExperience(experience: VaultExperience): VaultExperience {
   return {
     ...experience,
@@ -434,4 +439,4 @@ export function parseVaultPaymentStatus(value: unknown): VaultPaymentStatus {
 }
 
 export const VAULT_LIST_SELECT =
-  "id,seller_id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,view_count,sales_count,avg_rating,published_at,updated_at,content_confirmed_at,removed_at";
+  "id,company,role,level,interview_round,skills,difficulty,rounds,result,interview_date,price_inr,view_count,sales_count,avg_rating,published_at,updated_at,content_confirmed_at,removed_at";

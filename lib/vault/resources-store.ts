@@ -1,17 +1,21 @@
 import { cookies } from "next/headers";
 
 import { createServerSupabaseClient } from "@/lib/supabase";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { logRouteError } from "../security/log";
 import { visibleResourceLinks, type ResourceLink, type ResourceStore } from "./resources";
 
-/** The viewer's own client, so row-level security decides what comes back. */
+/**
+ * The viewer's own client, so row-level security decides what is written. Only
+ * the ownership lookup uses the server's rights: viewers cannot read seller_id.
+ */
 export async function resourceStore(): Promise<ResourceStore | null> {
   if (!supabaseConfigured()) return null;
   const supabase = createServerSupabaseClient(await cookies());
   return {
     async sellerOf(experienceId) {
-      const { data, error } = await supabase
+      const { data, error } = await (createSupabaseAdminClient() ?? supabase)
         .from("vault_experiences")
         .select("seller_id")
         .eq("id", experienceId)
@@ -20,9 +24,18 @@ export async function resourceStore(): Promise<ResourceStore | null> {
       return data ? String(data.seller_id) : null;
     },
     async save(experienceId, sellerId, links) {
+      // Not an upsert: that reads seller_id back.
+      const changes = { links, updated_at: new Date().toISOString() };
+      const updated = await supabase
+        .from("vault_guide_resources")
+        .update(changes)
+        .eq("experience_id", experienceId)
+        .select("experience_id");
+      if (updated.error) throw new Error(updated.error.message);
+      if (updated.data.length > 0) return;
       const { error } = await supabase
         .from("vault_guide_resources")
-        .upsert({ experience_id: experienceId, seller_id: sellerId, links, updated_at: new Date().toISOString() });
+        .insert({ experience_id: experienceId, seller_id: sellerId, ...changes });
       if (error) throw new Error(error.message);
     },
   };

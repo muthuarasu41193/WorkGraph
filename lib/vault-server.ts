@@ -29,6 +29,7 @@ import {
   parseVaultPaymentStatus,
   publicVaultListItem,
   redactVaultExperience,
+  sellerIdFor,
   VAULT_LIST_SELECT,
   type VaultDashboardStats,
   type VaultExperience,
@@ -206,7 +207,15 @@ function toBrowseItem(item: VaultExperienceListItem): VaultBrowseItem {
   };
 }
 
-/** Paid text for rows the viewer's client already returned. See lib/vault/guide-body.ts. */
+/**
+ * For queries that filter on seller_id, which viewers cannot read. It skips
+ * row-level security, so each caller must limit the rows itself.
+ */
+function sellerReader(viewer: SupabaseClient) {
+  return createSupabaseAdminClient() ?? viewer;
+}
+
+/** Paid text and seller ids for rows the viewer's client already returned. See lib/vault/guide-body.ts. */
 function withBodies(viewer: SupabaseClient, rows: Record<string, unknown>[]) {
   return attachGuideBodies(createSupabaseAdminClient() ?? viewer, rows);
 }
@@ -221,9 +230,10 @@ export async function listPublishedExperiences(
   /** Only this seller's guides, for their public page. */
   sellerId?: string,
 ): Promise<VaultExperienceListItem[]> {
-  const { supabase } = await optionalUser();
+  const { user, supabase } = await optionalUser();
 
-  let query = supabase
+  // The seller page filters on seller_id. Only published, live rows are asked for below.
+  let query = (sellerId ? sellerReader(supabase) : supabase)
     .from("vault_experiences")
     .select(VAULT_LIST_SELECT)
     .eq("status", "published")
@@ -287,7 +297,10 @@ export async function listPublishedExperiences(
   ).map((row) => row.id);
 
   const byId = new Map(items.map((item) => [item.id, item]));
-  return sortedIds.map((id) => byId.get(id)).filter((item): item is VaultExperienceListItem => Boolean(item));
+  return sortedIds
+    .map((id) => byId.get(id))
+    .filter((item): item is VaultExperienceListItem => Boolean(item))
+    .map((item) => ({ ...item, seller_id: sellerIdFor(user?.id, item.seller_id) }));
 }
 
 export async function getExperienceById(id: string): Promise<VaultExperience | null> {
@@ -456,7 +469,10 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
   const free = fields?.summary.trim() ? buildFreePreview(fields.summary, experience.rounds_data) : null;
   const preview = free ? free.summary : buildAutoPreview(experience);
   const full_content = unlocked ? sanitizeGuideHtml(rawFull) : "";
-  const publicExperience = unlocked ? experience : redactVaultExperience(experience);
+  const publicExperience = {
+    ...(unlocked ? experience : redactVaultExperience(experience)),
+    seller_id: sellerIdFor(user?.id, experience.seller_id),
+  };
 
   return {
     experience: publicExperience,
@@ -541,9 +557,11 @@ export async function updateExperienceForSeller(
 ): Promise<VaultExperience> {
   const { user, supabase } = await requireUser();
 
-  const { data: existing, error: fetchError } = await supabase
+  // Read with the server's rights for seller_id; ownership is checked right below.
+  const reader = createSupabaseAdminClient() ?? supabase;
+  const { data: existing, error: fetchError } = await reader
     .from("vault_experiences")
-    .select("seller_id, price_inr, company, role, status, skills, difficulty, result, interview_date")
+    .select("price_inr, company, role, status, skills, difficulty, result, interview_date, seller_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -553,7 +571,6 @@ export async function updateExperienceForSeller(
   }
 
   // Price band and template checks, before anything is saved.
-  const reader = createSupabaseAdminClient() ?? supabase;
   const readStudio = async () => {
     const studio = await loadStudioFields(reader, [id]);
     return { ready: studio.ready, fields: studio.byId.get(id) };
@@ -631,14 +648,10 @@ export async function updateExperienceForSeller(
   }
 
   // The database lets only the server publish. Ownership was checked above.
-  const writer = admin ?? supabase;
-  const { data, error } = await writer
-    .from("vault_experiences")
-    .update(patch)
-    .eq("id", id)
-    .eq("seller_id", user.id)
-    .select(VAULT_ROW_SELECT)
-    .single();
+  // With the seller's own rights, row-level security limits the update to their guides.
+  let update = (admin ?? supabase).from("vault_experiences").update(patch).eq("id", id);
+  if (admin) update = update.eq("seller_id", user.id);
+  const { data, error } = await update.select(VAULT_ROW_SELECT).single();
   // 23514: the database's own price band check.
   if (error) throw new VaultApiError(error.message, error.code === "23514" ? 400 : 500);
 
@@ -653,9 +666,9 @@ export async function updateExperienceForSeller(
 export async function confirmExperienceContent(id: string): Promise<VaultExperience> {
   const { user, supabase } = await requireUser();
 
-  const { data: existing, error: fetchError } = await supabase
+  const { data: existing, error: fetchError } = await (createSupabaseAdminClient() ?? supabase)
     .from("vault_experiences")
-    .select("seller_id, status, removed_at")
+    .select("status, removed_at, seller_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -675,7 +688,6 @@ export async function confirmExperienceContent(id: string): Promise<VaultExperie
     .from("vault_experiences")
     .update({ content_confirmed_at: nowIso })
     .eq("id", id)
-    .eq("seller_id", user.id)
     .select(VAULT_ROW_SELECT)
     .single();
 
@@ -795,7 +807,8 @@ export async function adminUpdateVaultGuideReportStatus(input: {
 
 export async function getSellerDraft(userId: string): Promise<VaultExperience | null> {
   const supabase = await requireSupabase();
-  const { data, error } = await supabase
+  // userId must be the signed-in user.
+  const { data, error } = await sellerReader(supabase)
     .from("vault_experiences")
     .select(VAULT_ROW_SELECT)
     .eq("seller_id", userId)
@@ -1258,7 +1271,8 @@ export async function getRelatedExperiences(
 export async function getSellerDashboard(userId: string): Promise<VaultDashboardStats> {
   const supabase = await requireSupabase();
 
-  const { data: experiences, error: expError } = await supabase
+  // userId must be the signed-in user.
+  const { data: experiences, error: expError } = await sellerReader(supabase)
     .from("vault_experiences")
     .select(VAULT_LIST_SELECT)
     .eq("seller_id", userId)

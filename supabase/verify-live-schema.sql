@@ -155,6 +155,17 @@ guide_facts as (
          then 'ok' else 'missing' end as status
   from (values ('experience_years'),('interview_mode'),('city'),('applied_via'),('process_weeks')) q(name)
 ),
+-- Seller account id (20261231210000_vault_hide_seller_id.sql).
+seller_id_hidden as (
+  select 'seller id hidden from ' || r.role || ': ' || q.name as check_name,
+         case when not exists (
+                select 1 from information_schema.columns c
+                where c.table_schema = 'public' and c.table_name = q.name and c.column_name = 'seller_id') then 'missing'
+              when has_column_privilege(r.role, to_regclass('public.' || q.name), 'seller_id', 'SELECT') then 'missing'
+              else 'ok' end as status
+  from (values ('vault_experiences'),('vault_guide_resources')) q(name),
+       (values ('anon'),('authenticated')) r(role)
+),
 -- Seller payouts (20261231180000 and 20261231190000).
 seller_payouts as (
   select 'seller payouts table: ' || q.name as check_name,
@@ -182,5 +193,6 @@ select check_name, status from (
   union all select check_name, status from guide_studio
   union all select check_name, status from guide_facts
   union all select check_name, status from seller_payouts
+  union all select check_name, status from seller_id_hidden
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first
