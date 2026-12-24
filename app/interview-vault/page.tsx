@@ -6,6 +6,8 @@ import VaultMarketplace from "@/components/vault/VaultMarketplace";
 import { questionBankAvailable } from "@/lib/questions/server";
 import { listPublishedExperiences } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
+import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { studioReady } from "@/lib/vault/studio-store";
 import { messages } from "@/lib/messages";
 import { getVaultPlatformFeeRate } from "@/lib/vault/earnings";
 import { FOCUS_RING } from "@/lib/focus-ring";
@@ -29,10 +31,12 @@ export default async function InterviewVaultPage() {
   }
 
   const showQuestions = await questionBankAvailable();
+  const admin = createSupabaseAdminClient();
+  const studio = admin ? await studioReady(admin) : false;
 
   return (
     <PageContainer>
-      <VaultFrontIntro feeRate={getVaultPlatformFeeRate()} />
+      <VaultFrontIntro feeRate={getVaultPlatformFeeRate()} studio={studio} />
       <VaultMarketplace
         initialExperiences={experiences}
         loadError={loadError}

@@ -1,12 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelsExplainer } from "@/components/vault/VaultEvidenceLabels";
-import VaultGuideFilters, { NO_GUIDE_FILTERS, type GuideFilters } from "@/components/vault/VaultGuideFilters";
+import VaultGuideFilters, { countActiveFilters, NO_GUIDE_FILTERS, type GuideFilters } from "@/components/vault/VaultGuideFilters";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { messages } from "@/lib/messages";
@@ -81,13 +81,14 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
     return [...set].sort((a, b) => a - b);
   }, [experiences]);
 
-  const activeFilters = (Object.keys(NO_GUIDE_FILTERS) as Array<keyof GuideFilters>).filter(
-    (key) => filters[key] !== NO_GUIDE_FILTERS[key],
-  ).length;
+  const activeFilters = countActiveFilters(filters);
+  const searchRef = useRef<HTMLInputElement>(null);
 
   function clearAll() {
     setQuery("");
     setFilters(NO_GUIDE_FILTERS);
+    // The clear button is about to unmount.
+    searchRef.current?.focus();
   }
 
   return (
@@ -121,6 +122,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
               <div className="relative min-w-0 flex-1">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
                 <Input
+                  ref={searchRef}
                   className="min-h-11 pl-9"
                   placeholder="Search company, role, skills…"
                   value={query}
@@ -133,7 +135,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
                 variant="outline"
                 size="lg"
                 aria-expanded={showFilters}
-                aria-controls="vault-guide-filters"
+                aria-controls={showFilters ? "vault-guide-filters" : undefined}
                 onClick={() => setShowFilters((open) => !open)}
               >
                 {messages.vaultFrontMoreFilters(activeFilters)}

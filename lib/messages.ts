@@ -53,7 +53,7 @@ export const messages = {
   vaultFrontSell: "Sell your interview",
   vaultFrontKeepTitle: "What you keep",
   vaultFrontKeepNote: (fee: string) =>
-    `Per sale, before any tax. WorkGraph keeps ${fee} now, and the fee may change before payouts open.`,
+    `Per sale, before any tax. An approved refund is taken back out. WorkGraph keeps ${fee} now, and the fee may change before payouts open.`,
   vaultFrontPayoutStatus: "Payouts are not open yet. Sales are recorded, but you cannot withdraw money.",
   vaultFrontPrice: "Price",
   vaultFrontShare: "WorkGraph share",
@@ -66,7 +66,7 @@ export const messages = {
     { title: "Write it", body: "Set down each round, what was asked and what you would do differently." },
     { title: "Set a price", body: "Pick a price in the range for your guide type. Buyers pay GST on top." },
     { title: "Publish", body: "Read and accept the Seller Terms, then publish." },
-    { title: "Earn on each sale", body: "Your dashboard records every sale of your guide." },
+    { title: "Earn on each sale", body: "Your dashboard records every sale of your guide. Payouts are not open yet." },
   ],
   vaultFrontNeedTitle: "Before you start",
   vaultFrontNeeds: [

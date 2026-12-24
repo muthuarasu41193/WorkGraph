@@ -10,8 +10,11 @@ import { PROVEN_SELLER } from "@/lib/vault/price-bands";
 const SECTION = "border-t border-hairline pt-6";
 
 /** Top of the Interview Vault front page: what it is, what a seller keeps and how to sell. */
-export default function VaultFrontIntro({ feeRate }: { feeRate: number }) {
-  const { feePercentLabel, types } = vaultEarningsTable(feeRate);
+export default function VaultFrontIntro({ feeRate, studio }: { feeRate: number; studio: boolean }) {
+  const table = vaultEarningsTable(feeRate);
+  const { feePercentLabel } = table;
+  // Single round notes and the higher ceiling need the guide studio columns.
+  const types = studio ? table.types : table.types.filter(({ type }) => type === "full_guide");
 
   return (
     <>
@@ -64,14 +67,16 @@ export default function VaultFrontIntro({ feeRate }: { feeRate: number }) {
             </Table>
           ))}
         </div>
-        <p className="mt-3 text-role-caption text-ink-muted">
-          {messages.vaultFrontProvenNote(
-            PROVEN_SELLER.minSales,
-            PROVEN_SELLER.minRatings,
-            PROVEN_SELLER.minRating,
-            formatInr(PROVEN_SELLER.fullGuideMax),
-          )}
-        </p>
+        {studio ? (
+          <p className="mt-3 text-role-caption text-ink-muted">
+            {messages.vaultFrontProvenNote(
+              PROVEN_SELLER.minSales,
+              PROVEN_SELLER.minRatings,
+              PROVEN_SELLER.minRating,
+              formatInr(PROVEN_SELLER.fullGuideMax),
+            )}
+          </p>
+        ) : null}
       </section>
 
       <div className={`grid gap-8 md:grid-cols-2 md:gap-10 ${SECTION}`}>

@@ -31,6 +31,13 @@ export const NO_GUIDE_FILTERS = {
 
 export type GuideFilters = typeof NO_GUIDE_FILTERS;
 
+/** How many filters are narrowing the list. The sort order narrows nothing. */
+export function countActiveFilters(filters: GuideFilters): number {
+  return (Object.keys(NO_GUIDE_FILTERS) as Array<keyof GuideFilters>).filter(
+    (key) => key !== "sort" && filters[key] !== NO_GUIDE_FILTERS[key],
+  ).length;
+}
+
 type Props = {
   id: string;
   filters: GuideFilters;

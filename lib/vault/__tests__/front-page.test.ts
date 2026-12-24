@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { countActiveFilters, NO_GUIDE_FILTERS } from "@/components/vault/VaultGuideFilters";
 import VaultFrontIntro from "@/components/vault/VaultFrontIntro";
 import VaultMarketplace from "@/components/vault/VaultMarketplace";
 import type { VaultExperienceListItem } from "@/lib/vault";
@@ -29,7 +30,8 @@ const guide = {
   preview: "Three rounds.",
 } as unknown as VaultExperienceListItem;
 
-const intro = (feeRate = 0.25) => renderToStaticMarkup(createElement(VaultFrontIntro, { feeRate }));
+const intro = (feeRate = 0.25, studio = true) =>
+  renderToStaticMarkup(createElement(VaultFrontIntro, { feeRate, studio }));
 const market = (props: Parameters<typeof VaultMarketplace>[0]) =>
   renderToStaticMarkup(createElement(VaultMarketplace, props));
 
@@ -78,6 +80,28 @@ describe("VaultFrontIntro", () => {
     assert.match(html, /25%/);
     assert.match(html, /may change before payouts open/);
     assert.doesNotMatch(html, /passive|guaranteed/i);
+  });
+});
+
+describe("VaultFrontIntro before the guide studio SQL", () => {
+  it("shows only full guide prices, with no single round note or higher ceiling", () => {
+    const html = intro(0.25, false);
+    assert.match(html, /Full company and role guide/);
+    assert.doesNotMatch(html, /Single round note|1,999/);
+  });
+
+  it("says payouts are closed in the earning step and that refunds come out", () => {
+    const html = intro();
+    assert.match(html, /Earn on each sale.{0,200}Payouts are not open yet/);
+    assert.match(html, /approved refund/);
+  });
+});
+
+describe("countActiveFilters", () => {
+  it("counts filters but not the sort order", () => {
+    assert.equal(countActiveFilters(NO_GUIDE_FILTERS), 0);
+    assert.equal(countActiveFilters({ ...NO_GUIDE_FILTERS, sort: "freshness" }), 0);
+    assert.equal(countActiveFilters({ ...NO_GUIDE_FILTERS, company: "Acme", result: "offer" }), 2);
   });
 });
 
