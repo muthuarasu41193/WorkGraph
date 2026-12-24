@@ -89,7 +89,7 @@ export const WG_SPACING = {
 export const WG_LAYOUT = {
   page: "flex flex-col gap-[var(--layout-section-gap)]",
   pageMax: "max-w-[var(--layout-page-max)]",
-  pagePad: "px-[var(--layout-page-pad-mobile)] md:px-[var(--layout-page-pad)]",
+  pagePad: "px-[var(--layout-gutter)]",
   section: "flex flex-col gap-[var(--layout-section-title-gap)]",
   sectionStack: "flex flex-col gap-[var(--layout-stack-group)]",
   stackTight: "flex flex-col gap-[var(--layout-stack-tight)]",
