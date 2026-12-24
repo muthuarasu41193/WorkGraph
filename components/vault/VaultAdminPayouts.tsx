@@ -88,7 +88,7 @@ function SellerBlock({ seller }: { seller: QueuedSeller }) {
   return (
     <li className="space-y-3 py-5">
       <div>
-        <h2 className="font-semibold">{seller.details?.legalName ?? `Seller ${seller.sellerId}`}</h2>
+        <h2 className="text-base font-semibold">{seller.details?.legalName ?? `Seller ${seller.sellerId}`}</h2>
         <p className="text-sm">
           Ready {formatInr(seller.totals.readyInr)}
           {seller.totals.meetsMinimum ? "" : `, ${formatInr(seller.totals.shortByInr)} under the minimum`}. On hold{" "}
