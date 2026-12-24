@@ -1,51 +1,34 @@
 "use client";
 
-import { EmptyState } from "@/components/states/EmptyState";
-import { PageHeader } from "@/components/ui/page-header";
-import { useMemo, useState } from "react";
+import Link from "next/link";
+import { useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelsExplainer } from "@/components/vault/VaultEvidenceLabels";
+import VaultGuideFilters, { countActiveFilters, NO_GUIDE_FILTERS, type GuideFilters } from "@/components/vault/VaultGuideFilters";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  VAULT_DIFFICULTIES,
-  VAULT_DIFFICULTY_LABELS,
-  VAULT_RESULTS,
-  VAULT_RESULT_LABELS,
-  type VaultExperienceListItem,
-} from "@/lib/vault";
-import { filterAndSortVaultBrowse, type VaultSort } from "@/lib/vault/filters";
+import { messages } from "@/lib/messages";
+import type { VaultExperienceListItem } from "@/lib/vault";
+import { filterAndSortVaultBrowse } from "@/lib/vault/filters";
 
 type Props = {
   initialExperiences: VaultExperienceListItem[];
   loadError?: string | null;
-  /** Shown between the page header and the filters. */
+  /** Shown between the guides heading and the search. */
   promo?: React.ReactNode;
 };
 
+/** The guide list on the Interview Vault front page. */
 export default function VaultMarketplace({ initialExperiences, loadError = null, promo }: Props) {
   const [experiences] = useState(initialExperiences);
   const [query, setQuery] = useState("");
-  const [company, setCompany] = useState("");
-  const [role, setRole] = useState("");
-  const [interviewRound, setInterviewRound] = useState("");
-  const [difficulty, setDifficulty] = useState<string>("all");
-  const [rounds, setRounds] = useState<string>("all");
-  const [result, setResult] = useState<string>("all");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [sort, setSort] = useState<VaultSort>("relevance");
+  const [filters, setFilters] = useState<GuideFilters>(NO_GUIDE_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
 
   const filtered = useMemo(() => {
+    const { company, role, interviewRound, difficulty, rounds, result, dateFrom, dateTo, sort } = filters;
     const browse = experiences.map((exp) => ({
       id: exp.id,
       company: exp.company,
@@ -80,19 +63,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
     );
     const byId = new Map(experiences.map((exp) => [exp.id, exp]));
     return [...ids].map((id) => byId.get(id)).filter((exp): exp is VaultExperienceListItem => Boolean(exp));
-  }, [
-    experiences,
-    query,
-    company,
-    role,
-    interviewRound,
-    difficulty,
-    rounds,
-    result,
-    dateFrom,
-    dateTo,
-    sort,
-  ]);
+  }, [experiences, query, filters]);
 
   const roundOptions = useMemo(() => {
     const set = new Set<string>();
@@ -110,162 +81,96 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
     return [...set].sort((a, b) => a - b);
   }, [experiences]);
 
+  const activeFilters = countActiveFilters(filters);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  function clearAll() {
+    setQuery("");
+    setFilters(NO_GUIDE_FILTERS);
+    // The clear button is about to unmount.
+    searchRef.current?.focus();
+  }
+
   return (
     <>
-      <div className="space-y-2">
-        <PageHeader
-          title="Interview Vault"
-          description="Interview experiences written by candidates. Preview free, pay to read the full entry. Evidence labels describe limited checks when available; they do not guarantee accuracy or outcomes. Match quality is an estimate, not a hiring probability."
-        />
-        <VaultEvidenceLabelsExplainer />
-      </div>
-
-      {promo}
-
-      {loadError ? (
-        <p className="rounded-xl border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
-          {loadError}
-        </p>
-      ) : null}
-
-      <div className="space-y-4 rounded-card border border-hairline bg-surface-raised p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="min-h-11 pl-9"
-            placeholder="Search company, role, skills…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            aria-label="Search guides"
-          />
+      <section id="guides" aria-labelledby="vault-guides" className="scroll-mt-20 space-y-4 border-t border-hairline pt-6">
+        <div>
+          <h2 id="vault-guides" className="text-role-subheading text-ink">
+            {messages.vaultFrontGuidesTitle}
+          </h2>
+          <p className="mt-1 max-w-[65ch] text-role-caption text-ink-muted">{messages.vaultFrontCaveat}</p>
+          <VaultEvidenceLabelsExplainer />
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 [&_input]:w-full [&_input]:min-w-0 [&_input]:min-h-11 [&_[data-slot=select-trigger]]:min-h-11 [&_[data-slot=select-trigger]]:w-full [&>*]:min-w-0">
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-company">Company</Label>
-            <Input
-              id="filter-company"
-              value={company}
-              onChange={(e) => setCompany(e.target.value)}
-              placeholder="e.g. Acme"
-            />
+        {promo}
+
+        {loadError ? (
+          <p className="rounded-card border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
+            {loadError}
+          </p>
+        ) : experiences.length === 0 ? (
+          <div className="border-l-2 border-accent pl-4">
+            <h3 className="text-role-card-title text-ink">{messages.vaultFrontNoneTitle}</h3>
+            <p className="mt-1 max-w-[60ch] text-role-body-small text-ink-muted">{messages.vaultFrontNoneBody}</p>
+            <Button asChild className="mt-3 min-h-11">
+              <Link href="/interview-vault/sell">{messages.vaultFrontSell}</Link>
+            </Button>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-role">Role</Label>
-            <Input
-              id="filter-role"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              placeholder="e.g. Frontend"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-round">Interview round</Label>
-            <Select
-              value={interviewRound || "all"}
-              onValueChange={(value) => setInterviewRound(value === "all" ? "" : value)}
-            >
-              <SelectTrigger id="filter-round">
-                <SelectValue placeholder="All rounds" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All rounds</SelectItem>
-                {roundOptions.map((round) => (
-                  <SelectItem key={round} value={round}>
-                    {round}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-difficulty">Difficulty</Label>
-            <Select value={difficulty} onValueChange={setDifficulty}>
-              <SelectTrigger id="filter-difficulty">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {VAULT_DIFFICULTIES.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {VAULT_DIFFICULTY_LABELS[d]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-rounds">Round count</Label>
-            <Select value={rounds} onValueChange={setRounds}>
-              <SelectTrigger id="filter-rounds">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {roundCountOptions.map((r) => (
-                  <SelectItem key={r} value={String(r)}>
-                    {r} rounds
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-result">Result</Label>
-            <Select value={result} onValueChange={setResult}>
-              <SelectTrigger id="filter-result">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">All</SelectItem>
-                {VAULT_RESULTS.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {VAULT_RESULT_LABELS[r]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="filter-sort">Sort</Label>
-            <Select value={sort} onValueChange={(value) => setSort(value as VaultSort)}>
-              <SelectTrigger id="filter-sort">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="relevance">Relevance</SelectItem>
-                <SelectItem value="freshness">Freshness</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5 sm:col-span-2">
-            <Label>Interview date</Label>
+        ) : (
+          <>
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} aria-label="From date" />
-              <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} aria-label="To date" />
+              <div className="relative min-w-0 flex-1">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+                <Input
+                  ref={searchRef}
+                  className="min-h-11 pl-9"
+                  placeholder="Search company, role, skills…"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  aria-label="Search guides"
+                />
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                aria-expanded={showFilters}
+                aria-controls={showFilters ? "vault-guide-filters" : undefined}
+                onClick={() => setShowFilters((open) => !open)}
+              >
+                {messages.vaultFrontMoreFilters(activeFilters)}
+              </Button>
             </div>
-          </div>
-        </div>
-      </div>
 
-      {filtered.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((exp) => (
-            <li key={exp.id}>
-              <VaultExperienceCard experience={exp} />
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <div role="status">
-          <EmptyState
-            title="No matching experiences"
-            reason="No experiences match your filters yet. Be the first to sell an experience."
-            actionLabel="Sell an experience"
-            actionHref="/interview-vault/sell"
-          />
-        </div>
-      )}
+            {showFilters ? (
+              <VaultGuideFilters
+                id="vault-guide-filters"
+                filters={filters}
+                onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
+                roundOptions={roundOptions}
+                roundCountOptions={roundCountOptions}
+              />
+            ) : null}
+
+            {filtered.length > 0 ? (
+              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {filtered.map((exp) => (
+                  <li key={exp.id}>
+                    <VaultExperienceCard experience={exp} />
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div role="status">
+                <p className="text-role-body-small text-ink-muted">{messages.vaultFrontNoMatch}</p>
+                <Button type="button" variant="link" className="px-0" onClick={clearAll}>
+                  {messages.vaultFrontClear}
+                </Button>
+              </div>
+            )}
+          </>
+        )}
+      </section>
 
       <ReferenceGuides />
     </>

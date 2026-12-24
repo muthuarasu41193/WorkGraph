@@ -46,6 +46,47 @@ export const messages = {
   trackerMoveCount: (count: number) => `Move ${count}`,
   trackerConfirmMove: (count: number, stage: string) => `This moves ${count} ${count === 1 ? "application" : "applications"} to ${stage}.`,
 
+  vaultFrontTitle: "Interview Vault",
+  vaultFrontIntro:
+    "Candidates write up interviews they attended. The preview is free, and the full guide costs the price its writer set, plus GST.",
+  vaultFrontRead: "Read guides",
+  vaultFrontSell: "Sell your interview",
+  vaultFrontKeepTitle: "What you keep",
+  vaultFrontKeepNote: (fee: string) =>
+    `Per sale, before any tax. An approved refund is taken back out. WorkGraph keeps ${fee} now, and the fee may change before payouts open.`,
+  vaultFrontPayoutStatus: "Payouts are not open yet. Sales are recorded, but you cannot withdraw money.",
+  vaultFrontPrice: "Price",
+  vaultFrontShare: "WorkGraph share",
+  vaultFrontYouKeep: "You keep",
+  vaultFrontRowKind: { lowest: "Lowest", suggested: "Suggested", highest: "Highest" },
+  vaultFrontProvenNote: (sales: number, ratings: number, rating: number, max: string) =>
+    `After ${sales} paying buyers and ${ratings} ratings averaging ${rating} or more, a full guide can be priced up to ${max}.`,
+  vaultFrontHowTitle: "How selling works",
+  vaultFrontSteps: [
+    { title: "Write it", body: "Set down each round, what was asked and what you would do differently." },
+    { title: "Set a price", body: "Pick a price in the range for your guide type. Buyers pay GST on top." },
+    { title: "Publish", body: "Read and accept the Seller Terms, then publish." },
+    { title: "Earn on each sale", body: "Your dashboard records every sale of your guide. Payouts are not open yet." },
+  ],
+  vaultFrontNeedTitle: "Before you start",
+  vaultFrontNeeds: [
+    "An interview you attended yourself.",
+    "Nothing you agreed to keep confidential, including anything under an NDA.",
+    "No test or take-home content, employer documents or interviewers' names.",
+    "You are 18 or over. Paid selling is for sellers in India.",
+  ],
+  vaultFrontGuidesTitle: "Guides",
+  vaultFrontCaveat:
+    "Each guide is one candidate's account. Evidence labels describe limited checks when available; they do not guarantee accuracy or outcomes. Match quality is an estimate, not a hiring probability.",
+  vaultFrontMoreFilters: (active: number) => (active > 0 ? `More filters (${active})` : "More filters"),
+  vaultFrontNoneTitle: "No guides have been published yet",
+  vaultFrontNoneBody:
+    "If you have interviewed recently, yours can be the first. The reference guides below show the shape of one.",
+  vaultFrontNoMatch: "No guides match this search.",
+  vaultFrontClear: "Clear search and filters",
+  vaultFrontQuestionsLink: "Interview questions by company",
+  vaultFrontQuestionsNote: "Practise by role and round. 5 full questions free each month.",
+
   contactEyebrow: "Contact",
   contactHeading: "Talk about a job search",
   contactBody: "Have a question or feedback? A person reads this form. A reply time is not published.",
