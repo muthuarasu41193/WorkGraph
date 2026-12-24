@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import { LoadNotice, PageHeader, SetupNotice } from "@/components/admin/AdminBits";
@@ -13,13 +14,15 @@ export default async function AdminStaffPage() {
   const result = await listStaff();
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-      <PageHeader title="Staff" intro="Add or remove admin and support. Only the founder sees this page. Founders are added by SQL, and the last founder can never be removed." />
-      {result.kind === "missing" ? <SetupNotice what="Staff management" /> : null}
-      {result.kind === "error" ? <LoadNotice what="staff" /> : null}
-      {result.kind === "ok" ? (
-        <StaffManager selfId={user.id} members={result.value.map((row) => ({ userId: row.userId, label: row.label, role: row.role }))} />
-      ) : null}
+    <main id="main-content">
+      <PageContainer gap="none" className="py-8">
+        <PageHeader title="Staff" intro="Add or remove admin and support. Only the founder sees this page. Founders are added by SQL, and the last founder can never be removed." />
+        {result.kind === "missing" ? <SetupNotice what="Staff management" /> : null}
+        {result.kind === "error" ? <LoadNotice what="staff" /> : null}
+        {result.kind === "ok" ? (
+          <StaffManager selfId={user.id} members={result.value.map((row) => ({ userId: row.userId, label: row.label, role: row.role }))} />
+        ) : null}
+      </PageContainer>
     </main>
   );
 }

@@ -158,7 +158,7 @@ export function SeekerPricing({
           <Text role="body-small" className="mt-1 text-ink-muted">
             {free.description}
           </Text>
-          <Text role="heading" className="mt-4 font-numeric">
+          <Text as="p" role="heading" className="mt-4 font-numeric">
             {formatInrPaise(0)}
           </Text>
           <FreeIncludes free={free} />
@@ -183,7 +183,7 @@ export function SeekerPricing({
             {`${selected.days}-day Pass, paid once.`}
           </Text>
           <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-            <Text role="heading" className="font-numeric">
+            <Text as="p" role="heading" className="font-numeric">
               {formatListedPrice(selected.basePaise)}
             </Text>
             {buyingOpen ? (
@@ -225,7 +225,7 @@ export function SeekerPricing({
         <span>Payments by</span>
         <RazorpayMark />
         <span>Razorpay receives payment details only, never resume data.</span>
-        <Link href="/legal/terms" className="text-accent">
+        <Link href="/legal/terms" className="inline-flex min-h-11 items-center text-accent underline underline-offset-4">
           Read the terms
         </Link>
       </div>

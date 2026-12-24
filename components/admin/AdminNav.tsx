@@ -24,7 +24,7 @@ export function AdminNav({ links }: { links: AdminNavLink[] }) {
                 href={link.href}
                 aria-current={current ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-10 items-center rounded-control px-3 text-role-body-small transition-colors",
+                  "inline-flex min-h-11 items-center rounded-control px-3 text-role-body-small transition-colors",
                   current ? "bg-accent-wash font-medium text-accent" : "text-fg-secondary hover:bg-surface-hover",
                 )}
               >

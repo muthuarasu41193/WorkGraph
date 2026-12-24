@@ -54,7 +54,7 @@ export default function Footer() {
         <div className="mx-auto max-w-[1280px]">
           <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
             <div>
-              <Logo className="[&_span]:text-accent-ink [&_svg_path:first-child]:fill-accent-ink" />
+              <Logo className="min-h-11 [&_span]:text-accent-ink [&_svg_path:first-child]:fill-accent-ink" />
               <p className="mt-4 max-w-xs text-sm leading-relaxed text-fg-tertiary">
                 Search the live job index.
               </p>
@@ -81,7 +81,7 @@ export default function Footer() {
                 ))}
                 <span className="inline-flex items-center gap-4">
                   <span aria-hidden>·</span>
-                  <CookiePreferencesButton className="hover:no-underline" />
+                  <CookiePreferencesButton className="min-h-11 hover:no-underline" />
                 </span>
               </div>
             </div>

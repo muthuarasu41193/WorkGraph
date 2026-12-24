@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { PageContainer } from "@/components/ui/page-container";
 import { formatInr } from "@/lib/billing/inr";
 import type { Metadata } from "next";
 
@@ -27,68 +29,74 @@ export default async function AdminMetricsPage() {
   const snapshot = await loadMetricsSnapshot();
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <header className="mb-8 space-y-2">
-        <p className="text-role-caption text-fg-secondary">Admin · first-party only</p>
-        <h1 className="text-role-heading text-fg-primary">Product metrics</h1>
-        <p className="max-w-2xl text-role-body text-fg-secondary">
-          Funnel counts from server events. No third-party analytics. Props never store emails,
-          names, or resume text.
-        </p>
-      </header>
-
-      <section className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Revenue and passes">
-        <MetricTile label="Revenue · 7 days" value={formatInr(snapshot.revenueInr7)} />
-        <MetricTile label="Revenue · 30 days" value={formatInr(snapshot.revenueInr30)} />
-        <MetricTile label="Revenue · all paid" value={formatInr(snapshot.revenueInrAll)} />
-        <MetricTile label="Active passes" value={String(snapshot.activePasses)} />
-      </section>
-
-      <section className="mb-10 space-y-3" aria-labelledby="funnel-heading">
-        <h2 id="funnel-heading" className="text-role-title text-fg-primary">
-          Funnel
-        </h2>
-        <p className="text-role-body-small text-fg-secondary">
-          Signup → resume → tailoring → checkout → purchase (event counts, not unique users).
-        </p>
-        <div className="rounded-control border border-hairline bg-surface-raised p-4">
-          <MetricsFunnelChart
-            data={snapshot.funnel.map((row) => ({
-              stage: row.stage,
-              d7: row.d7,
-              d30: row.d30,
-            }))}
+    <main id="main-content">
+      <PageContainer gap="none" className="py-8">
+        <div className="mb-8">
+          <p className="text-role-caption text-fg-secondary">Admin · first-party only</p>
+          <PageHeader
+            title="Product metrics"
+            description={
+              <>
+                Funnel counts from server events. No third-party analytics. Props never store emails,
+                names, or resume text.
+              </>
+            }
           />
         </div>
-      </section>
 
-      <section className="space-y-3" aria-labelledby="events-heading">
-        <h2 id="events-heading" className="text-role-title text-fg-primary">
-          Event counts
-        </h2>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Event</TableHead>
-              <TableHead>7 days</TableHead>
-              <TableHead>30 days</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {PRODUCT_EVENT_NAMES.map((event) => (
-              <TableRow key={event}>
-                <TableCell className="font-medium text-fg-primary">{event}</TableCell>
-                <TableCell>{snapshot.events[event].d7}</TableCell>
-                <TableCell>{snapshot.events[event].d30}</TableCell>
+        <section className="mb-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-label="Revenue and passes">
+          <MetricTile label="Revenue · 7 days" value={formatInr(snapshot.revenueInr7)} />
+          <MetricTile label="Revenue · 30 days" value={formatInr(snapshot.revenueInr30)} />
+          <MetricTile label="Revenue · all paid" value={formatInr(snapshot.revenueInrAll)} />
+          <MetricTile label="Active passes" value={String(snapshot.activePasses)} />
+        </section>
+
+        <section className="mb-10 space-y-3" aria-labelledby="funnel-heading">
+          <h2 id="funnel-heading" className="text-role-title text-fg-primary">
+            Funnel
+          </h2>
+          <p className="text-role-body-small text-fg-secondary">
+            Signup → resume → tailoring → checkout → purchase (event counts, not unique users).
+          </p>
+          <div className="rounded-control border border-hairline bg-surface-raised p-4">
+            <MetricsFunnelChart
+              data={snapshot.funnel.map((row) => ({
+                stage: row.stage,
+                d7: row.d7,
+                d30: row.d30,
+              }))}
+            />
+          </div>
+        </section>
+
+        <section className="space-y-3" aria-labelledby="events-heading">
+          <h2 id="events-heading" className="text-role-title text-fg-primary">
+            Event counts
+          </h2>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Event</TableHead>
+                <TableHead>7 days</TableHead>
+                <TableHead>30 days</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-        <p className="text-role-caption text-fg-secondary">
-          Paid Pass checkouts in window: {snapshot.paidPassCount7} (7d) · {snapshot.paidPassCount30}{" "}
-          (30d).
-        </p>
-      </section>
+            </TableHeader>
+            <TableBody>
+              {PRODUCT_EVENT_NAMES.map((event) => (
+                <TableRow key={event}>
+                  <TableCell className="font-medium text-fg-primary">{event}</TableCell>
+                  <TableCell>{snapshot.events[event].d7}</TableCell>
+                  <TableCell>{snapshot.events[event].d30}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <p className="text-role-caption text-fg-secondary">
+            Paid Pass checkouts in window: {snapshot.paidPassCount7} (7d) · {snapshot.paidPassCount30}{" "}
+            (30d).
+          </p>
+        </section>
+      </PageContainer>
     </main>
   );
 }

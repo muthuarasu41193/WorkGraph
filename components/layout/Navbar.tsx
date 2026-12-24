@@ -67,7 +67,7 @@ function NavLink({
           }
         }}
         className={cn(
-          "relative text-sm font-medium transition-colors",
+          "relative inline-flex min-h-11 items-center text-sm font-medium transition-colors",
           active
             ? "text-fg-primary "
             : "text-fg-secondary hover:text-fg-primary  ",
@@ -78,7 +78,7 @@ function NavLink({
         {active && (
           <motion.span
             layoutId="nav-active-indicator"
-            className="absolute -bottom-1 left-0 h-0.5 w-full rounded-control bg-brand"
+            className="absolute bottom-1.5 left-0 h-0.5 w-full rounded-control bg-brand"
             transition={{ type: "spring", stiffness: 380, damping: 30 }}
           />
         )}
@@ -153,7 +153,7 @@ export default function Navbar() {
           )}
         >
             <div className="mx-auto flex h-full max-w-[1280px] items-center justify-between px-4 md:px-6 min-[1025px]:px-8">
-            <Logo />
+            <Logo className="min-h-11" />
 
             <ul className="hidden items-center gap-8 md:flex" role="list">
               {NAV_ITEMS.map((item, index) => (
@@ -192,7 +192,7 @@ export default function Navbar() {
 
             <button
               type="button"
-              className="inline-flex size-10 items-center justify-center rounded-lg text-fg-primary transition-colors hover:bg-scrim/5 md:hidden dark:hover:bg-surface/10"
+              className="inline-flex size-11 items-center justify-center rounded-lg text-fg-primary transition-colors hover:bg-scrim/5 md:hidden dark:hover:bg-surface/10"
               onClick={() => setMobileOpen((open) => !open)}
               aria-expanded={mobileOpen}
               aria-controls="mobile-menu"

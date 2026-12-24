@@ -29,7 +29,7 @@ function Stat({ label, value }: { label: string; value: number | null }) {
   if (value == null) return null
   return (
     <div>
-      <Text role="heading">{value.toLocaleString("en-US")}</Text>
+      <Text as="p" role="heading">{value.toLocaleString("en-US")}</Text>
       <Text role="caption" className="text-ink-muted">{label}</Text>
     </div>
   )
