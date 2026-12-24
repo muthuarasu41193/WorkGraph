@@ -9,6 +9,7 @@ import { handleRecordPayout, handleRemovePayoutDetails, handleSavePayoutDetails 
 const DETAILS = { legalName: "Asha K", pan: "ABCPK1234F", method: "upi", upiId: "asha@okbank", acceptRules: true };
 const PAYOUT = {
   sellerId: "00000000-0000-0000-0000-000000000001",
+  purchaseIds: ["00000000-0000-0000-0000-0000000000a1"],
   expectedTotalInr: 600,
   deductedInr: 0,
   paidOn: "2026-12-20",
@@ -95,6 +96,7 @@ describe("recording a payout by hand", () => {
       { expectedTotalInr: "600" },
       { deductedInr: -1 },
       { sellerId: "s1" },
+      { purchaseIds: [] },
     ]) {
       assert.equal((await run(patch)).status, 400, JSON.stringify(patch));
     }

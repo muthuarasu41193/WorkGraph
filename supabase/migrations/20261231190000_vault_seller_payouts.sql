@@ -44,7 +44,9 @@ create table if not exists public.vault_payout_sales (
   seller_id uuid references auth.users (id) on delete set null,
   price_inr numeric(12, 2) not null check (price_inr >= 0),
   fee_inr numeric(12, 2) not null check (fee_inr >= 0),
-  keep_inr numeric(12, 2) not null check (keep_inr >= 0)
+  keep_inr numeric(12, 2) not null check (keep_inr >= 0),
+  -- Set when a sale refunded after payment has been taken out of a later payout.
+  recovered_payout_id uuid references public.vault_payouts (id) on delete set null
 );
 
 alter table public.vault_seller_payout_details enable row level security;
@@ -63,7 +65,8 @@ create or replace function public.record_vault_payout(
   p_reference text,
   p_deducted numeric,
   p_recorded_by uuid,
-  p_sales jsonb
+  p_sales jsonb,
+  p_recovered uuid[]
 )
 returns uuid
 language plpgsql
@@ -74,6 +77,7 @@ declare
   v_count int;
   v_payable int;
   v_total numeric;
+  v_recovered int;
 begin
   select count(*), coalesce(sum(s.keep_inr), 0)
     into v_count, v_total
@@ -97,12 +101,27 @@ begin
   select s.purchase_id, v_id, p_seller, s.price_inr, s.fee_inr, s.keep_inr
     from jsonb_to_recordset(p_sales) as s(purchase_id uuid, price_inr numeric, fee_inr numeric, keep_inr numeric);
 
+  update public.vault_payout_sales
+     set recovered_payout_id = v_id
+   where purchase_id = any(p_recovered) and seller_id = p_seller and recovered_payout_id is null;
+  get diagnostics v_recovered = row_count;
+  if v_recovered <> cardinality(p_recovered) then
+    raise exception 'money is not owed on these sales';
+  end if;
+
   return v_id;
 end;
 $$;
 
-revoke all on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb)
+revoke all on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb, uuid[])
   from public, anon, authenticated;
-grant execute on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb) to service_role;
+grant execute on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb, uuid[]) to service_role;
+
+-- Money owed is worked out from purchases, so the browser must not write them
+-- (with a made-up amount or date), or delete a guide and its sales with it.
+-- The app already does both only on the server.
+revoke insert on table public.vault_purchases from public, anon, authenticated;
+revoke delete on table public.vault_experiences from public, anon, authenticated;
+grant insert on table public.vault_purchases to service_role;
 
 notify pgrst, 'reload schema';

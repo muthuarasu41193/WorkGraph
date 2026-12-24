@@ -40,8 +40,9 @@ const SETUP = `
 const items = (...ids: string[]) =>
   JSON.stringify(ids.map((purchase_id) => ({ purchase_id, price_inr: 400, fee_inr: 100, keep_inr: 300 })));
 
-const record = (seller: string, sales: string, deducted = 0) =>
-  `select public.record_vault_payout('${seller}', '2026-12-20', 'UTR123', ${deducted}, '${OTHER}', '${sales}'::jsonb)`;
+const record = (seller: string, sales: string, deducted = 0, recovered = "") =>
+  `select public.record_vault_payout('${seller}', '2026-12-20', 'UTR123', ${deducted}, '${OTHER}',
+     '${sales}'::jsonb, '{${recovered}}'::uuid[])`;
 
 describe("seller payouts in Postgres", () => {
   let db: PGlite;
@@ -108,6 +109,24 @@ describe("seller payouts in Postgres", () => {
     assert.deepEqual(sales.rows.map((row) => row.purchase_id), [SALE_1]);
   });
 
+  it("settles money owed back once", async () => {
+    await assert.rejects(as("service_role", record(SELLER, items(SALE_2), 0, PENDING)), /not owed/);
+    await as("service_role", record(SELLER, items(SALE_2), 30, SALE_1));
+    const { rows } = await as(
+      "service_role",
+      `select recovered_payout_id is not null as done from public.vault_payout_sales where purchase_id = '${SALE_1}'`,
+    );
+    assert.equal(rows[0].done, true);
+  });
+
+  it("stops the browser writing purchases or deleting guides", async () => {
+    await assert.rejects(
+      as("authenticated", "insert into public.vault_purchases (id) values (gen_random_uuid())"),
+      /permission denied/,
+    );
+    await assert.rejects(as("authenticated", "delete from public.vault_experiences"), /permission denied/);
+  });
+
   it("clears and refuses cities the app would not show", async () => {
     const { rows } = await db.query<{ city: string }>("select city from public.vault_experiences");
     assert.equal(rows[0].city, "");
@@ -117,6 +136,9 @@ describe("seller payouts in Postgres", () => {
       "ping me on telegram",
       "whats app me",
       "mysite dot com",
+      "mysite . com",
+      "mysite .in",
+      "Pune ९८७६५४३२१०",
       "abc.shop",
       "me at yahoo com",
       "nine eight seven six five",

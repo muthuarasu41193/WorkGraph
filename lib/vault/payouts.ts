@@ -2,7 +2,8 @@
  * Seller payouts: the switch, the rules, the details a seller gives and the
  * state of each sale. Pure. No money is moved by code.
  */
-import { chargeBreakdownFromRupees, formatInr, GST_RATE_PERCENT } from "../billing/inr";
+import { chargeBreakdownFromRupees, formatInr, GST_RATE_PERCENT, toRupeePaise } from "../billing/inr";
+import { legacyUsdCentsForRupees } from "../billing/usd";
 
 import { computeContributorEarnings, getVaultPlatformFeeRate } from "./earnings";
 import { getVaultRefundWindowDays } from "./refunds";
@@ -14,6 +15,8 @@ const MIN_HOLD_DAYS = 14;
 export const PAYOUT_RULES_VERSION = "1";
 
 const DAY_MS = 86_400_000;
+/** Orders opened before this carried the bare price, with no GST on top. */
+const GST_SINCE = Date.parse("2026-12-18T00:00:00Z");
 
 export function payoutsEnabled(envValue: string | undefined = process.env.VAULT_PAYOUTS_ENABLED): boolean {
   return envValue?.trim().toLowerCase() === "true";
@@ -121,6 +124,7 @@ export type SalePayment = {
   currency: string;
   refundedPaise: number;
   paidAt: string | null;
+  orderedAt: string | null;
 };
 
 export type SaleInput = {
@@ -132,7 +136,14 @@ export type SaleInput = {
   /** The payment row that paid for this purchase. Null when none matches. */
   payment: SalePayment | null;
   refundRequest: string | null;
-  payout: { paidOn: string; priceInr: number; feeInr: number; keepInr: number } | null;
+  payout: {
+    paidOn: string;
+    priceInr: number;
+    feeInr: number;
+    keepInr: number;
+    /** A later payout already took this sale's money back. */
+    recovered: boolean;
+  } | null;
 };
 
 export type SaleState = "on_hold" | "ready" | "paid" | "refunded";
@@ -150,6 +161,8 @@ export type Sale = {
   readyOn: string | null;
   paidOn: string | null;
   refundedAfterPayment: boolean;
+  /** Paid, then refunded, and not yet taken out of a later payout. */
+  owedBackInr: number;
 };
 
 const toPaise = (inr: number) => Math.round(inr * 100);
@@ -157,14 +170,17 @@ const fromPaise = (paise: number) => paise / 100;
 
 /**
  * The price before GST that was really paid. The stored purchase amount can be
- * stale or written by the buyer, so a rupee payment decides.
+ * stale or was written by the buyer, so the payment decides.
  */
 export function salePriceInr(amountInr: number, payment: SalePayment | null): number {
-  if (!payment || payment.currency !== "INR") return amountInr;
+  if (!payment) return amountInr;
   const { amountPaise } = payment;
-  if (amountPaise === toPaise(amountInr) || amountPaise === chargeBreakdownFromRupees(amountInr).totalPaise) {
-    return amountInr;
+  if (payment.currency !== "INR") {
+    if (amountPaise === legacyUsdCentsForRupees(amountInr)) return amountInr;
+    return Math.min(amountInr, fromPaise(toRupeePaise(amountPaise, payment.currency)));
   }
+  if (amountPaise === chargeBreakdownFromRupees(amountInr).totalPaise) return amountInr;
+  if (payment.orderedAt && Date.parse(payment.orderedAt) < GST_SINCE) return fromPaise(amountPaise);
   return fromPaise(Math.round((amountPaise * 100) / (100 + GST_RATE_PERCENT)));
 }
 
@@ -196,6 +212,7 @@ export function toSale(input: SaleInput, options: { now: Date; feeRate?: number;
     readyOn: timeOnly ? new Date(clearsAt).toISOString() : null,
     paidOn: payout?.paidOn ?? null,
     refundedAfterPayment: refunded && payout !== null,
+    owedBackInr: refunded && payout && !payout.recovered ? payout.keepInr : 0,
   };
 }
 
@@ -232,35 +249,47 @@ export function payoutTotals(sales: readonly Sale[]): PayoutTotals {
 export type PayoutItem = { purchase_id: string; price_inr: number; fee_inr: number; keep_inr: number };
 
 export type PayoutPlan =
-  | { ok: true; items: PayoutItem[]; sentInr: number; deductedInr: number }
+  | { ok: true; items: PayoutItem[]; recovered: string[]; sentInr: number; deductedInr: number }
   | { ok: false; error: string };
 
-/** A payout covers every ready sale. `expectedTotalInr` is what the person paying was shown. */
+export function owedBackTotal(sales: readonly Sale[]): number {
+  return fromPaise(sales.reduce((total, sale) => total + toPaise(sale.owedBackInr), 0));
+}
+
+const CHANGED = "The sales have changed. Reload the page and check them again.";
+
+/**
+ * A payout covers the ready sales the person paying was shown, so a sale that
+ * clears in between waits for the next one. Money owed back comes out of it.
+ */
 export function planPayout(
   sales: readonly Sale[],
-  input: { expectedTotalInr: number; deductedInr: number },
+  input: { purchaseIds: readonly string[]; expectedTotalInr: number; deductedInr: number },
 ): PayoutPlan {
-  const ready = sales.filter((sale) => sale.state === "ready");
-  const { readyInr, meetsMinimum } = payoutTotals(ready);
+  const wanted = new Set(input.purchaseIds);
+  const chosen = sales.filter((sale) => sale.state === "ready" && wanted.has(sale.purchaseId));
+  if (chosen.length !== input.purchaseIds.length) return { ok: false, error: CHANGED };
+  const { readyInr, meetsMinimum } = payoutTotals(chosen);
   if (!meetsMinimum) {
     return { ok: false, error: `The ready total is under ${formatInr(VAULT_PAYOUT_MIN_INR)}.` };
   }
-  if (toPaise(readyInr) !== toPaise(input.expectedTotalInr)) {
-    return { ok: false, error: "The ready total has changed. Reload the page and check it again." };
-  }
-  const deducted = toPaise(input.deductedInr);
-  if (!Number.isFinite(deducted) || deducted < 0 || deducted >= toPaise(readyInr)) {
-    return { ok: false, error: "The deduction must be zero or more, and less than the total." };
+  if (toPaise(readyInr) !== toPaise(input.expectedTotalInr)) return { ok: false, error: CHANGED };
+
+  const tax = toPaise(input.deductedInr);
+  const taken = tax + toPaise(owedBackTotal(sales));
+  if (!Number.isFinite(tax) || tax < 0 || taken >= toPaise(readyInr)) {
+    return { ok: false, error: "What is taken out, including refunds owed back, must be less than the total." };
   }
   return {
     ok: true,
-    items: ready.map((sale) => ({
+    items: chosen.map((sale) => ({
       purchase_id: sale.purchaseId,
       price_inr: sale.priceInr,
       fee_inr: sale.feeInr,
       keep_inr: sale.keepInr,
     })),
-    sentInr: fromPaise(toPaise(readyInr) - deducted),
-    deductedInr: fromPaise(deducted),
+    recovered: sales.filter((sale) => sale.owedBackInr > 0).map((sale) => sale.purchaseId),
+    sentInr: fromPaise(toPaise(readyInr) - taken),
+    deductedInr: fromPaise(taken),
   };
 }

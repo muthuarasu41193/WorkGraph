@@ -64,6 +64,7 @@ const isDate = (value: string) => {
 
 const payoutSchema = z.object({
   sellerId: z.string().uuid(),
+  purchaseIds: z.array(z.string().uuid()).min(1).max(2000),
   expectedTotalInr: z.number().positive().finite(),
   deductedInr: z.number().min(0).finite(),
   paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isDate),

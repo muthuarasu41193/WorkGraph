@@ -18,7 +18,14 @@ import {
 const NOW = new Date("2026-12-24T12:00:00Z");
 const DAY = 86_400_000;
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * DAY).toISOString();
-const PAID = { status: "paid", amountPaise: 47200, currency: "INR", refundedPaise: 0, paidAt: daysAgo(30) };
+const PAID = {
+  status: "paid",
+  amountPaise: 47200,
+  currency: "INR",
+  refundedPaise: 0,
+  paidAt: daysAgo(30),
+  orderedAt: daysAgo(2),
+};
 
 function sale(patch: Partial<SaleInput> = {}): SaleInput {
   return {
@@ -101,17 +108,20 @@ describe("price of a sale", () => {
 
   it("is what the payment was for, before GST", () => {
     assert.equal(salePriceInr(400, paid(47200)), 400);
-    assert.equal(salePriceInr(400, paid(40000)), 400); // an order from before GST
+    assert.equal(salePriceInr(400, { ...paid(40000), orderedAt: "2026-12-10T00:00:00Z" }), 400); // before GST
   });
 
   it("ignores a stored amount the payment does not back", () => {
     // A buyer can write their own pending row, and the price can change before payment.
     assert.equal(salePriceInr(100000, paid(47200)), 400);
     assert.equal(salePriceInr(199, paid(47200)), 400);
+    // 236 is 200 plus GST: a stored 236 must not read as a price from before GST.
+    assert.equal(salePriceInr(236, paid(23600)), 200);
   });
 
   it("keeps the stored rupee amount for a dollar payment", () => {
-    assert.equal(salePriceInr(400, paid(500, "USD")), 400);
+    assert.equal(salePriceInr(400, paid(421, "USD")), 400);
+    assert.ok(salePriceInr(100000, paid(421, "USD")) < 500);
   });
 });
 
@@ -148,7 +158,7 @@ describe("sale state", () => {
   });
 
   it("shows what was actually paid, even if the fee changed later", () => {
-    const payout = { paidOn: "2026-12-01", priceInr: 400, feeInr: 40, keepInr: 360 };
+    const payout = { paidOn: "2026-12-01", priceInr: 400, feeInr: 40, keepInr: 360, recovered: false };
     const paid = view({ payout });
     assert.equal(paid.state, "paid");
     assert.equal(paid.keepInr, 360);
@@ -156,6 +166,9 @@ describe("sale state", () => {
     const clawed = view({ payout, refundRequest: "refunded" });
     assert.equal(clawed.state, "refunded");
     assert.equal(clawed.refundedAfterPayment, true);
+    assert.equal(clawed.owedBackInr, 360);
+    const settled = view({ payout: { ...payout, recovered: true }, refundRequest: "refunded" });
+    assert.equal(settled.owedBackInr, 0);
   });
 });
 
@@ -176,26 +189,37 @@ describe("totals and recording a payout", () => {
     assert.equal(payoutTotals([ready("a")]).shortByInr, VAULT_PAYOUT_MIN_INR - 300);
   });
 
-  const input = { expectedTotalInr: 600, deductedInr: 0 };
+  const input = { purchaseIds: ["a", "b"], expectedTotalInr: 600, deductedInr: 0 };
+  const owed = view({
+    purchaseId: "o",
+    refundRequest: "refunded",
+    payout: { paidOn: "2026-12-01", priceInr: 200, feeInr: 50, keepInr: 150, recovered: false },
+  });
 
-  it("pays every ready sale and nothing else", () => {
-    const plan = planPayout([ready("a"), ready("b"), held, refunded], input);
+  it("pays exactly the sales that were shown", () => {
+    const plan = planPayout([ready("a"), ready("b"), ready("later"), held, refunded], input);
     assert.ok(plan.ok);
     assert.deepEqual(plan.items.map((item) => item.purchase_id), ["a", "b"]);
     assert.equal(plan.sentInr, 600);
+    assert.deepEqual(plan.recovered, []);
   });
 
-  it("takes a deduction off what is sent", () => {
-    const plan = planPayout([ready("a"), ready("b")], { ...input, deductedInr: 60.5 });
+  it("takes tax and money owed back off what is sent, once", () => {
+    const plan = planPayout([ready("a"), ready("b"), owed], { ...input, deductedInr: 60.5 });
     assert.ok(plan.ok);
-    assert.equal(plan.sentInr, 539.5);
+    assert.deepEqual(plan.recovered, ["o"]);
+    assert.equal(plan.deductedInr, 210.5);
+    assert.equal(plan.sentInr, 389.5);
   });
 
-  it("refuses under the minimum, a changed total, or a bad deduction", () => {
-    assert.equal(planPayout([ready("a")], { expectedTotalInr: 300, deductedInr: 0 }).ok, false);
-    assert.equal(planPayout([ready("a"), ready("b")], { ...input, expectedTotalInr: 900 }).ok, false);
-    assert.equal(planPayout([ready("a"), ready("b")], { ...input, deductedInr: -1 }).ok, false);
-    assert.equal(planPayout([ready("a"), ready("b")], { ...input, deductedInr: 600 }).ok, false);
+  it("refuses under the minimum, a changed list or total, or a bad deduction", () => {
+    const both = [ready("a"), ready("b")];
+    assert.equal(planPayout(both, { purchaseIds: ["a"], expectedTotalInr: 300, deductedInr: 0 }).ok, false);
+    assert.equal(planPayout(both, { ...input, expectedTotalInr: 900 }).ok, false);
+    assert.equal(planPayout(both, { ...input, purchaseIds: ["a", "h"] }).ok, false);
+    assert.equal(planPayout(both, { ...input, purchaseIds: ["a", "a"] }).ok, false);
+    assert.equal(planPayout(both, { ...input, deductedInr: -1 }).ok, false);
+    assert.equal(planPayout(both, { ...input, deductedInr: 600 }).ok, false);
     assert.equal(planPayout([], input).ok, false);
   });
 });

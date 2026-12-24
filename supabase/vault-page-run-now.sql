@@ -38,9 +38,9 @@ grant update (experience_years, interview_mode, city, applied_via, process_weeks
 notify pgrst, 'reload schema';
 
 -- 2. City check (20261231180000_vault_city_check.sql)
--- The city on a guide is publicly readable, so the database now refuses what
--- lib/vault/required-fields.ts refuses, for a seller who writes through the
--- Supabase API. Cities that fail the new check are cleared first.
+-- The city on a guide is publicly readable, so the database refuses the same
+-- contact details and links as lib/vault/required-fields.ts does, for a seller
+-- who writes through the Supabase API. Cities that fail are cleared first.
 -- Needs 20261231170000_vault_guide_facts.sql. Safe to run again.
 
 create or replace function public.vault_city_is_plain(city text)
@@ -52,11 +52,15 @@ as $$
   select
     city !~ '[0-9@/:_!"#$%&*+;<=>?\\^`{|}~\[\]]'
     and city !~* '\m(whats\s*app|telegram|instagram|linkedin|gmail|yahoo|hotmail|outlook|e-?mail|call|dm)\M'
+    -- Digits of other scripts.
+    and city !~ '[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f\u09e6-\u09ef\u0a66-\u0a6f\u0ae6-\u0aef\u0b66-\u0b6f\u0be6-\u0bef\u0c66-\u0c6f\u0ce6-\u0cef\u0d66-\u0d6f\uff10-\uff19]'
     and city !~* '\mdot\s*(com|in|me|io|co|net|org)\M'
     and city !~* '\mat\s+[^ ]+\s+com\M'
     and city !~* '(\m(zero|one|two|three|four|five|six|seven|eight|nine)\M\W*){4}'
     -- "St.Louis" is a place, so those prefixes are set aside before looking for addresses.
     and regexp_replace(city, '\m(St|Mt|Ft|Dr)\.', '\1 ', 'g') !~ '[^ .,()''-]\.[^ .,()''-]{2,}'
+    -- "mysite . com", with the space.
+    and regexp_replace(city, '\m(St|Mt|Ft|Dr)\.', '\1 ', 'g') !~* '[^ 0-9]\s*\.\s*(com|in|me|io|co|ly|net|org)\M'
 $$;
 
 update public.vault_experiences set city = '' where not public.vault_city_is_plain(city);
@@ -114,7 +118,9 @@ create table if not exists public.vault_payout_sales (
   seller_id uuid references auth.users (id) on delete set null,
   price_inr numeric(12, 2) not null check (price_inr >= 0),
   fee_inr numeric(12, 2) not null check (fee_inr >= 0),
-  keep_inr numeric(12, 2) not null check (keep_inr >= 0)
+  keep_inr numeric(12, 2) not null check (keep_inr >= 0),
+  -- Set when a sale refunded after payment has been taken out of a later payout.
+  recovered_payout_id uuid references public.vault_payouts (id) on delete set null
 );
 
 alter table public.vault_seller_payout_details enable row level security;
@@ -133,7 +139,8 @@ create or replace function public.record_vault_payout(
   p_reference text,
   p_deducted numeric,
   p_recorded_by uuid,
-  p_sales jsonb
+  p_sales jsonb,
+  p_recovered uuid[]
 )
 returns uuid
 language plpgsql
@@ -144,6 +151,7 @@ declare
   v_count int;
   v_payable int;
   v_total numeric;
+  v_recovered int;
 begin
   select count(*), coalesce(sum(s.keep_inr), 0)
     into v_count, v_total
@@ -167,12 +175,27 @@ begin
   select s.purchase_id, v_id, p_seller, s.price_inr, s.fee_inr, s.keep_inr
     from jsonb_to_recordset(p_sales) as s(purchase_id uuid, price_inr numeric, fee_inr numeric, keep_inr numeric);
 
+  update public.vault_payout_sales
+     set recovered_payout_id = v_id
+   where purchase_id = any(p_recovered) and seller_id = p_seller and recovered_payout_id is null;
+  get diagnostics v_recovered = row_count;
+  if v_recovered <> cardinality(p_recovered) then
+    raise exception 'money is not owed on these sales';
+  end if;
+
   return v_id;
 end;
 $$;
 
-revoke all on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb)
+revoke all on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb, uuid[])
   from public, anon, authenticated;
-grant execute on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb) to service_role;
+grant execute on function public.record_vault_payout(uuid, date, text, numeric, uuid, jsonb, uuid[]) to service_role;
+
+-- Money owed is worked out from purchases, so the browser must not write them
+-- (with a made-up amount or date), or delete a guide and its sales with it.
+-- The app already does both only on the server.
+revoke insert on table public.vault_purchases from public, anon, authenticated;
+revoke delete on table public.vault_experiences from public, anon, authenticated;
+grant insert on table public.vault_purchases to service_role;
 
 notify pgrst, 'reload schema';

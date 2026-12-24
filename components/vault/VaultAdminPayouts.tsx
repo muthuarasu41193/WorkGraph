@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/hooks/use-toast";
 import { formatInr } from "@/lib/billing/inr";
+import { owedBackTotal } from "@/lib/vault/payouts";
 import type { PayoutQueue, QueuedSeller } from "@/lib/vault/payouts-store";
 
 function PayTo({ seller }: { seller: QueuedSeller }) {
@@ -44,6 +45,7 @@ function RecordForm({ seller }: { seller: QueuedSeller }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           sellerId: id,
+          purchaseIds: seller.sales.filter((sale) => sale.state === "ready").map((sale) => sale.purchaseId),
           expectedTotalInr: seller.totals.readyInr,
           deductedInr: Number(form.get("deductedInr") || 0),
           paidOn: form.get("paidOn"),
@@ -72,7 +74,7 @@ function RecordForm({ seller }: { seller: QueuedSeller }) {
         <Input id={`reference-${id}`} name="reference" minLength={3} maxLength={80} autoComplete="off" required />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`deducted-${id}`}>Taken out for tax or refunds (Rs)</Label>
+        <Label htmlFor={`deducted-${id}`}>Tax taken out (Rs)</Label>
         <Input id={`deducted-${id}`} name="deductedInr" type="number" min={0} step="0.01" defaultValue={0} />
       </div>
       <Button type="submit" disabled={busy}>
@@ -83,7 +85,7 @@ function RecordForm({ seller }: { seller: QueuedSeller }) {
 }
 
 function SellerBlock({ seller }: { seller: QueuedSeller }) {
-  const afterPaid = seller.sales.filter((sale) => sale.refundedAfterPayment);
+  const owed = owedBackTotal(seller.sales);
   const ready = seller.sales.filter((sale) => sale.state === "ready");
   return (
     <li className="space-y-3 py-5">
@@ -103,10 +105,10 @@ function SellerBlock({ seller }: { seller: QueuedSeller }) {
           </li>
         ))}
       </ul>
-      {afterPaid.length > 0 ? (
+      {owed > 0 ? (
         <p className="text-sm text-caution">
-          Refunded after it was paid: {afterPaid.map((sale) => `${sale.guide} (${formatInr(sale.keepInr)})`).join("; ")}.
-          Take it out of the next payout.
+          {formatInr(owed)} is owed back for sales refunded after payment. The next payout takes it out
+          {seller.totals.readyInr > owed ? `, so send ${formatInr(seller.totals.readyInr - owed)} less any tax.` : "."}
         </p>
       ) : null}
       {seller.details && seller.totals.meetsMinimum ? <RecordForm seller={seller} /> : null}

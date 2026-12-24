@@ -48,13 +48,15 @@ function tables(sales = 2): Record<string, Row[]> {
     vault_purchases: ids.map((id) => ({
       id,
       experience_id: "e1",
+      buyer_id: `buyer_${id}`,
       amount_inr: 400,
       created_at: OLD,
       payment_status: "verified",
       payment_reference: `pay_${id}`,
     })),
     payments: ids.map((id) => ({
-      provider_payment_id: `pay_${id}`,
+      id: `payment_${id}`,
+      user_id: `buyer_${id}`,
       plan_id: "vault:e1",
       status: "paid",
       amount_paise: 47200,
@@ -78,7 +80,7 @@ function tables(sales = 2): Record<string, Row[]> {
   };
 }
 
-const RECORD = { sellerId: "s1", expectedTotalInr: 600, deductedInr: 0, paidOn: "2026-12-24", reference: "UTR123", actorId: "staff" };
+const RECORD = { sellerId: "s1", purchaseIds: ["p1", "p2"], expectedTotalInr: 600, deductedInr: 0, paidOn: "2026-12-24", reference: "UTR123", actorId: "staff" };
 
 describe("seller earnings", () => {
   it("lists each sale with its state and no buyer identity", async () => {
@@ -95,6 +97,15 @@ describe("seller earnings", () => {
     data.payments[0].plan_id = "vault:other";
     const earnings = await loadSellerEarnings(fakeDb(data).db, "s1", NOW);
     assert.equal(earnings.sales[0].state, "on_hold");
+  });
+
+  it("counts a sale as kept while any payment for it stands", async () => {
+    const data = tables(1);
+    data.payments.push({ ...data.payments[0], id: "duplicate", status: "refunded" });
+    data.payments.reverse();
+    assert.equal((await loadSellerEarnings(fakeDb(data).db, "s1", NOW)).sales[0].state, "ready");
+    data.payments = data.payments.filter((row) => row.status === "refunded");
+    assert.equal((await loadSellerEarnings(fakeDb(data).db, "s1", NOW)).sales[0].state, "refunded");
   });
 
   it("still works before the payout SQL is run", async () => {

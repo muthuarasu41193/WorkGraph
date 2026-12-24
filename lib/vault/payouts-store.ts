@@ -54,29 +54,50 @@ async function readIn(
   columns: string,
   column: string,
   values: string[],
+  orderBy: string,
 ): Promise<Row[] | null> {
   const rows: Row[] = [];
   for (let start = 0; start < values.length; start += CHUNK) {
     const some = values.slice(start, start + CHUNK);
-    const batch = await readAll((from, to) => db.from(table).select(columns).in(column, some).range(from, to));
+    // A fixed order, so paging cannot repeat or skip a row.
+    const batch = await readAll((from, to) =>
+      db.from(table).select(columns).in(column, some).order(orderBy).range(from, to),
+    );
     if (!batch) return null;
     rows.push(...batch);
   }
   return rows;
 }
 
-function paymentFor(purchase: Row, payments: Map<string, Row>): SalePayment | null {
-  const row = payments.get(text(purchase.payment_reference));
-  // A reference alone proves nothing: the payment must be for this listing.
-  if (!row || row.plan_id !== `vault:${text(purchase.experience_id)}`) return null;
-  if (row.status !== "paid" && row.status !== "refunded") return null;
-  return {
-    status: row.status,
-    amountPaise: Number(row.amount_paise),
-    currency: text(row.currency),
-    refundedPaise: Number(row.refund_amount_paise ?? 0),
-    paidAt: text(row.updated_at) || text(row.created_at) || null,
-  };
+const paymentKey = (buyerId: unknown, planId: unknown) => `${text(buyerId)} ${text(planId)}`;
+
+/**
+ * The payment behind a purchase: by buyer and listing, never by the reference
+ * on the purchase, which moves if the buyer pays twice. A payment that stands
+ * wins over a refunded one.
+ */
+function paymentFor(purchase: Row, payments: Map<string, Row[]>): SalePayment | null {
+  const rows = payments.get(paymentKey(purchase.buyer_id, `vault:${text(purchase.experience_id)}`)) ?? [];
+  const found = rows
+    .filter((row) => row.status === "paid" || row.status === "refunded")
+    .map((row) => ({
+      status: text(row.status),
+      amountPaise: Number(row.amount_paise),
+      currency: text(row.currency),
+      refundedPaise: Number(row.refund_amount_paise ?? 0),
+      paidAt: text(row.updated_at) || text(row.created_at) || null,
+      orderedAt: text(row.created_at) || null,
+    }));
+  return found.find((payment) => payment.status === "paid" && payment.refundedPaise === 0) ?? found[0] ?? null;
+}
+
+function groupPayments(rows: Row[]): Map<string, Row[]> {
+  const groups = new Map<string, Row[]>();
+  for (const row of rows) {
+    const key = paymentKey(row.user_id, row.plan_id);
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return groups;
 }
 
 const byKey = (rows: Row[], key: string) => new Map(rows.map((row) => [text(row[key]), row]));
@@ -89,19 +110,19 @@ async function buildSales(
   now: Date,
 ): Promise<{ ready: boolean; sales: Array<Sale & { sellerId: string }> }> {
   const ids = purchases.map((row) => text(row.id));
-  const references = purchases.map((row) => text(row.payment_reference)).filter(Boolean);
+  const planIds = [...new Set(purchases.map((row) => `vault:${text(row.experience_id)}`))];
   const [payments, refunds, paid] = await Promise.all([
     // All columns, so this works on a database without the newer refund columns.
-    readIn(db, "payments", "*", "provider_payment_id", references),
-    readIn(db, "vault_refund_requests", "purchase_id, status", "purchase_id", ids),
-    readIn(db, "vault_payout_sales", "purchase_id, payout_id, price_inr, fee_inr, keep_inr", "purchase_id", ids),
+    readIn(db, "payments", "*", "plan_id", planIds, "id"),
+    readIn(db, "vault_refund_requests", "purchase_id, status", "purchase_id", ids, "purchase_id"),
+    readIn(db, "vault_payout_sales", "*", "purchase_id", ids, "purchase_id"),
   ]);
   const payouts = paid
-    ? await readIn(db, "vault_payouts", "id, paid_on", "id", [...new Set(paid.map((row) => text(row.payout_id)))])
+    ? await readIn(db, "vault_payouts", "id, paid_on", "id", [...new Set(paid.map((row) => text(row.payout_id)))], "id")
     : null;
 
   const guideById = byKey(guides, "id");
-  const paymentById = byKey(payments ?? [], "provider_payment_id");
+  const paymentsByBuyer = groupPayments(payments ?? []);
   const refundByPurchase = byKey(refunds ?? [], "purchase_id");
   const paidByPurchase = byKey(paid ?? [], "purchase_id");
   const payoutById = byKey(payouts ?? [], "id");
@@ -116,7 +137,7 @@ async function buildSales(
       guide: [text(guide?.company), text(guide?.role)].filter(Boolean).join(", ") || "Untitled guide",
       purchasedAt: text(purchase.created_at),
       amountInr: Number(purchase.amount_inr),
-      payment: paymentFor(purchase, paymentById),
+      payment: paymentFor(purchase, paymentsByBuyer),
       refundRequest: text(refundByPurchase.get(id)?.status) || null,
       payout: item
         ? {
@@ -124,6 +145,7 @@ async function buildSales(
             priceInr: Number(item.price_inr),
             feeInr: Number(item.fee_inr),
             keepInr: Number(item.keep_inr),
+            recovered: Boolean(item.recovered_payout_id),
           }
         : null,
     };
@@ -134,7 +156,7 @@ async function buildSales(
   return { ready: paid !== null, sales: sales.filter((sale) => sale.priceInr > 0) };
 }
 
-const PURCHASE_COLUMNS = "id, experience_id, amount_inr, created_at, payment_reference";
+const PURCHASE_COLUMNS = "id, experience_id, buyer_id, amount_inr, created_at";
 const GUIDE_COLUMNS = "id, seller_id, company, role";
 
 export type PayoutRecord = { id: string; paidOn: string; amountInr: number; deductedInr: number; reference: string };
@@ -153,7 +175,7 @@ async function sellerSales(db: SupabaseClient, sellerId: string, now: Date) {
   // Every guide, so archiving one does not hide money owed on it.
   const guides =
     (await readAll((from, to) =>
-      db.from("vault_experiences").select(GUIDE_COLUMNS).eq("seller_id", sellerId).range(from, to),
+      db.from("vault_experiences").select(GUIDE_COLUMNS).eq("seller_id", sellerId).order("id").range(from, to),
     )) ?? [];
   const purchases: Row[] = [];
   const guideIds = guides.map((row) => text(row.id));
@@ -165,6 +187,7 @@ async function sellerSales(db: SupabaseClient, sellerId: string, now: Date) {
         .select(PURCHASE_COLUMNS)
         .eq("payment_status", "verified")
         .in("experience_id", some)
+        .order("id")
         .range(from, to),
     );
     purchases.push(...(batch ?? []));
@@ -258,7 +281,7 @@ export async function loadPayoutQueue(db: SupabaseClient, now: Date = new Date()
       db.from("vault_purchases").select(PURCHASE_COLUMNS).eq("payment_status", "verified").order("id").range(from, to),
     )) ?? [];
   const guideIds = [...new Set(purchases.map((row) => text(row.experience_id)))];
-  const guides = (await readIn(db, "vault_experiences", GUIDE_COLUMNS, "id", guideIds)) ?? [];
+  const guides = (await readIn(db, "vault_experiences", GUIDE_COLUMNS, "id", guideIds, "id")) ?? [];
   const { ready, sales } = await buildSales(db, guides, purchases, now);
 
   const bySeller = new Map<string, Sale[]>();
@@ -266,9 +289,9 @@ export async function loadPayoutQueue(db: SupabaseClient, now: Date = new Date()
     bySeller.set(sellerId, [...(bySeller.get(sellerId) ?? []), sale]);
   }
   const owed = [...bySeller.entries()].filter(([, rows]) =>
-    rows.some((row) => row.state === "ready" || row.refundedAfterPayment),
+    rows.some((row) => row.state === "ready" || row.owedBackInr > 0),
   );
-  const detailRows = await readIn(db, DETAILS_TABLE, "*", "seller_id", owed.map(([sellerId]) => sellerId));
+  const detailRows = await readIn(db, DETAILS_TABLE, "*", "seller_id", owed.map(([sellerId]) => sellerId), "seller_id");
   const details = byKey(detailRows ?? [], "seller_id");
   const history = await db.from("vault_payouts").select("*").order("paid_on", { ascending: false }).limit(HISTORY_LIMIT);
 
@@ -286,6 +309,8 @@ export async function loadPayoutQueue(db: SupabaseClient, now: Date = new Date()
 
 export type RecordPayoutInput = {
   sellerId: string;
+  /** The sales the person paying was shown. */
+  purchaseIds: string[];
   expectedTotalInr: number;
   deductedInr: number;
   paidOn: string;
@@ -315,11 +340,12 @@ export async function recordPayout(
   const plan = planPayout(sales, input);
   if (!plan.ok) return refuse(409, plan.error);
 
-  const audit = await db.from("admin_audit_log").insert({
-    actor_id: input.actorId,
-    action: "vault.payout.record",
-    target_user_id: input.sellerId,
-    details: { amount_inr: plan.sentInr, deducted_inr: plan.deductedInr, sales: plan.items.length },
+  const log = (action: string, details: Row) =>
+    db.from("admin_audit_log").insert({ actor_id: input.actorId, action, target_user_id: input.sellerId, details });
+  const audit = await log("vault.payout.record", {
+    amount_inr: plan.sentInr,
+    deducted_inr: plan.deductedInr,
+    sales: plan.items.length,
   });
   if (audit.error) return refuse(500, "Could not write the audit log, so nothing was recorded.");
 
@@ -330,8 +356,10 @@ export async function recordPayout(
     p_deducted: plan.deductedInr,
     p_recorded_by: input.actorId,
     p_sales: plan.items,
+    p_recovered: plan.recovered,
   });
   if (error) {
+    await log("vault.payout.record.failed", {});
     return error.code === "23505"
       ? refuse(409, "One of these sales is already paid. Reload the page.")
       : refuse(500, "The payout could not be recorded.");
