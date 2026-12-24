@@ -110,6 +110,15 @@ export const DATA_CATEGORIES = [
       "Kept after account deletion with the user id removed, for tax and accounting. Card and UPI details are not stored.",
   },
   {
+    category: "Seller payout details",
+    examples:
+      "Only if payouts are open and you choose to add them: legal name, PAN, and UPI ID or bank account number and IFSC. Payouts made to you: date, amount and payment reference.",
+    purpose: "Pay you for Interview Vault sales and keep the tax records the law requires",
+    lawfulBasis: "Consent and contract; legal obligation to keep tax and accounting records",
+    retention:
+      "Payout details until you remove them or delete the account. Payout records are kept after account deletion with the user id removed.",
+  },
+  {
     category: "Interview question bank",
     examples:
       "Interview reports you send (company, role, month, questions, result), questions you open or mark, companies you ask for, rewards, removal requests with your email, which free Countdowns you opened, and when you asked for feedback on a practice answer. The answer you type, and a job description you paste to get questions, may be sent to our AI provider and are not saved by us",

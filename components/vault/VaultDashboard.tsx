@@ -7,20 +7,28 @@ import { Eye, ShoppingBag, Wallet } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import VaultCompanyEmailConfirm from "@/components/vault/VaultCompanyEmailConfirm";
 import VaultEarningsChart from "@/components/vault/VaultEarningsChart";
+import PayoutDetailsForm from "@/components/vault/PayoutDetailsForm";
+import SellerEarningsList from "@/components/vault/SellerEarnings";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import VaultFreshness from "@/components/vault/VaultFreshness";
 import { formatInrEarnings } from "@/lib/vault/earnings";
+import { messages } from "@/lib/messages";
+import type { MaskedPayoutDetails } from "@/lib/vault/payouts";
+import type { SellerEarnings } from "@/lib/vault/payouts-store";
 import { VAULT_RESULT_LABELS, type VaultDashboardStats } from "@/lib/vault";
 
 type Props = {
   dashboard: VaultDashboardStats;
+  earnings: SellerEarnings | null;
+  payoutsOpen: boolean;
+  /** Null while payouts are off, or until the payout SQL is run. */
+  payoutForm: { details: MaskedPayoutDetails | null; rules: string[] } | null;
 };
 
-export default function VaultDashboard({ dashboard }: Props) {
-  const [withdrawing, setWithdrawing] = useState(false);
+export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payoutForm }: Props) {
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [experiences, setExperiences] = useState(dashboard.experiences);
 
@@ -60,34 +68,16 @@ export default function VaultDashboard({ dashboard }: Props) {
     }
   }
 
-  async function requestWithdrawal() {
-    setWithdrawing(true);
-    try {
-      const res = await fetch("/api/vault/dashboard", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "withdraw" }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string; message?: string };
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error ?? data.message ?? "Payouts are not available yet.");
-      }
-      toast({ title: "Withdrawal requested", description: data.message, variant: "success" });
-    } catch (err) {
-      toast({
-        title: "Payouts unavailable",
-        description: err instanceof Error ? err.message : "Could not request withdrawal",
-        variant: "error",
-      });
-    } finally {
-      setWithdrawing(false);
-    }
-  }
+  // Sales that were refunded are left out once the per-sale list has loaded.
+  const money = earnings
+    ? { gross: earnings.totals.grossInr, fee: earnings.totals.feeInr, net: earnings.totals.netInr }
+    : { gross: dashboard.total_earnings_inr, fee: dashboard.platform_fee_inr, net: dashboard.net_earnings_inr };
+  const payoutNote = payoutsOpen ? "" : ` ${messages.vaultPayouts.notOpen}`;
 
   const stats = [
     {
       label: "Gross (verified, before GST)",
-      value: formatInrEarnings(dashboard.total_earnings_inr),
+      value: formatInrEarnings(money.gross),
       icon: Wallet,
     },
     { label: "Total views", value: dashboard.total_views.toLocaleString("en-IN"), icon: Eye },
@@ -99,16 +89,13 @@ export default function VaultDashboard({ dashboard }: Props) {
       <div className="space-y-1">
         <PageHeader
           title="Seller Dashboard"
-          description="Earnings from verified purchases only. Amounts below are estimates in Indian rupees, before GST."
+          description={`Earnings from verified purchases only, in Indian rupees before GST.${payoutNote}`}
           actions={
             <Button variant="outline" asChild>
               <Link href="/interview-vault/sell">Create new experience</Link>
             </Button>
           }
         />
-        <p className="text-xs text-muted-foreground">
-          Buyer unlocks use Razorpay. Contributor payouts are handled manually by WorkGraph when enabled.
-        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -136,18 +123,22 @@ export default function VaultDashboard({ dashboard }: Props) {
         <CardContent className="space-y-2 text-sm">
           <p>
             Gross verified sales:{" "}
-            <strong>{formatInrEarnings(dashboard.total_earnings_inr)}</strong>
+            <strong>{formatInrEarnings(money.gross)}</strong>
             {" · "}
             Platform fee ({dashboard.fee_rate_percent_label}):{" "}
-            <strong>{formatInrEarnings(dashboard.platform_fee_inr)}</strong>
+            <strong>{formatInrEarnings(money.fee)}</strong>
             {" · "}
-            Estimated net: <strong>{formatInrEarnings(dashboard.net_earnings_inr)}</strong>
+            Estimated net: <strong>{formatInrEarnings(money.net)}</strong>
           </p>
           <p className="text-xs text-muted-foreground" role="note">
-            {dashboard.fee_policy_note} Buyers pay in rupees plus 18% GST; the GST is not part of your earnings. No income projections or payout guarantees.
+            {dashboard.fee_policy_note} Buyers pay in rupees plus 18% GST; the GST is not part of your earnings. The fee may change before payouts open. No income or payout is guaranteed.{payoutNote}
           </p>
         </CardContent>
       </Card>
+
+      <SellerEarningsList earnings={earnings} payoutsOpen={payoutsOpen} />
+
+      {payoutForm ? <PayoutDetailsForm details={payoutForm.details} rules={payoutForm.rules} /> : null}
 
       <Card>
         <CardHeader>
@@ -159,23 +150,10 @@ export default function VaultDashboard({ dashboard }: Props) {
       </Card>
 
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
+        <CardHeader>
           <CardTitle className="text-lg">Your experiences</CardTitle>
-          <Button
-            onClick={() => void requestWithdrawal()}
-            disabled={withdrawing}
-            variant="outline"
-            aria-describedby="vault-payout-status"
-          >
-            <Wallet className={iconClass()} />
-            {withdrawing ? "Checking payouts…" : "Check payout availability"}
-          </Button>
         </CardHeader>
         <CardContent>
-          <p id="vault-payout-status" className="mb-3 text-xs text-muted-foreground">
-            Contributor payouts are not enabled. This control confirms availability; it does not move
-            money.
-          </p>
           {experiences.length > 0 ? (
             <ul className="divide-y">
               {experiences.map((exp) => (
