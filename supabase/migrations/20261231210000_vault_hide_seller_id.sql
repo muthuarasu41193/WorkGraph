@@ -3,8 +3,9 @@
 -- access to it, here and on guide links; the server reads it with the service role.
 -- Run AFTER the matching app code is deployed. Safe to run again.
 -- A column added to vault_experiences later needs its own "grant select (name)".
--- Running 20261213120000_vault_lock_paid_body.sql again would undo this: run
--- this file after it.
+-- Running an older Vault file again (20260602140000, 20261114120000,
+-- 20261211120000, 20261212120000 or 20261213120000) undoes part of this, by
+-- showing the id again or breaking sellers' pages: run this file after it.
 --
 -- To undo: grant select (seller_id) on public.vault_experiences to anon, authenticated;
 --          grant select on public.vault_guide_resources to authenticated;

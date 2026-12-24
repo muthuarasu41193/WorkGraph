@@ -26,17 +26,22 @@ export async function resourceStore(): Promise<ResourceStore | null> {
     async save(experienceId, sellerId, links) {
       // Not an upsert: that reads seller_id back.
       const changes = { links, updated_at: new Date().toISOString() };
-      const updated = await supabase
-        .from("vault_guide_resources")
-        .update(changes)
-        .eq("experience_id", experienceId)
-        .select("experience_id");
-      if (updated.error) throw new Error(updated.error.message);
-      if (updated.data.length > 0) return;
+      const update = async () => {
+        const { data, error } = await supabase
+          .from("vault_guide_resources")
+          .update(changes)
+          .eq("experience_id", experienceId)
+          .select("experience_id");
+        if (error) throw new Error(error.message);
+        return data.length > 0;
+      };
+      if (await update()) return;
       const { error } = await supabase
         .from("vault_guide_resources")
         .insert({ experience_id: experienceId, seller_id: sellerId, ...changes });
-      if (error) throw new Error(error.message);
+      // 23505: another save added the row in between.
+      if (error?.code === "23505") await update();
+      else if (error) throw new Error(error.message);
     },
   };
 }
