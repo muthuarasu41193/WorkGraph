@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/admin/AdminBits";
@@ -72,23 +73,25 @@ export default async function AdminSimulatorPage({ searchParams }: { searchParam
   }
 
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader title="Permission simulator" intro="Pick a user and a feature. This runs the same decision as the product and shows every rule it checked. It changes nothing and does not record a use." />
-      <form method="get" action="/admin/simulator" role="search" aria-label="Simulate access" className="flex flex-wrap items-end gap-3">
-        <div className="flex min-w-64 flex-1 flex-col gap-1">
-          <label htmlFor="s-user" className="text-role-caption text-fg-secondary">User email or id</label>
-          <input id="s-user" name="user" defaultValue={who} maxLength={254} required className={formFieldClasses} />
-        </div>
-        <div className="flex min-w-48 flex-col gap-1">
-          <label htmlFor="s-feature" className="text-role-caption text-fg-secondary">Feature</label>
-          <select id="s-feature" name="feature" defaultValue={feature} className={cn(formFieldClasses, "h-10")}>
-            {PAID_FEATURES.map((key) => <option key={key} value={key}>{key}</option>)}
-          </select>
-        </div>
-        <Button type="submit">Simulate</Button>
-      </form>
-      {message ? <p role="status" className="mt-4 text-role-body text-danger">{message}</p> : null}
-      {sim ? <Result sim={sim} feature={feature} /> : null}
+    <main id="main-content">
+      <PageContainer gap="none" className="py-8">
+        <PageHeader title="Permission simulator" intro="Pick a user and a feature. This runs the same decision as the product and shows every rule it checked. It changes nothing and does not record a use." />
+        <form method="get" action="/admin/simulator" role="search" aria-label="Simulate access" className="flex flex-wrap items-end gap-3">
+          <div className="flex min-w-64 flex-1 flex-col gap-1">
+            <label htmlFor="s-user" className="text-role-caption text-fg-secondary">User email or id</label>
+            <input id="s-user" name="user" defaultValue={who} maxLength={254} required className={formFieldClasses} />
+          </div>
+          <div className="flex min-w-48 flex-col gap-1">
+            <label htmlFor="s-feature" className="text-role-caption text-fg-secondary">Feature</label>
+            <select id="s-feature" name="feature" defaultValue={feature} className={cn(formFieldClasses, "h-10")}>
+              {PAID_FEATURES.map((key) => <option key={key} value={key}>{key}</option>)}
+            </select>
+          </div>
+          <Button type="submit">Simulate</Button>
+        </form>
+        {message ? <p role="status" className="mt-4 text-role-body text-danger">{message}</p> : null}
+        {sim ? <Result sim={sim} feature={feature} /> : null}
+      </PageContainer>
     </main>
   );
 }

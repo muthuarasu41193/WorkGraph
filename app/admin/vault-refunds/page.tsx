@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import VaultAdminRefundsClient from "@/components/vault/VaultAdminRefundsClient";
@@ -49,30 +51,36 @@ export default async function AdminVaultRefundsPage() {
   }
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Vault refund requests</h1>
-        <p className="text-sm text-muted-foreground">
-          Triage buyer refund requests. Marking a request approved or refunded does not execute a payment-provider
-          refund or change earnings. Depends on Milestone D.
-        </p>
-        <p className="text-xs text-muted-foreground">{VAULT_REFUND_POLICY_PLACEHOLDER}</p>
-      </header>
-      {loadError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {loadError}
-        </p>
-      ) : (
-        <VaultAdminRefundsClient
-          initialRefunds={refunds.map((row) => ({
-            ...row,
-            reasonLabel:
-              VAULT_REFUND_REASON_LABELS[row.reason as keyof typeof VAULT_REFUND_REASON_LABELS] ?? row.reason,
-            statusLabel:
-              VAULT_REFUND_STATUS_LABELS[row.status as keyof typeof VAULT_REFUND_STATUS_LABELS] ?? row.status,
-          }))}
-        />
-      )}
+    <main id="main-content">
+      <PageContainer gap="none" className="space-y-6 py-8">
+        <div className="space-y-2">
+          <PageHeader
+            title="Vault refund requests"
+            description={
+              <>
+                Triage buyer refund requests. Marking a request approved or refunded does not execute a payment-provider
+                refund or change earnings. Depends on Milestone D.
+              </>
+            }
+          />
+          <p className="text-xs text-muted-foreground">{VAULT_REFUND_POLICY_PLACEHOLDER}</p>
+        </div>
+        {loadError ? (
+          <p className="text-sm text-destructive" role="alert">
+            {loadError}
+          </p>
+        ) : (
+          <VaultAdminRefundsClient
+            initialRefunds={refunds.map((row) => ({
+              ...row,
+              reasonLabel:
+                VAULT_REFUND_REASON_LABELS[row.reason as keyof typeof VAULT_REFUND_REASON_LABELS] ?? row.reason,
+              statusLabel:
+                VAULT_REFUND_STATUS_LABELS[row.status as keyof typeof VAULT_REFUND_STATUS_LABELS] ?? row.status,
+            }))}
+          />
+        )}
+      </PageContainer>
     </main>
   );
 }

@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import {
@@ -28,59 +30,65 @@ export default async function AdminInventoryPage() {
   const countries = sortedCounts(summary.byCountry).map(([country]) => country);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-      <header className="mb-8 space-y-2">
-        <p className="text-role-caption text-fg-secondary">Admin · first-party only</p>
-        <h1 className="text-role-heading text-fg-primary">Job inventory</h1>
-        <p className="max-w-2xl text-role-body text-fg-secondary">
-          Live means posted in the last 30 days, or undated. Country and title family are read from
-          the posting text, so treat them as estimates. Community posts are left out.
-        </p>
-      </header>
+    <main id="main-content">
+      <PageContainer gap="none" className="py-8">
+        <div className="mb-8">
+          <p className="text-role-caption text-fg-secondary">Admin · first-party only</p>
+          <PageHeader
+            title="Job inventory"
+            description={
+              <>
+                Live means posted in the last 30 days, or undated. Country and title family are read from
+                the posting text, so treat them as estimates. Community posts are left out.
+              </>
+            }
+          />
+        </div>
 
-      {status === "unavailable" ? (
-        <p role="alert" className="text-role-body text-fg-primary">
-          Counts unavailable. The jobs table could not be read.
-        </p>
-      ) : (
-        <>
-          <p className="mb-8 text-role-body text-fg-primary">
-            {summary.live} live of {summary.total} jobs ({summary.stale} stale).
-            {status === "partial" ? ` Partial: only the first ${rows.length} rows were counted.` : ""}
+        {status === "unavailable" ? (
+          <p role="alert" className="text-role-body text-fg-primary">
+            Counts unavailable. The jobs table could not be read.
           </p>
+        ) : (
+          <>
+            <p className="mb-8 text-role-body text-fg-primary">
+              {summary.live} live of {summary.total} jobs ({summary.stale} stale).
+              {status === "partial" ? ` Partial: only the first ${rows.length} rows were counted.` : ""}
+            </p>
 
-          <CountTable title="By source" label="Source" counts={summary.bySource} />
-          <CountTable title="By country" label="Country" counts={summary.byCountry} />
+            <CountTable title="By source" label="Source" counts={summary.bySource} />
+            <CountTable title="By country" label="Country" counts={summary.byCountry} />
 
-          <section className="space-y-3" aria-labelledby="family-heading">
-            <h2 id="family-heading" className="text-role-title text-fg-primary">
-              By title family and country
-            </h2>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Family</TableHead>
-                  <TableHead>All</TableHead>
-                  {countries.map((country) => (
-                    <TableHead key={country}>{country}</TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {sortedCounts(summary.byFamily).map(([family, count]) => (
-                  <TableRow key={family}>
-                    <TableCell className="font-medium text-fg-primary">{family}</TableCell>
-                    <TableCell>{count}</TableCell>
+            <section className="space-y-3" aria-labelledby="family-heading">
+              <h2 id="family-heading" className="text-role-title text-fg-primary">
+                By title family and country
+              </h2>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Family</TableHead>
+                    <TableHead>All</TableHead>
                     {countries.map((country) => (
-                      <TableCell key={country}>{summary.familyByCountry[family]?.[country] ?? 0}</TableCell>
+                      <TableHead key={country}>{country}</TableHead>
                     ))}
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </section>
-        </>
-      )}
+                </TableHeader>
+                <TableBody>
+                  {sortedCounts(summary.byFamily).map(([family, count]) => (
+                    <TableRow key={family}>
+                      <TableCell className="font-medium text-fg-primary">{family}</TableCell>
+                      <TableCell>{count}</TableCell>
+                      {countries.map((country) => (
+                        <TableCell key={country}>{summary.familyByCountry[family]?.[country] ?? 0}</TableCell>
+                      ))}
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </section>
+          </>
+        )}
+      </PageContainer>
     </main>
   );
 }

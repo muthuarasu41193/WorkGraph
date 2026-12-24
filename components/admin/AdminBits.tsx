@@ -1,17 +1,13 @@
 import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { PageHeader as SharedPageHeader } from "@/components/ui/page-header";
 import type { PlanState } from "@/lib/admin/plan-state";
 import type { StaffRole } from "@/lib/access/types";
 import type { Result } from "@/lib/admin/store";
 
 export function PageHeader({ title, intro }: { title: string; intro?: string }) {
-  return (
-    <header className="mb-6 space-y-2">
-      <h1 className="text-role-heading text-fg-primary">{title}</h1>
-      {intro ? <p className="max-w-2xl text-role-body text-fg-secondary">{intro}</p> : null}
-    </header>
-  );
+  return <SharedPageHeader title={title} description={intro} className="mb-6" />;
 }
 
 /** Shown when a new admin table does not exist yet. Reads and actions refuse until the SQL is applied. */

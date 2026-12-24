@@ -199,7 +199,7 @@ export default function ResetPasswordPage() {
         ) : null}
 
         <p className="text-center text-base text-muted-foreground">
-          <Link href="/login" className="font-semibold text-primary underline decoration-primary/30 underline-offset-4">
+          <Link href="/login" className="inline-flex min-h-11 items-center font-semibold text-primary underline decoration-primary/30 underline-offset-4">
             Back to sign in
           </Link>
         </p>

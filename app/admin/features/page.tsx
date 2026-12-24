@@ -1,3 +1,4 @@
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import { LoadNotice, PageHeader, SetupNotice } from "@/components/admin/AdminBits";
@@ -30,22 +31,24 @@ export default async function AdminFeaturesPage() {
 
   const canEdit = can(role, "write") && featureResult.kind === "ok";
   return (
-    <main id="main-content" className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-      <PageHeader
-        title="Features"
-        intro="Switch features on or off, set limits for each plan, and register new feature keys."
-      />
-      {role === "support" ? <p className="mb-4 text-role-body-small text-fg-secondary">Your role is read-only.</p> : null}
-      {featureResult.kind === "missing" ? <SetupNotice what="The feature catalog" /> : null}
-      {plansMissing ? <SetupNotice what="Editing limits" /> : null}
-      {featureResult.kind === "error" ? <LoadNotice what="features" /> : null}
-      <FeatureEditor
-        features={rows}
-        plans={planView.plans.map((plan) => ({ key: plan.key, name: plan.name }))}
-        cells={planView.limits.map((row) => ({ planKey: row.planKey, featureKey: row.featureKey, limit: row.limit }))}
-        canEdit={canEdit}
-        limitsEditable={planResult.kind === "ok"}
-      />
+    <main id="main-content">
+      <PageContainer gap="none" className="py-8">
+        <PageHeader
+          title="Features"
+          intro="Switch features on or off, set limits for each plan, and register new feature keys."
+        />
+        {role === "support" ? <p className="mb-4 text-role-body-small text-fg-secondary">Your role is read-only.</p> : null}
+        {featureResult.kind === "missing" ? <SetupNotice what="The feature catalog" /> : null}
+        {plansMissing ? <SetupNotice what="Editing limits" /> : null}
+        {featureResult.kind === "error" ? <LoadNotice what="features" /> : null}
+        <FeatureEditor
+          features={rows}
+          plans={planView.plans.map((plan) => ({ key: plan.key, name: plan.name }))}
+          cells={planView.limits.map((row) => ({ planKey: row.planKey, featureKey: row.featureKey, limit: row.limit }))}
+          canEdit={canEdit}
+          limitsEditable={planResult.kind === "ok"}
+        />
+      </PageContainer>
     </main>
   );
 }

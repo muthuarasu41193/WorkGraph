@@ -44,10 +44,10 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-background px-4 py-16">
-      <div className="w-full max-w-md rounded-[20px] border border-border-default bg-surface p-10 shadow-lg">
+    <main id="main-content" tabIndex={-1} className="flex min-h-dvh items-center justify-center bg-background px-[var(--layout-gutter)] py-16">
+      <div className="w-full max-w-md rounded-[20px] border border-border-default bg-surface p-6 shadow-lg sm:p-10">
         <div className="flex justify-center">
-          <Logo />
+          <Logo className="inline-flex min-h-11" />
         </div>
 
         {isSuccess ? (
@@ -61,7 +61,7 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
             </p>
             <Link
               href="/"
-              className="mt-6 inline-block text-sm font-semibold text-brand hover:text-brand-700"
+              className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-brand hover:text-brand-700"
             >
               ← Back to home
             </Link>
@@ -87,7 +87,7 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="rounded-lg"
+                  className="min-h-11 rounded-lg"
                 />
               </div>
 
@@ -125,6 +125,6 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
           </>
         )}
       </div>
-    </div>
+    </main>
   );
 }

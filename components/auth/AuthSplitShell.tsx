@@ -30,18 +30,19 @@ export function AuthSplitShell({
     <main id="main-content" tabIndex={-1} className="flex min-h-[100dvh] flex-col bg-background antialiased outline-none lg:flex-row">
       <header className="wg-auth-panel relative shrink-0 border-b px-6 py-8 lg:hidden">
         <div className="relative flex items-center gap-3">
-          <Link href="/" className="outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+          <Link href="/" className="inline-flex min-h-11 items-center outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
             <WorkGraphLogo />
           </Link>
         </div>
-        <p className="relative mt-4 text-sm font-medium text-foreground">{panelHeadline}</p>
+        {/* The aside is display:none below lg, so this is the only heading a phone reads. */}
+        <h1 className="relative mt-4 text-sm font-medium text-foreground">{panelHeadline}</h1>
       </header>
 
       <aside className="wg-auth-panel relative hidden min-h-[100dvh] flex-[1.05] border-r lg:flex lg:flex-col lg:justify-between lg:px-12 lg:py-14 xl:px-16">
         <div className="relative">
           <Link
             href="/"
-            className="inline-flex rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            className="inline-flex min-h-11 items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           >
             <WorkGraphLogo />
           </Link>
@@ -77,13 +78,13 @@ export function AuthSplitShell({
             {LEGAL_NAV.map((item, index) => (
               <span key={item.href}>
                 {index > 0 ? " · " : null}
-                <Link href={item.href} className="underline-offset-4 hover:underline">
+                <Link href={item.href} className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
                   {item.label}
                 </Link>
               </span>
             ))}
             {" · "}
-            <CookiePreferencesButton className="text-xs" />
+            <CookiePreferencesButton className="min-h-11 text-xs" />
           </p>
         </div>
       </section>

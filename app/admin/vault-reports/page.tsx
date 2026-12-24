@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import VaultAdminReportsClient from "@/components/vault/VaultAdminReportsClient";
@@ -44,29 +46,33 @@ export default async function AdminVaultReportsPage() {
   }
 
   return (
-    <main id="main-content" className="mx-auto max-w-4xl space-y-6 px-4 py-10">
-      <header className="space-y-2">
-        <h1 className="text-2xl font-bold tracking-tight">Vault guide reports</h1>
-        <p className="text-sm text-muted-foreground">
-          Set status to removed to hide a guide from the Vault browse list and prep-pack matches. Purchaser refunds are
-          triaged separately and remain manual until Milestone D.
-        </p>
-      </header>
-      {loadError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {loadError}
-        </p>
-      ) : (
-        <VaultAdminReportsClient
-          initialReports={reports.map((row) => ({
-            ...row,
-            reasonLabel:
-              VAULT_REPORT_REASON_LABELS[row.reason as keyof typeof VAULT_REPORT_REASON_LABELS] ?? row.reason,
-            statusLabel:
-              VAULT_REPORT_STATUS_LABELS[row.status as keyof typeof VAULT_REPORT_STATUS_LABELS] ?? row.status,
-          }))}
-        />
-      )}
+    <main id="main-content">
+      <PageContainer gap="none" className="space-y-6 py-8">
+      <PageHeader
+        title="Vault guide reports"
+        description={
+          <>
+            Set status to removed to hide a guide from the Vault browse list and prep-pack matches. Purchaser refunds are
+            triaged separately and remain manual until Milestone D.
+          </>
+        }
+      />
+        {loadError ? (
+          <p className="text-sm text-destructive" role="alert">
+            {loadError}
+          </p>
+        ) : (
+          <VaultAdminReportsClient
+            initialReports={reports.map((row) => ({
+              ...row,
+              reasonLabel:
+                VAULT_REPORT_REASON_LABELS[row.reason as keyof typeof VAULT_REPORT_REASON_LABELS] ?? row.reason,
+              statusLabel:
+                VAULT_REPORT_STATUS_LABELS[row.status as keyof typeof VAULT_REPORT_STATUS_LABELS] ?? row.status,
+            }))}
+          />
+        )}
+      </PageContainer>
     </main>
   );
 }

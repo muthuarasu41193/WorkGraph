@@ -183,14 +183,14 @@ export default function LoginPage() {
         ) : null}
 
         <Card className="border-hairline bg-muted/30 shadow-none">
-          <CardContent className="p-4 text-sm text-muted-foreground">
+          <CardContent className="px-4 py-1 pb-2 text-sm text-muted-foreground">
             <button
               type="button"
               onClick={() => {
                 setShowForgot((v) => !v);
                 setForgotSent(false);
               }}
-              className="font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:text-primary/80"
+              className="inline-flex min-h-11 items-center font-semibold text-primary underline decoration-primary/30 underline-offset-4 hover:text-primary/80"
             >
               {showForgot ? "Hide password reset" : "Forgot password?"}
             </button>

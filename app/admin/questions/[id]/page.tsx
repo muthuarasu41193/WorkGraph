@@ -1,3 +1,5 @@
+import { PageHeader } from "@/components/ui/page-header";
+import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -60,23 +62,25 @@ export default async function AdminQuestionPage({ params }: { params: Promise<{ 
     : { ...BLANK, companySlug: companies.find((company) => company.slug !== OPEN_BANK.slug)?.slug ?? "" };
 
   return (
-    <main id="main-content" className="mx-auto max-w-3xl space-y-6 px-4 py-8">
-      <Link className="text-sm underline" href="/admin/questions">Back to all questions</Link>
-      <h1 className="text-2xl font-bold tracking-tight">{isNew ? "Add a question" : "Edit question"}</h1>
-      {found ? (
-        <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">
-            {found.question.reviewed_at ? "Marked reviewed." : "Not reviewed yet."}
-            {found.question.origin === "seed" ? " Added by the starter content file." : ""}
-          </p>
-          <ReviewToggle id={found.question.id} reviewed={Boolean(found.question.reviewed_at)} />
-        </div>
-      ) : null}
-      {companies.length === 0 ? (
-        <p className="text-sm text-destructive" role="alert">Add a company first.</p>
-      ) : (
-        <QuestionForm values={values} companies={companies} />
-      )}
+    <main id="main-content">
+      <PageContainer width="reading" gap="none" className="space-y-6 py-8">
+        <Link className="text-sm underline" href="/admin/questions">Back to all questions</Link>
+        <PageHeader title={isNew ? "Add a question" : "Edit question"} />
+        {found ? (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">
+              {found.question.reviewed_at ? "Marked reviewed." : "Not reviewed yet."}
+              {found.question.origin === "seed" ? " Added by the starter content file." : ""}
+            </p>
+            <ReviewToggle id={found.question.id} reviewed={Boolean(found.question.reviewed_at)} />
+          </div>
+        ) : null}
+        {companies.length === 0 ? (
+          <p className="text-sm text-destructive" role="alert">Add a company first.</p>
+        ) : (
+          <QuestionForm values={values} companies={companies} />
+        )}
+      </PageContainer>
     </main>
   );
 }

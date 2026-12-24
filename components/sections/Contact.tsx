@@ -102,7 +102,7 @@ function ContactForm() {
         <button
           type="button"
           onClick={() => setSubmitState("idle")}
-          className="mt-6 text-sm font-semibold text-brand transition-colors hover:text-brand-700"
+          className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-brand transition-colors hover:text-brand-700"
         >
           {messages.contactAnother}
         </button>
@@ -126,7 +126,7 @@ function ContactForm() {
             type="text"
             placeholder="Your name"
             aria-invalid={Boolean(errors.name)}
-            className="rounded-lg"
+            className="min-h-11 rounded-lg"
             {...register("name", { required: "Name is required" })}
           />
           {errors.name && (
@@ -145,7 +145,7 @@ function ContactForm() {
             type="email"
             placeholder="you@example.com"
             aria-invalid={Boolean(errors.email)}
-            className="rounded-lg"
+            className="min-h-11 rounded-lg"
             {...register("email", {
               required: "Email is required",
               pattern: {
@@ -173,7 +173,7 @@ function ContactForm() {
               <Select value={field.value} onValueChange={field.onChange}>
                 <SelectTrigger
                   id="contact-subject"
-                  className="w-full rounded-lg"
+                  className="min-h-11 w-full rounded-lg"
                   aria-invalid={Boolean(errors.subject)}
                 >
                   <SelectValue placeholder="Select a subject" />
