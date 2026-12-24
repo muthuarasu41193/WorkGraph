@@ -90,6 +90,7 @@ export function PriceField(props: {
   guideType: GuideType;
   proven: boolean;
   problem: string | null;
+  payoutsOpen: boolean;
 }) {
   const band = priceBandFor(props.guideType, props.proven);
   return (
@@ -112,6 +113,7 @@ export function PriceField(props: {
         {bandText(props.guideType, props.proven)} for this guide type, {formatInr(band.suggested)} suggested.
         {props.problem ? null : ` Buyers pay ${formatChargeLine(Number(props.value) * 100)}.`} You earn on the price
         before GST. The platform fee is not final.
+        {props.payoutsOpen ? "" : " Payouts are not open yet."}
       </p>
       {props.problem ? <p className="text-xs text-caution">{props.problem}</p> : null}
     </div>

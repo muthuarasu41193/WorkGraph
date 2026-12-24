@@ -1381,12 +1381,3 @@ export async function getVaultHomeStats(userId: string): Promise<{
     return { ...EMPTY_VAULT_HOME_STATS };
   }
 }
-
-export async function requestVaultWithdrawal(_userId: string): Promise<{ ok: true; message: string }> {
-  // Payout provider and fee/payout policy are undecided. Do not persist a fake request.
-  // Buyer Razorpay unlock (PR #20) does not enable seller payouts.
-  throw new VaultApiError(
-    "Contributor payouts are not available yet. Earnings shown are from verified purchases only. Payouts are handled manually by WorkGraph when enabled.",
-    503,
-  );
-}

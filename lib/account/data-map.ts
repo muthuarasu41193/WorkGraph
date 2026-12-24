@@ -17,7 +17,7 @@ export type AccountTable = {
   /** Column that identifies this account. Every query must filter on it. */
   ownerColumn: string;
   export: boolean;
-  /** Staff-only columns left out of the download: they are about the review, not the person. */
+  /** Columns left out of the download: staff notes about a review, or bank and tax numbers. */
   staffColumns?: readonly string[];
   deleteStrategy: DeleteStrategy;
   /** Short label for Settings and the privacy policy. */
@@ -62,6 +62,29 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     export: true,
     deleteStrategy: "keep-for-legal",
     label: "WorkGraph Pass payment records (kept with your user id removed, for tax and accounting)",
+  },
+  {
+    table: "vault_seller_payout_details",
+    ownerColumn: "seller_id",
+    export: true,
+    staffColumns: ["pan", "account_number"],
+    deleteStrategy: "delete",
+    label: "Interview Vault payout details: legal name and UPI ID or bank code (PAN and account number are left out of the download)",
+  },
+  {
+    table: "vault_payout_sales",
+    ownerColumn: "seller_id",
+    export: true,
+    deleteStrategy: "keep-for-legal",
+    label: "Interview Vault sales you were paid for (kept with your user id removed, for tax and accounting)",
+  },
+  {
+    table: "vault_payouts",
+    ownerColumn: "seller_id",
+    export: true,
+    staffColumns: ["recorded_by"],
+    deleteStrategy: "keep-for-legal",
+    label: "Interview Vault payouts made to you (kept with your user id removed, for tax and accounting)",
   },
   {
     table: "vault_seller_agreements",
