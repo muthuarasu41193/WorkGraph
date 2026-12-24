@@ -49,7 +49,7 @@ export default function ApplicationCard({ application, onOpen }: Props) {
         <div className="flex items-start gap-2">
           <button
             type="button"
-            className="mt-0.5 shrink-0 touch-none text-muted-foreground hover:text-foreground"
+            className="inline-flex size-11 shrink-0 touch-none items-center justify-center rounded-control text-muted-foreground hover:text-foreground"
             aria-label="Drag application"
             onClick={(e) => e.stopPropagation()}
             {...listeners}

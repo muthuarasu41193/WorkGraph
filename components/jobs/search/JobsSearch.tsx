@@ -169,8 +169,8 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
         </p>
       ) : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-1">
-        <p className="text-role-body-small text-ink" aria-live="polite">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2">
+        <p className="text-role-card-title text-ink" aria-live="polite">
           {loading ? "Searching…" : result ? `${total.toLocaleString("en-US")} ${total === 1 ? "job" : "jobs"}` : ""}
         </p>
         <div className="flex items-center gap-2">
@@ -191,7 +191,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
           </label>
           <HiddenJobs jobs={actions.hidden} onRestore={actions.showDismissed} />
           <Popover>
-            <PopoverTrigger className="hidden min-h-11 items-center px-2 text-role-body-small text-ink-muted lg:inline-flex">Shortcuts</PopoverTrigger>
+            <PopoverTrigger className="hidden min-h-11 items-center rounded-control px-2 text-role-body-small text-ink-muted hover:text-ink lg:inline-flex">Shortcuts</PopoverTrigger>
             <PopoverContent align="end">
               <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-role-body-small">
                 {SHORTCUTS.map(([key, what]) => (
@@ -214,7 +214,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
       {error ? <ErrorState message={error} onRetry={retry} /> : null}
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,32rem)_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
         <div
           ref={listRef}
           className={cn("overflow-hidden rounded-card border border-hairline bg-surface-raised transition-opacity wg-split-pane", loading && result && "opacity-60")}
@@ -251,7 +251,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
               {hiddenIds.length ? (
                 <p className="p-4 text-role-caption text-ink-muted">
                   {hiddenIds.length} on this page hidden as not interested.{" "}
-                  <button type="button" className="min-h-11 text-accent" onClick={() => actions.showDismissed(hiddenIds)}>Show</button>
+                  <button type="button" className="min-h-11 min-w-11 text-accent" onClick={() => actions.showDismissed(hiddenIds)}>Show</button>
                 </p>
               ) : null}
               {pages > 1 ? (

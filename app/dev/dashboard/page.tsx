@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { DashboardView } from "@/components/dashboard/vault-home/DashboardView";
+import { PageContainer } from "@/components/ui/page-container";
 import { AppShell } from "@/components/shell/AppShell";
 
 export const metadata: Metadata = { title: "Dashboard preview", robots: { index: false, follow: false } };
@@ -17,7 +18,7 @@ export default function DashboardPreviewPage() {
   return (
     <Suspense>
       <AppShell userId="preview" email="muthu@example.com" name="Muthu Arasu" headline="Chief Executive Officer" showQuestions>
-        <div className="mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">
+        <PageContainer gap="none" className="py-6">
           <DashboardView
             plan={{
               headline: "No active WorkGraph Pass. You are on the free plan.",
@@ -58,7 +59,7 @@ export default function DashboardPreviewPage() {
               { id: "c", title: "Engineering Manager", company: "Google", location: "Remote" },
             ]}
           />
-        </div>
+        </PageContainer>
       </AppShell>
     </Suspense>
   );

@@ -68,7 +68,7 @@ export function FilterBar({
 
   return (
     <div className="space-y-2">
-      <div className="hidden flex-wrap gap-2 md:flex">
+      <div className="hidden gap-2 overflow-x-auto p-1 md:flex lg:flex-wrap" role="group" aria-label="Filters">
         {sections.map((section) => (
           <Popover key={section.id}>
             <PopoverTrigger
@@ -92,7 +92,7 @@ export function FilterBar({
             <button
               key={chip.id}
               type="button"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-sunken px-3 text-role-caption text-ink"
+              className="wg-touch-target inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-sunken px-3 text-role-caption text-ink"
               onClick={() => onReplace(chip.without)}
               aria-label={`Remove filter ${chip.label}`}
             >
@@ -100,7 +100,7 @@ export function FilterBar({
               <span aria-hidden>×</span>
             </button>
           ))}
-          <button type="button" className="min-h-9 px-2 text-role-caption text-accent" onClick={() => onReplace({ ...EMPTY_FILTERS, sort: filters.sort })}>
+          <button type="button" className="wg-touch-target min-h-9 px-2 text-role-caption text-accent" onClick={() => onReplace({ ...EMPTY_FILTERS, sort: filters.sort })}>
             Clear all
           </button>
         </div>

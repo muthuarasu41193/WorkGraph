@@ -16,7 +16,7 @@ function TodoRow({ note, update, remove }: { note: Note } & Actions) {
   return (
     <li className="flex items-center gap-3 border-b border-hairline px-4 py-1 last:border-b-0">
       <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <input type="checkbox" className="size-4 accent-accent" checked={note.done} onChange={(event) => void update(note.id, { done: event.target.checked })} />
+        <input type="checkbox" className="size-5 shrink-0 accent-accent" checked={note.done} onChange={(event) => void update(note.id, { done: event.target.checked })} />
         <span className={note.done ? "text-role-body text-ink-muted line-through" : "text-role-body text-ink"}>{note.title}</span>
       </label>
       {note.due_on ? <span className="shrink-0 text-role-caption text-ink-muted">Due {note.due_on}</span> : null}

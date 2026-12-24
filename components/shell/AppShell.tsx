@@ -241,7 +241,7 @@ export function AppShell({
             </header>
             <div id="main-content" tabIndex={-1} className="min-w-0 flex-1 pb-24 outline-none md:pb-6">
               {/* Documents and Alerts print their own page heading. */}
-              {compactSearch || ["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
+              {compactSearch || /^\/(notes|tracker|onboarding)/.test(pathname) || ["WorkGraph", "Documents", "Alerts"].includes(title) ? null : <h1 className="sr-only">{title}</h1>}
               {children}
             </div>
           </div>
