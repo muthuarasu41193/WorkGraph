@@ -6,14 +6,16 @@ import { useSearchParams } from "next/navigation";
 import type { FeedDemoHint, JobPipelineCounts, RecommendedJobCard } from "../../../lib/job-dashboard";
 import DashboardHydrator from "../../dashboard/DashboardHydrator";
 import { LegalNav } from "@/components/legal/LegalDocument";
-import { resolveDashboardRouteFromSearchParams } from "@/lib/dashboard-routes";
+import { resolveDashboardRouteFromSearchParams, type DashboardRouteId } from "@/lib/dashboard-routes";
 import { useProfileNavStore } from "@/stores/profile-nav-store";
 import "../../dashboard/layout/dashboard-layout.css";
 import DashboardSectionSkeleton from "../../dashboard/DashboardSectionSkeleton";
 import { DashboardProvider } from "../../dashboard/DashboardProvider";
 import DashboardViewRouter from "../../dashboard/sections/DashboardViewRouter";
 import ProfileSaveStatus from "../ProfileSaveStatus";
-import PageHero from "@/components/design-system/PageHero";
+import { PageContainer, type PageWidth } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
+import { useDashboardNavigation } from "@/hooks/use-dashboard-navigation";
 import ProfileHero from "./ProfileHero";
 import ProfileSkills from "./ProfileSkills";
 import { JobPreferencesForm } from "@/components/preferences/JobPreferencesForm";
@@ -71,6 +73,13 @@ export type ProfileShellProps = {
   isFounder?: boolean;
 };
 
+/** Views that differ from the default page width. */
+const VIEW_WIDTHS: Partial<Record<DashboardRouteId, PageWidth>> = {
+  jobs: "wide",
+  applications: "wide",
+  settings: "reading",
+};
+
 function ProfileShellInner({
   profile,
   userId,
@@ -89,6 +98,7 @@ function ProfileShellInner({
   isFounder = false,
 }: ProfileShellProps) {
   const wgEnabled = workgraphApiEnabled();
+  const { activeRoute } = useDashboardNavigation();
   const atsJobs = useMemo(
     () => recommendedJobs.filter((j) => !j.isCommunity),
     [recommendedJobs],
@@ -126,9 +136,9 @@ function ProfileShellInner({
       home: homeDashboard,
       applications: (
         <div className="space-y-6">
-          <PageHero
+          <PageHeader
             title="Application Intelligence"
-            subtitle="Track every opportunity and maximize your response rate."
+            description="Track every opportunity and maximize your response rate."
           />
           <ApplicationsTracker userId={userId} />
         </div>
@@ -153,9 +163,9 @@ function ProfileShellInner({
       "hidden-jobs": <HiddenJobsSection />,
       profile: (
         <div className="space-y-6">
-          <PageHero
+          <PageHeader
             title="Your Profile"
-            subtitle="Keep your skills, experience, and resume data accurate for better AI matching."
+            description="Keep your skills, experience, and resume data accurate for better AI matching."
           />
           <ProfileHero profile={profile} userId={userId} />
           <ProfileSkills userId={userId} initialSkills={profile.skills} />
@@ -171,9 +181,9 @@ function ProfileShellInner({
       ),
       "resume-intelligence": (
         <div className="space-y-6">
-          <PageHero
+          <PageHeader
             title="Your resume check"
-            subtitle="Improve your interview chances by fixing the highest-impact resume issues."
+            description="Compare your genuine experience against any job. See what fits, what is missing and what to change. Nothing is made up."
           />
           <ResumeIntelligenceSection
             hasResume={Boolean(profile.resume_raw_text && profile.resume_raw_text.length >= 120)}
@@ -182,9 +192,9 @@ function ProfileShellInner({
       ),
       "cover-letters": (
         <div className="space-y-6">
-          <PageHero
+          <PageHeader
             title="Cover Letters"
-            subtitle="Write a letter from your resume, edit it, and download it as PDF, Word or text."
+            description="Write a letter from your resume, edit it, and download it as PDF, Word or text."
           />
           <CoverLetterSection
             hasResume={Boolean(profile.resume_raw_text && profile.resume_raw_text.length >= 120)}
@@ -233,11 +243,13 @@ function ProfileShellInner({
   return (
     <DashboardProvider value={dashboardValue}>
       {wgEnabled ? <DashboardHydrator /> : null}
-      <div className="wg-dash-root mx-auto w-full max-w-[1280px] px-4 py-6 lg:px-12">
-        <DashboardViewRouter sections={sections} />
-        <div className="mt-[var(--space-7)] border-t border-hairline pt-[var(--space-4)] md:hidden">
-          <LegalNav />
-        </div>
+      <div className="wg-dash-root">
+        <PageContainer width={VIEW_WIDTHS[activeRoute] ?? "default"} gap="none" className="py-6">
+          <DashboardViewRouter sections={sections} />
+          <div className="mt-[var(--space-7)] border-t border-hairline pt-[var(--space-4)] md:hidden">
+            <LegalNav />
+          </div>
+        </PageContainer>
       </div>
       <ProfileSaveStatus />
     </DashboardProvider>

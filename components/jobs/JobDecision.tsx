@@ -148,7 +148,7 @@ export function JobDecision({
           </Link>
         </div>
       ) : null}
-      <JobHeader job={item}>
+      <JobHeader job={item} titleAs="h1">
         <div className="mt-4">
           {view.stale || !job.applyUrl ? (
             <Button type="button" className="min-h-11" disabled>

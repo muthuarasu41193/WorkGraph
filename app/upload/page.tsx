@@ -1,20 +1,17 @@
 import ResumeUploader from "../../components/resume/ResumeUploader";
+import { PageContainer } from "@/components/ui/page-container";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function UploadPage() {
   return (
-    <main className="min-h-screen bg-surface px-6 py-14">
-      <div className="mx-auto w-full max-w-[600px]">
-        <div className="mb-8 text-center">
-          <p className="text-sm font-semibold tracking-wide text-wg-heading">WorkGraph</p>
-          <h1 className="mt-3 text-3xl font-semibold text-wg-heading">Upload Your Resume</h1>
-          <p className="mt-3 text-sm leading-6 text-wg-muted">
-            Our AI will parse your resume, score it for ATS compatibility, and build your
-            professional profile automatically.
-          </p>
-        </div>
-
+    <main data-touch-form className="min-h-screen bg-surface">
+      <PageContainer width="reading" className="py-8">
+        <PageHeader
+          title="Upload Your Resume"
+          description="Our AI will parse your resume, score it for ATS compatibility, and build your professional profile automatically."
+        />
         <ResumeUploader />
-      </div>
+      </PageContainer>
     </main>
   );
 }

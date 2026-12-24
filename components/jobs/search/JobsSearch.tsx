@@ -214,7 +214,7 @@ export function JobsSearch({ initial, userId, applications, hasSkills, tailorHre
       {error ? <ErrorState message={error} onRetry={retry} /> : null}
       <p className="sr-only" aria-live="polite">{announcement}</p>
 
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,28rem)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
         <div
           ref={listRef}
           className={cn("overflow-hidden rounded-card border border-hairline bg-surface-raised transition-opacity wg-split-pane", loading && result && "opacity-60")}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useDropzone } from "react-dropzone";
@@ -208,13 +209,9 @@ export default function ResumeUploader() {
         <AlertCircle className="mx-auto h-10 w-10 text-danger" />
         <p className="mt-4 text-base font-semibold text-foreground">Upload failed</p>
         <p className="mt-1 text-sm text-muted-foreground">{errorMessage}</p>
-        <button
-          type="button"
-          onClick={reset}
-          className="mt-5 rounded-lg border border-border bg-card px-4 py-2 text-sm font-medium text-foreground"
-        >
+        <Button type="button" variant="outline" size="lg" onClick={reset} className="mt-5">
           Try Again
-        </button>
+        </Button>
       </div>
     );
   }
@@ -231,13 +228,9 @@ export default function ResumeUploader() {
           <Check className="h-5 w-5 text-positive" />
         </div>
 
-        <button
-          type="button"
-          onClick={handleUpload}
-          className="mt-6 w-full rounded-[14px] bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
-        >
+        <Button type="button" size="lg" onClick={handleUpload} className="mt-6 w-full">
           Upload Resume
-        </button>
+        </Button>
       </div>
     );
   }
@@ -246,7 +239,7 @@ export default function ResumeUploader() {
     <div className="rounded-2xl border border-border bg-card p-8 shadow-sm">
       <div
         {...getRootProps()}
-        className={`cursor-pointer rounded-xl border-2 border-dashed p-10 text-center transition ${
+        className={`cursor-pointer rounded-xl border-2 border-dashed p-10 text-center transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
           isDragActive ? "border-primary bg-primary/5" : "border-border"
         }`}
       >

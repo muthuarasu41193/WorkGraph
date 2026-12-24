@@ -119,15 +119,6 @@
   -webkit-backdrop-filter: blur(12px);
 }
 
-.wg-dash-root .wg-dash-topnav button {
-  min-height: unset;
-}
-
-.wg-dash-root button,
-.wg-dash-root a[role="button"] {
-  min-height: unset;
-}
-
 .wg-dash-root .wg-dash-compact-btn {
   min-height: 36px;
 }

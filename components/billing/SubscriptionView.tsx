@@ -124,7 +124,7 @@ function Buy({ options, checkoutAvailable, priceNote, buyingOpen, extend }: Pick
         </Text>
       )}
       <Text role="caption">
-        <Link href="/pricing" className="text-accent">See what is included</Link>
+        <Link href="/pricing" className="inline-flex min-h-11 items-center text-accent">See what is included</Link>
       </Text>
     </Section>
   );
