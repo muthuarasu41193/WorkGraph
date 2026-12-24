@@ -31,18 +31,21 @@ export default async function VaultSellPage() {
   const resources = draft ? await loadResourceLinks(draft.id) : [];
 
   const admin = createSupabaseAdminClient();
-  const ready = admin ? await studioReady(admin) : false;
-  const fields = ready && admin && draft ? (await readStudioFields(admin, [draft.id])).byId.get(draft.id) : null;
+  const columnsReady = admin ? await studioReady(admin) : false;
+  const hasFacts = admin ? await factsReady(admin) : false;
+  const studioRead = columnsReady && admin && draft ? await readStudioFields(admin, [draft.id]) : null;
+  const factRead = hasFacts && admin && draft ? await readFactFields(admin, [draft.id]) : null;
+  // A draft whose values could not be read is not saved over with blanks.
   const studio = {
-    ...(fields ?? DEFAULT_STUDIO_FIELDS),
-    ready,
+    ...((draft && studioRead?.byId.get(draft.id)) || DEFAULT_STUDIO_FIELDS),
+    ready: draft ? Boolean(studioRead?.ready) : columnsReady,
     proven: await sellerIsProven(admin, user.id),
     proofread: guideProofreadEnabled(),
   };
-
-  const hasFacts = admin ? await factsReady(admin) : false;
-  const saved = hasFacts && admin && draft ? (await readFactFields(admin, [draft.id])).byId.get(draft.id) : null;
-  const facts = { ...(saved ?? EMPTY_FACTS), ready: hasFacts };
+  const facts = {
+    ...((draft && factRead?.byId.get(draft.id)) || EMPTY_FACTS),
+    ready: draft ? Boolean(factRead?.ready) : hasFacts,
+  };
 
   return (
     <PageContainer width="reading">

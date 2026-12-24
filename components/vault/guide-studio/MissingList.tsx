@@ -12,6 +12,7 @@ const FIELD_LABELS: Record<PublishField, string> = {
   experienceYears: "Years of experience",
   result: "Outcome",
   skills: "Skills",
+  processWeeks: "Weeks to result",
   rounds: "Rounds",
   summary: "Free summary",
   price: "Price",

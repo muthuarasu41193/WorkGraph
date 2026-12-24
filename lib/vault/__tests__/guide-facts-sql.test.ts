@@ -65,6 +65,9 @@ describe("guide facts in Postgres", () => {
       "city = 'call 9876543210'",
       "city = 'example.com/me'",
       "city = 'www.example'",
+      "city = E'mysite\\u034F.com'",
+      "city = E't\\uFE0F.me'",
+      "city = 'साइटे.com'",
       `city = '${"a".repeat(61)}'`,
     ]) {
       await assert.rejects(as("authenticated", `update public.vault_experiences set ${change}`), /check/, change);

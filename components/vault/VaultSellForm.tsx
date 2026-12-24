@@ -26,7 +26,6 @@ import {
   cityProblem,
   isExperienceYears,
   isProcessWeeks,
-  PROCESS_WEEKS_MAX,
   publishProblems,
   type GuideFacts,
   type InterviewMode,
@@ -86,6 +85,7 @@ const FIELD_AT: Record<PublishField, { step: number; id: string }> = {
   experienceYears: { step: 1, id: "experience-years" },
   result: { step: 1, id: "result" },
   skills: { step: 1, id: "skills" },
+  processWeeks: { step: 1, id: "process-weeks" },
   rounds: { step: 2, id: "round-0-name" },
   summary: { step: 5, id: "free-summary" },
   price: { step: 5, id: "price" },
@@ -272,6 +272,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
       interviewMode: (interviewMode || null) as InterviewMode | null,
       city,
       skills: parseSkills(),
+      processWeeks: numberOrNull(processWeeks),
       summary,
       rounds: roundsData,
       priceProblem,
@@ -553,11 +554,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                   onAppliedVia={setAppliedVia}
                   processWeeks={processWeeks}
                   onProcessWeeks={setProcessWeeks}
-                  weeksProblem={
-                    processWeeks.trim() && !isProcessWeeks(numberOrNull(processWeeks))
-                      ? `Enter whole weeks, from 0 to ${PROCESS_WEEKS_MAX}.`
-                      : null
-                  }
+                  weeksProblem={problems.find((problem) => problem.field === "processWeeks")?.message}
                 />
               ) : null}
             </>

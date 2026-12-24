@@ -67,16 +67,28 @@ export function isProcessWeeks(value: unknown): value is number {
 
 // A city is a few words of letters, so anything else is refused rather than hunted for.
 const CITY_CHARACTERS = /^[\p{L}\p{M}\s.,'’()-]*$/u;
-/** "mysite.in" and "t.me" read as addresses. "St. Louis" does not. */
-const CITY_DOMAIN = /\p{L}\.\p{L}{2,}/u;
+/** Characters that show as nothing, and so can split an address apart unseen. */
+const CITY_HIDDEN = /\p{Default_Ignorable_Code_Point}/u;
+/** "St.Louis" is a place, so these prefixes are set aside before looking for addresses. */
+const CITY_ABBREVIATION = /\b(St|Mt|Ft|Dr)\.(?=\p{Lu})/gu;
+/** "mysite.in", "t.me", "mysite .com" and "at yahoo com" all read as addresses. */
+const CITY_DOMAIN = /[\p{L}\p{M}]\.\p{L}{2,}|[\p{L}\p{M}]\s*\.\s*(com|in|me|io|co|ly|net|org)\b|\bat\s+\p{L}+\s+com\b/iu;
 const CITY_CONTACT =
-  /\bdot\s*(com|in|me|io|co|net|org)\b|\b(whats\s*app|telegram|instagram|linkedin|gmail|e-?mail|call|dm)\b/i;
+  /\bdot\s*(com|in|me|io|co|net|org)\b|\b(whats\s*app|telegram|instagram|linkedin|gmail|yahoo|hotmail|outlook|e-?mail|call|dm)\b/i;
+/** Four or more number words in a row spell out a phone number. */
+const CITY_SPELT_NUMBER = /(\b(zero|one|two|three|four|five|six|seven|eight|nine)\b\W*){4}/i;
 
 /** Null for a blank city: whether one is required is decided at publish. */
 export function cityProblem(city: string): string | null {
   const value = city.trim();
   if (value.length > CITY_MAX) return `Keep the city under ${CITY_MAX} characters.`;
-  if (!CITY_CHARACTERS.test(value) || CITY_DOMAIN.test(value) || CITY_CONTACT.test(value)) {
+  const unsafe =
+    !CITY_CHARACTERS.test(value) ||
+    CITY_HIDDEN.test(value) ||
+    CITY_DOMAIN.test(value.replace(CITY_ABBREVIATION, "$1 ")) ||
+    CITY_CONTACT.test(value) ||
+    CITY_SPELT_NUMBER.test(value);
+  if (unsafe) {
     return "Write only the city name, or Remote. No numbers, links or contact details.";
   }
   return null;
@@ -109,6 +121,7 @@ export type PublishField =
   | "experienceYears"
   | "result"
   | "skills"
+  | "processWeeks"
   | "rounds"
   | "summary"
   | "price"
@@ -130,6 +143,8 @@ export type PublishGuide = {
   skills: string[];
   summary: string;
   rounds: VaultRound[];
+  /** Optional: only a value that could not be saved is a problem. */
+  processWeeks?: number | null;
   priceProblem: string | null;
   agreed: boolean;
 };
@@ -170,6 +185,12 @@ export function publishProblems(
     ["experienceYears", factsReady ? yearsProblem(guide.experienceYears) : null],
     ["result", guide.result ? null : 'Choose an outcome. "Prefer not to say" counts.'],
     ["skills", guide.skills.some((skill) => skill.trim()) ? null : "Add at least one skill."],
+    [
+      "processWeeks",
+      !factsReady || guide.processWeeks == null || isProcessWeeks(guide.processWeeks)
+        ? null
+        : `Enter whole weeks, from 0 to ${PROCESS_WEEKS_MAX}, or leave it blank.`,
+    ],
     ["rounds", roundsContentProblem(studioReady ? guide.guideType : null, guide.rounds)],
     ["summary", studioReady ? freeSummaryProblem(guide.summary) : null],
     ["price", guide.priceProblem],

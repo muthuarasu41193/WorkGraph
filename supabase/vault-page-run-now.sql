@@ -23,7 +23,9 @@ alter table public.vault_experiences
     and (applied_via is null or applied_via in ('job_site', 'referral', 'campus', 'recruiter', 'other'))
     and char_length(city) <= 60
     and city !~ '[0-9@/:_]'
-    and city !~* '(www\.|[a-z]\.(com|in|io|me|ly|co|gg|gle|app|net|org|dev|link))'
+    and city !~* '(www\.|[^ .]\.(com|in|io|me|ly|co|gg|gle|app|net|org|dev|link))'
+    -- Characters that show as nothing, and so can split an address apart unseen.
+    and city !~ '[\u00ad\u034f\u180e\u200b-\u200f\u2060-\u2064\ufe00-\ufe0f\ufeff]'
   );
 
 grant select (experience_years, interview_mode, city, applied_via, process_weeks)

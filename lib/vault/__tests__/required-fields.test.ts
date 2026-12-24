@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { cityProblem, EMPTY_FACTS, factLabels, publicFacts, publishProblems, type PublishGuide } from "../required-fields";
@@ -86,6 +87,11 @@ describe("what a guide needs before it is published", () => {
     assert.deepEqual(fields({ rounds, summary: "" }, { studioReady: false }), []);
   });
 
+  it("names an optional number it could not save, so it is not dropped quietly", () => {
+    assert.deepEqual(fields({ processWeeks: 3 }), []);
+    assert.deepEqual(fields({ processWeeks: 200 }), ["processWeeks"]);
+  });
+
   it("does not ask for fields the database cannot hold yet", () => {
     assert.deepEqual(fields({ experienceYears: null, interviewMode: null, city: "" }, { factsReady: false }), []);
   });
@@ -93,7 +99,7 @@ describe("what a guide needs before it is published", () => {
 
 describe("city", () => {
   it("accepts place names and Remote", () => {
-    for (const city of ["Remote", "Pune", "New Delhi", "St. Louis", "Thiruvananthapuram", "पुणे", "Bengaluru (Whitefield)", "Coimbatore, Tamil Nadu"]) {
+    for (const city of ["Remote", "Pune", "New Delhi", "St. Louis", "St.Louis", "Mt.Abu", "Thiruvananthapuram", "पुणे", "Bengaluru (Whitefield)", "Coimbatore, Tamil Nadu"]) {
       assert.equal(cityProblem(city), null, city);
     }
   });
@@ -112,6 +118,15 @@ describe("city", () => {
       "ravi at gmail dot com",
       "whatsapp me",
       "A".repeat(61),
+      "mysite\u034F.com",
+      "t\uFE0F.me",
+      "Pune\u200B",
+      "साइटे.com",
+      "mysite .com",
+      "mysite. com",
+      "ravi at yahoo com",
+      "ravi at hotmail",
+      "nine eight seven six five",
     ]) {
       assert.ok(cityProblem(city), city);
     }
@@ -153,5 +168,13 @@ describe("fact labels", () => {
     assert.deepEqual(factLabels({ ...EMPTY_FACTS, experienceYears: 0, processWeeks: 0 }, { all: true }), [
       "Fresher at the time", "Under a week to result",
     ]);
+  });
+});
+
+describe("the sell page", () => {
+  it("turns saving off when a draft's stored values could not be read", () => {
+    const page = readFileSync(new URL("../../../app/interview-vault/sell/page.tsx", import.meta.url), "utf8");
+    assert.match(page, /ready: draft \? Boolean\(factRead\?\.ready\) : hasFacts/);
+    assert.match(page, /ready: draft \? Boolean\(studioRead\?\.ready\) : columnsReady/);
   });
 });
