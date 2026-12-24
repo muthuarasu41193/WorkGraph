@@ -43,6 +43,7 @@ export default async function VaultExperiencePage({ params }: PageProps) {
       preview={view.preview}
       previewOpening={view.preview_opening}
       guideType={view.guide_type}
+      facts={view.facts}
       resources={resources}
       resourceCount={resourceCount}
       fullContent={view.full_content}

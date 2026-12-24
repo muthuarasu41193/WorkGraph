@@ -5,6 +5,8 @@ import { getSessionUser } from "@/lib/auth/session-server";
 import { getSellerDraft } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { loadResourceLinks } from "@/lib/vault/resources-store";
+import { factsReady, readFactFields } from "@/lib/vault/facts-store";
+import { EMPTY_FACTS } from "@/lib/vault/required-fields";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { guideProofreadEnabled } from "@/lib/vault/proofread";
 import { DEFAULT_STUDIO_FIELDS, readStudioFields, sellerIsProven, studioReady } from "@/lib/vault/studio-store";
@@ -38,9 +40,13 @@ export default async function VaultSellPage() {
     proofread: guideProofreadEnabled(),
   };
 
+  const hasFacts = admin ? await factsReady(admin) : false;
+  const saved = hasFacts && admin && draft ? (await readFactFields(admin, [draft.id])).byId.get(draft.id) : null;
+  const facts = { ...(saved ?? EMPTY_FACTS), ready: hasFacts };
+
   return (
     <PageContainer width="reading">
-      <VaultSellForm initialDraft={draft} initialResources={resources} studio={studio} />
+      <VaultSellForm initialDraft={draft} initialResources={resources} studio={studio} facts={facts} />
     </PageContainer>
   );
 }

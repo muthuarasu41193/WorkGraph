@@ -1,8 +1,8 @@
 "use client";
 
+import { FieldLabel, Need } from "@/components/vault/guide-studio/FieldMeta";
 import { ProofreadButton } from "@/components/vault/guide-studio/ProofreadButton";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { formatChargeLine, formatInr } from "@/lib/billing/inr";
 import type { VaultRound } from "@/lib/vault";
@@ -17,7 +17,10 @@ function bandText(type: GuideType, proven: boolean): string {
 export function GuideTypePicker(props: { value: GuideType; proven: boolean; onChange: (type: GuideType) => void }) {
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">What are you writing?</legend>
+      <legend className="text-sm font-medium">
+        What are you writing?
+        <Need required />
+      </legend>
       {GUIDE_TYPES.map((type) => (
         <label key={type} className="flex items-start gap-2 text-sm">
           <input
@@ -45,12 +48,16 @@ export function FreeSummary(props: {
   onChange: (value: string) => void;
   rounds: VaultRound[];
   proofread: boolean;
+  /** Shown when the summary is still too short at publish. */
+  missing?: string | null;
 }) {
-  const problem = summaryProblem(props.value);
+  const problem = summaryProblem(props.value) ?? props.missing;
   const preview = buildFreePreview(props.value, props.rounds);
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="free-summary">Free summary</Label>
+      <FieldLabel htmlFor="free-summary" required>
+        Free summary
+      </FieldLabel>
       <Textarea
         id="free-summary"
         rows={4}
@@ -87,7 +94,9 @@ export function PriceField(props: {
   const band = priceBandFor(props.guideType, props.proven);
   return (
     <div className="space-y-1.5">
-      <Label htmlFor="price">Price (INR, before GST)</Label>
+      <FieldLabel htmlFor="price" required>
+        Price (INR, before GST)
+      </FieldLabel>
       <Input
         id="price"
         type="number"
