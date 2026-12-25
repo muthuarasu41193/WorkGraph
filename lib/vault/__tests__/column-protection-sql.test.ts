@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { after, before, describe, it } from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 
-import { VAULT_BODY_COLUMNS, VAULT_ROW_SELECT } from "../guide-body";
+import { VAULT_BODY_COLUMNS, VAULT_ROW_SELECT, VAULT_SERVER_COLUMNS } from "../guide-body";
 
 const root = join(import.meta.dirname, "../../..");
 const MIGRATIONS = [
@@ -21,7 +21,7 @@ const SERVER_ONLY = ["removed_at", "view_count", "sales_count", "avg_rating"];
 
 /** Supabase starts every new public table with full rights for these roles. */
 function setup(): string {
-  const columns = [...VAULT_ROW_SELECT.split(","), ...VAULT_BODY_COLUMNS]
+  const columns = [...VAULT_ROW_SELECT.split(","), ...VAULT_SERVER_COLUMNS]
     .map((name) => `${name} text`)
     .join(", ");
   return `
