@@ -65,6 +65,33 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
     }
   }
 
+  const [hidingId, setHidingId] = useState<string | null>(null);
+
+  async function hideGuide(id: string, name: string) {
+    const question = `Hide "${name}" from sale? No one new can buy it. People who bought it keep access.`;
+    if (!window.confirm(question)) return;
+    setHidingId(id);
+    try {
+      const res = await fetch(`/api/vault/experiences/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "archived" }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not hide the guide");
+      setExperiences((prev) => prev.map((exp) => (exp.id === id ? { ...exp, live: false, hidden: true } : exp)));
+      toast({ title: "Guide hidden from sale", variant: "success" });
+    } catch (err) {
+      toast({
+        title: "Could not hide the guide",
+        description: err instanceof Error ? err.message : "Try again",
+        variant: "error",
+      });
+    } finally {
+      setHidingId(null);
+    }
+  }
+
   async function markGuideCurrent(id: string) {
     setConfirmingId(id);
     try {
@@ -217,7 +244,7 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                     ) : null}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {exp.published_at ? (
+                    {exp.live ? (
                       <Button
                         type="button"
                         variant="outline"
@@ -229,6 +256,25 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                       </Button>
                     ) : null}
                     {exp.live ? <CopyShareLink path={guidePath(exp.id)} /> : null}
+                    {exp.live || exp.hidden ? (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link href={`/interview-vault/sell?id=${exp.id}`}>
+                          {exp.hidden ? "Edit or sell again" : "Edit guide"}
+                        </Link>
+                      </Button>
+                    ) : null}
+                    {exp.live ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        disabled={hidingId === exp.id}
+                        aria-label={`Hide ${exp.company || "Untitled"} from sale`}
+                        onClick={() => void hideGuide(exp.id, exp.company || "Untitled")}
+                      >
+                        {hidingId === exp.id ? "Hiding…" : "Hide from sale"}
+                      </Button>
+                    ) : null}
                     {!exp.published_at ? (
                       <>
                         <Button variant="outline" size="sm" asChild>
@@ -247,7 +293,7 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                       </>
                     ) : null}
                     <Badge variant={exp.published_at ? "default" : "secondary"}>
-                      {exp.published_at ? "Published" : "Draft"}
+                      {exp.hidden ? "Hidden" : exp.published_at ? "Published" : "Draft"}
                     </Badge>
                   </div>
                 </li>

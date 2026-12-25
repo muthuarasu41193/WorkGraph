@@ -5,6 +5,7 @@ import { getSessionUser } from "@/lib/auth/session-server";
 import { getSellerDraft } from "@/lib/vault-server";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { loadResourceLinks } from "@/lib/vault/resources-store";
+import { listingState } from "@/lib/vault/listing";
 import { factsReady, readFactFields } from "@/lib/vault/facts-store";
 import { EMPTY_FACTS } from "@/lib/vault/required-fields";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -58,7 +59,10 @@ export default async function VaultSellPage({
 
   return (
     <PageContainer width="reading">
-      <VaultSellForm key={draft?.id ?? "new"} initialDraft={draft} initialResources={resources} studio={studio} facts={facts} />
+      <VaultSellForm
+        key={draft?.id ?? "new"}
+        listing={draft ? listingState(draft) : "draft"}
+        initialDraft={draft} initialResources={resources} studio={studio} facts={facts} />
     </PageContainer>
   );
 }

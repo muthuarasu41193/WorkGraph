@@ -434,6 +434,11 @@ export default function VaultExperienceDetail({
           staleLabel={freshness.staleLabel}
         />
 
+        {experience.status !== "published" && experience.published_at && !experience.removed_at ? (
+          <p className="text-sm text-caution" role="status">
+            This guide is no longer on sale. People who bought it can still read it.
+          </p>
+        ) : null}
         <VaultEvidenceLabelChips labels={evidenceLabels} />
         <p className="text-xs text-muted-foreground">{VAULT_EVIDENCE_LABELS_DISCLAIMER}</p>
         {experience.removed_at ? (

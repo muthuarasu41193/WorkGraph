@@ -19,6 +19,7 @@ import {
   sellerIsProven,
 } from "@/lib/vault/studio-store";
 import { sanitizeGuideHtml } from "@/lib/vault/safe-html";
+import { buyerKeepsAccess, editRefusal, listingState, rulesStatus } from "@/lib/vault/listing";
 import {
   buildFullContent,
   buildAutoPreview,
@@ -308,13 +309,29 @@ export async function getExperienceById(id: string): Promise<VaultExperience | n
 
   const { data, error } = await supabase.from("vault_experiences").select(VAULT_ROW_SELECT).eq("id", id).maybeSingle();
   if (error) throw new VaultApiError(error.message, 500);
-  if (!data) return null;
+  if (!data) return user ? getHiddenPurchase(id, user.id) : null;
 
   const experience = await toExperience(supabase, data);
   if (experience.status !== "published" && experience.seller_id !== user?.id) {
     return null;
   }
   return experience;
+}
+
+/**
+ * A guide hidden from sale, for someone who paid for it. The database shows
+ * unpublished rows to the seller only, so the server reads it after checking
+ * the viewer's own purchase.
+ */
+async function getHiddenPurchase(id: string, userId: string): Promise<VaultExperience | null> {
+  const admin = createSupabaseAdminClient();
+  const purchase = admin ? await getVaultPurchase(id, userId) : null;
+  if (!admin || purchase?.payment_status !== "verified") return null;
+
+  const { data, error } = await admin.from("vault_experiences").select(VAULT_ROW_SELECT).eq("id", id).maybeSingle();
+  if (error) throw new VaultApiError(error.message, 500);
+  const row = data as { status: string; published_at: string | null } | null;
+  return row && buyerKeepsAccess(row, purchase.payment_status) ? toExperience(admin, data) : null;
 }
 
 export type VaultPurchaseLookup = {
@@ -561,7 +578,7 @@ export async function updateExperienceForSeller(
   const reader = createSupabaseAdminClient() ?? supabase;
   const { data: existing, error: fetchError } = await reader
     .from("vault_experiences")
-    .select("price_inr, company, role, status, skills, difficulty, result, interview_date, seller_id")
+    .select("price_inr, company, role, status, published_at, skills, difficulty, result, interview_date, seller_id")
     .eq("id", id)
     .maybeSingle();
 
@@ -570,20 +587,25 @@ export async function updateExperienceForSeller(
     throw new VaultApiError("Experience not found", 404);
   }
 
+  const stored = existing as { status: string; published_at: string | null; price_inr: number };
+  const refusal = editRefusal(stored, input);
+  if (refusal) throw new VaultApiError(refusal, 400);
+  const judged = { ...existing, status: rulesStatus(stored, input.status) };
+
   // Price band and template checks, before anything is saved.
   const readStudio = async () => {
     const studio = await loadStudioFields(reader, [id]);
     return { ready: studio.ready, fields: studio.byId.get(id) };
   };
   const storedRounds = async () => (await attachGuideBodies(reader, [{ id }], ["rounds_data"]))[0]?.rounds_data;
-  const rules = await checkStudioRules(input, existing as StoredGuide, {
+  const rules = await checkStudioRules(input, judged as unknown as StoredGuide, {
     studio: readStudio,
     proven: () => sellerIsProven(createSupabaseAdminClient(), user.id),
     storedRounds,
   });
   if (!rules.ok) throw new VaultApiError(rules.error, 400);
   // Required fields at the move to published, and the guide facts.
-  const facts = await checkFactRules(input, existing as FactStoredGuide, {
+  const facts = await checkFactRules(input, judged as unknown as FactStoredGuide, {
     facts: async () => {
       const found = await loadFactFields(reader, [id]);
       return { ready: found.ready, fields: found.byId.get(id) };
@@ -622,7 +644,8 @@ export async function updateExperienceForSeller(
       }
       const nowIso = new Date().toISOString();
       patch.status = input.status;
-      patch.published_at = nowIso;
+      // Hiding and selling again must not move a guide up the newest list.
+      patch.published_at = stored.published_at ?? nowIso;
       patch.content_confirmed_at = nowIso;
       patch.attestation_accepted_at = nowIso;
       patch.attestation_version = attestation.version;
@@ -714,7 +737,8 @@ export async function submitVaultGuideReport(input: {
   }
 
   const experience = await getExperienceById(input.experienceId);
-  if (!experience || experience.status !== "published" || experience.removed_at) {
+  // Buyers of a hidden guide can still report it.
+  if (!experience || listingState(experience) === "draft" || experience.removed_at) {
     throw new VaultApiError("Guide not found.", 404);
   }
 
@@ -805,23 +829,24 @@ export async function adminUpdateVaultGuideReportStatus(input: {
   };
 }
 
-/** The named draft, or the one changed last. */
+/** The draft changed last, or the named guide of the seller's in any state but deleted. */
 export async function getSellerDraft(userId: string, draftId?: string): Promise<VaultExperience | null> {
   const supabase = await requireSupabase();
   // userId must be the signed-in user.
   let query = sellerReader(supabase)
     .from("vault_experiences")
     .select(VAULT_ROW_SELECT)
-    .eq("seller_id", userId)
-    .eq("status", "draft");
-  if (draftId) query = query.eq("id", draftId);
+    .eq("seller_id", userId);
+  query = draftId ? query.eq("id", draftId).is("removed_at", null) : query.eq("status", "draft");
   const { data, error } = await query
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
 
   if (error) throw new VaultApiError(error.message, 500);
-  return data ? toExperience(supabase, data) : null;
+  if (!data) return null;
+  const experience = await toExperience(supabase, data);
+  return listingState(experience) === "deleted" ? null : experience;
 }
 
 export async function purchaseExperience(experienceId: string): Promise<VaultPurchaseResult> {
@@ -1277,14 +1302,19 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
   // userId must be the signed-in user.
   const { data: experiences, error: expError } = await sellerReader(supabase)
     .from("vault_experiences")
-    .select(VAULT_LIST_SELECT)
+    // The list columns leave out status, which tells live, hidden and draft apart.
+    .select(`${VAULT_LIST_SELECT},status`)
     .eq("seller_id", userId)
-    .in("status", ["published", "draft"])
+    .in("status", ["published", "draft", "archived"])
     .order("updated_at", { ascending: false });
 
   if (expError) throw new VaultApiError(expError.message, 500);
 
-  const experienceIds = (experiences ?? []).map((e) => (e as { id: string }).id);
+  // Deleted drafts are left out; hidden guides stay, with their sales.
+  const kept = (experiences ?? []).filter(
+    (e) => listingState(e as { status: string; published_at: string | null }) !== "deleted",
+  );
+  const experienceIds = kept.map((e) => (e as { id: string }).id);
 
   // Verified purchases only — pending intents must not inflate earnings or sales.
   let purchases: Array<{ experience_id: string; amount_inr: number; created_at: string }> = [];
@@ -1305,7 +1335,7 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
     earningsByExperience.set(p.experience_id, (earningsByExperience.get(p.experience_id) ?? 0) + p.amount_inr);
   }
 
-  const sellerRows = await withBodies(supabase, (experiences ?? []) as Record<string, unknown>[]);
+  const sellerRows = await withBodies(supabase, kept as Record<string, unknown>[]);
   const sellerExperiences = sellerRows.map((row) => mapVaultExperienceRow(row));
   const verificationRecords = await loadContributorVerifications(
     [userId],
@@ -1316,7 +1346,8 @@ export async function getSellerDashboard(userId: string): Promise<VaultDashboard
     const item = mapListItem(row, verificationRecords);
     // An unpublished guide can keep its publish date, so the status decides.
     const live = row.status === "published" && !row.removed_at;
-    return { ...item, earnings_inr: earningsByExperience.get(item.id) ?? 0, live };
+    const hidden = listingState(row as { status: string; published_at: string | null }) === "hidden";
+    return { ...item, earnings_inr: earningsByExperience.get(item.id) ?? 0, live, hidden };
   });
 
   const total_earnings_inr = purchases.reduce((sum, p) => sum + p.amount_inr, 0);
