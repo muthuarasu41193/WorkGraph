@@ -3,6 +3,7 @@ import { parseVaultPaymentStatus } from "@/lib/vault";
 
 import { BillingError } from "./errors";
 import type { VaultListingForOrder, VaultPurchaseForOrder } from "./vault-order";
+import { settlesPayments } from "@/lib/vault/listing";
 
 function admin() {
   const client = createSupabaseAdminClient();
@@ -15,18 +16,19 @@ function admin() {
 export async function loadVaultListingForOrder(experienceId: string): Promise<VaultListingForOrder | null> {
   const { data, error } = await admin()
     .from("vault_experiences")
-    .select("id, seller_id, status, price_inr")
+    .select("id, seller_id, status, price_inr, published_at")
     .eq("id", experienceId)
     .maybeSingle();
   if (error) {
     throw new BillingError("Could not start the payment. Please try again.", 500, "vault_lookup_failed");
   }
   if (!data) return null;
-  const row = data as { id: string; seller_id: string; status: string; price_inr: number };
+  const row = data as { id: string; seller_id: string; status: string; price_inr: number; published_at: string | null };
   return {
     id: row.id,
     sellerId: row.seller_id,
     status: row.status,
+    publishedAt: row.published_at,
     priceInr: Number(row.price_inr ?? 0),
   };
 }
@@ -116,7 +118,8 @@ export async function attachVaultOrderReference(input: {
 
 export async function readVaultListingPriceInr(experienceId: string): Promise<number | null> {
   const listing = await loadVaultListingForOrder(experienceId);
-  if (!listing || listing.status !== "published") return null;
+  // Also after the seller hid it: the order was made while it was on sale.
+  if (!listing || !settlesPayments({ status: listing.status, published_at: listing.publishedAt ?? null })) return null;
   return listing.priceInr;
 }
 

@@ -144,9 +144,25 @@ export default function PayoutDetailsForm({ details, rules }: Props) {
             {copy.acceptRules}
           </label>
           {errors.acceptRules ? <p className="text-xs text-caution">{errors.acceptRules}</p> : null}
-          <Button type="submit" disabled={busy}>
-            {busy ? copy.saving : copy.save}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" disabled={busy}>
+              {busy ? copy.saving : copy.save}
+            </Button>
+            {details ? (
+              <Button
+                type="button"
+                variant="ghost"
+                disabled={busy}
+                onClick={() => {
+                  setErrors({});
+                  setMethod(details.method);
+                  setEditing(false);
+                }}
+              >
+                Cancel
+              </Button>
+            ) : null}
+          </div>
         </form>
       )}
     </section>

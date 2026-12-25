@@ -7,6 +7,8 @@ export type VaultListingForOrder = {
   sellerId: string;
   status: string;
   priceInr: number;
+  /** Set once the guide has been on sale. */
+  publishedAt?: string | null;
 };
 
 export type VaultPurchaseForOrder = {

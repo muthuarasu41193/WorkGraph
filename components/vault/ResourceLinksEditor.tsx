@@ -6,30 +6,44 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MAX_RESOURCES, type ResourceLink } from "@/lib/vault/resources";
 
-/** The seller's buyer-only links. Saves when a field is left or a link is removed. */
+/** Writes the links to the guide. Returns why it failed, or null. */
+export async function saveResourceLinks(guideId: string, links: ResourceLink[]): Promise<string | null> {
+  const filled = links.filter((link) => link.title.trim() || link.url.trim());
+  try {
+    const res = await fetch(`/api/vault/experiences/${guideId}/resources`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ links: filled }),
+    });
+    const data = (await res.json()) as { ok?: boolean; error?: string };
+    return res.ok && data.ok ? null : (data.error ?? "Could not save your links.");
+  } catch {
+    return "Could not save your links.";
+  }
+}
+
+/**
+ * The seller's buyer-only links. On a draft they save when a field is left or a
+ * link is removed; on a published guide the page's Save button writes them.
+ */
 export function ResourceLinksEditor({
   links,
   onChange,
   ensureDraft,
+  saveAsYouGo = true,
 }: {
   links: ResourceLink[];
   onChange: (links: ResourceLink[]) => void;
   ensureDraft: () => Promise<string>;
+  saveAsYouGo?: boolean;
 }) {
   const [status, setStatus] = useState("");
 
   async function save(next: ResourceLink[]) {
-    const filled = next.filter((link) => link.title.trim() || link.url.trim());
+    if (!saveAsYouGo) return;
     try {
-      const id = await ensureDraft();
-      const res = await fetch(`/api/vault/experiences/${id}/resources`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ links: filled }),
-      });
-      const data = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not save your links.");
-      setStatus("Links saved.");
+      const problem = await saveResourceLinks(await ensureDraft(), next);
+      setStatus(problem ?? "Links saved.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Could not save your links.");
     }
@@ -67,7 +81,8 @@ export function ResourceLinksEditor({
           />
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
+            aria-label={`Remove link ${index + 1}`}
             onClick={() => {
               const next = links.filter((_, i) => i !== index);
               onChange(next);

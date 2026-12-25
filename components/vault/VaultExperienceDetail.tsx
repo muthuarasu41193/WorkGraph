@@ -164,10 +164,10 @@ export default function VaultExperienceDetail({
   const [purchasing, setPurchasing] = useState(false);
   const [loadScript, setLoadScript] = useState(false);
   const [reviews, setReviews] = useState(initialReviews);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
+  // The buyer's own review is in the form from the start, ready to edit.
+  const [rating, setRating] = useState(() => initialReviews.find((r) => r.is_own)?.rating ?? 5);
+  const [comment, setComment] = useState(() => initialReviews.find((r) => r.is_own)?.comment ?? "");
   const [submittingReview, setSubmittingReview] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
   const [reportingId, setReportingId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState("");
   const [reviewStatus, setReviewStatus] = useState("");
@@ -288,8 +288,6 @@ export default function VaultExperienceDetail({
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Review failed");
       setReviews((prev) => [data.review, ...prev.filter((r) => !r.is_own && r.id !== data.review.id)]);
-      setComment("");
-      setEditingId(null);
       setReviewStatus("Review saved.");
       toast({ title: "Review saved", variant: "success" });
     } catch (err) {
@@ -314,7 +312,6 @@ export default function VaultExperienceDetail({
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Update failed");
       setReviews((prev) => prev.map((r) => (r.id === reviewId ? data.review : r)));
-      setEditingId(null);
       setReviewStatus("Review updated.");
       toast({ title: "Review updated", variant: "success" });
     } catch (err) {
@@ -329,6 +326,7 @@ export default function VaultExperienceDetail({
   }
 
   async function deleteReview(reviewId: string) {
+    if (!window.confirm("Delete your review?")) return;
     setSubmittingReview(true);
     try {
       const res = await fetch(
@@ -338,6 +336,8 @@ export default function VaultExperienceDetail({
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Delete failed");
       setReviews((prev) => prev.filter((r) => r.id !== reviewId));
+      setRating(5);
+      setComment("");
       setReviewStatus("Review deleted.");
       toast({ title: "Review deleted", variant: "success" });
     } catch (err) {
@@ -434,6 +434,11 @@ export default function VaultExperienceDetail({
           staleLabel={freshness.staleLabel}
         />
 
+        {experience.status !== "published" && experience.published_at && !experience.removed_at ? (
+          <p className="text-sm text-caution" role="status">
+            This guide is no longer on sale. People who bought it can still read it.
+          </p>
+        ) : null}
         <VaultEvidenceLabelChips labels={evidenceLabels} />
         <p className="text-xs text-muted-foreground">{VAULT_EVIDENCE_LABELS_DISCLAIMER}</p>
         {experience.removed_at ? (
@@ -565,30 +570,16 @@ export default function VaultExperienceDetail({
                 <Button
                   type="button"
                   onClick={() =>
-                    void (editingId ? saveEditedReview(editingId) : submitReview())
+                    void (ownReview ? saveEditedReview(ownReview.id) : submitReview())
                   }
                   disabled={submittingReview}
                 >
                   {submittingReview
                     ? "Saving review…"
-                    : editingId || ownReview
+                    : ownReview
                       ? "Save review changes"
                       : "Submit review"}
                 </Button>
-                {ownReview ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={submittingReview}
-                    onClick={() => {
-                      setEditingId(ownReview.id);
-                      setRating(ownReview.rating);
-                      setComment(ownReview.comment ?? "");
-                    }}
-                  >
-                    Load my review to edit
-                  </Button>
-                ) : null}
               </div>
             </CardContent>
           </Card>
@@ -670,7 +661,6 @@ export default function VaultExperienceDetail({
         )}
       </section>
 
-      <VaultReportForm experienceId={experience.id} isLoggedIn={isLoggedIn} />
       <VaultRefundForm
         experienceId={experience.id}
         isLoggedIn={isLoggedIn}

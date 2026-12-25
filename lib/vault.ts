@@ -167,6 +167,8 @@ export type VaultDashboardStats = {
       earnings_inr: number;
       /** Published and not removed, so its link works for anyone. */
       live: boolean;
+      /** Was on sale and the seller took it down. Buyers keep it. */
+      hidden: boolean;
     }
   >;
   sales_by_day: Array<{ date: string; sales: number; earnings_inr: number }>;

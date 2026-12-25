@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronLeft, ChevronRight, Loader2, Save } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
-import { ResourceLinksEditor } from "@/components/vault/ResourceLinksEditor";
+import { ResourceLinksEditor, saveResourceLinks } from "@/components/vault/ResourceLinksEditor";
 import type { ResourceLink } from "@/lib/vault/resources";
 import VaultRichEditor from "@/components/vault/VaultRichEditor";
 import { RoundFields } from "@/components/vault/guide-studio/RoundFields";
@@ -62,10 +62,15 @@ import {
   VAULT_CONTRIBUTOR_GUIDANCE,
 } from "@/lib/vault/attestation";
 import { cn } from "@/lib/utils";
+import { isBlankDraft, removeRoundAt } from "@/lib/vault/form-controls";
+import type { ListingState } from "@/lib/vault/listing";
+import { formatInr } from "@/lib/billing/inr";
 
 type Props = {
   initialDraft: VaultExperience | null;
   initialResources?: ResourceLink[];
+  /** "live" and "hidden" guides have been on sale: they change only on Save. */
+  listing?: ListingState;
   /** `ready` is false until the studio columns exist in the database. */
   studio: { ready: boolean; guideType: GuideType; summary: string; proven: boolean; proofread: boolean; payoutsOpen: boolean };
   /** `ready` is false until the guide facts columns exist in the database. */
@@ -112,11 +117,19 @@ function initialRounds(rounds: VaultRound[] | undefined): VaultRound[] {
   );
 }
 
-export default function VaultSellForm({ initialDraft, initialResources = [], studio, facts }: Props) {
+export default function VaultSellForm({
+  initialDraft,
+  initialResources = [],
+  listing = "draft",
+  studio,
+  facts,
+}: Props) {
+  const published = listing === "live" || listing === "hidden";
   const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
-  const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
-  const [step, setStep] = useState(initialDraft?.draft_step ?? 0);
+  /** Held in a ref so that two saves at once share one new draft. */
+  const draftId = useRef<Promise<string> | null>(initialDraft ? Promise.resolve(initialDraft.id) : null);
+  const [step, setStep] = useState(published ? 0 : (initialDraft?.draft_step ?? 0));
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,14 +175,22 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
       .slice(0, 40);
   }, [skillsText]);
 
-  const ensureDraft = useCallback(async (): Promise<string> => {
-    if (draftId) return draftId;
-    const res = await fetch("/api/vault/experiences", { method: "POST" });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error ?? "Failed to create draft");
-    setDraftId(data.experience.id);
-    return data.experience.id as string;
-  }, [draftId]);
+  const ensureDraft = useCallback((): Promise<string> => {
+    if (draftId.current) return draftId.current;
+    const created = (async () => {
+      const res = await fetch("/api/vault/experiences", { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error ?? "Failed to create draft");
+      // A reload opens this draft again instead of starting another one.
+      window.history.replaceState(null, "", `/interview-vault/sell?id=${data.experience.id}`);
+      return data.experience.id as string;
+    })();
+    draftId.current = created;
+    created.catch(() => {
+      draftId.current = null;
+    });
+    return created;
+  }, []);
 
   const savedFacts = useCallback(() => {
     const years = numberOrNull(experienceYears);
@@ -184,6 +205,10 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
   }, [experienceYears, processWeeks, interviewMode, appliedVia, city]);
 
   const saveDraft = useCallback(async (): Promise<boolean> => {
+    const texts = [company, role, level, skillsText, city, summary, questionsHtml, tipsHtml, interviewRound,
+      difficulty, result, interviewDate, rounds, experienceYears, interviewMode, appliedVia, processWeeks];
+    // Opening the page and typing nothing must not leave an empty draft behind.
+    if (!draftId.current && isBlankDraft({ texts, rounds: roundsData })) return true;
     setSaving(true);
     try {
       const id = await ensureDraft();
@@ -205,7 +230,8 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
           tips_html: tipsHtml,
           // Values the server would refuse are left out, so the rest still saves.
           ...(facts.ready ? savedFacts() : {}),
-          ...(priceProblem
+          // The price and type of a guide that has been on sale stay as they are.
+          ...(published || priceProblem
             ? {}
             : { price_inr: price, ...(studio.ready ? { guide_type: guideType } : {}) }),
           ...(studio.ready && !summaryProblem(summary) ? { preview_summary: summary } : {}),
@@ -218,7 +244,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
       return true;
     } catch (err) {
       toast({
-        title: "Auto-save failed",
+        title: published ? "Save failed" : "Auto-save failed",
         description: err instanceof Error ? err.message : "Could not save draft",
         variant: "error",
       });
@@ -248,9 +274,32 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     summary,
     studio.ready,
     step,
+    skillsText,
+    city,
+    experienceYears,
+    interviewMode,
+    appliedVia,
+    processWeeks,
+    published,
   ]);
 
+  // What a published guide would save, to tell whether anything is waiting.
+  const content = JSON.stringify([company, role, level, interviewRound, skillsText, difficulty, rounds, result,
+    interviewDate, experienceYears, interviewMode, appliedVia, city, processWeeks, roundsData, summary,
+    questionsHtml, tipsHtml, resources]);
+  const [savedContent, setSavedContent] = useState(content);
+  const unsaved = published && content !== savedContent;
+
   useEffect(() => {
+    if (!unsaved) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+
+  useEffect(() => {
+    // Buyers read a published guide, so nothing goes out until Save is pressed.
+    if (published) return;
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
       void saveDraft();
@@ -258,7 +307,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current);
     };
-  }, [saveDraft]);
+  }, [saveDraft, published]);
 
   const problems = publishProblems(
     {
@@ -302,9 +351,31 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     document.getElementById(round ? `round-${Number(round) - 1}-name` : target.id)?.focus();
   }
 
+  /** What stops a save: everything publishing needs, apart from the price and the agreement. */
+  const contentProblems = problems.filter((problem) => problem.field !== "price" && problem.field !== "agreement");
+
+  async function saveLinks(id: string): Promise<boolean> {
+    const problem = await saveResourceLinks(id, resources);
+    if (problem) toast({ title: "Links not saved", description: problem, variant: "error" });
+    return !problem;
+  }
+
+  async function saveChanges() {
+    if (contentProblems.length > 0) {
+      jumpTo(contentProblems[0]);
+      toast({ title: "Not saved", description: contentProblems[0].message, variant: "error" });
+      return;
+    }
+    const id = await ensureDraft();
+    if (!(await saveDraft()) || !(await saveLinks(id))) return;
+    setSavedContent(content);
+    toast({ title: "Changes saved", variant: "success" });
+  }
+
   async function publish() {
     setTried(true);
-    if (problems.length > 0) {
+    // A guide going back on sale keeps the price it had.
+    if (problems.some((problem) => !published || problem.field !== "price")) {
       toast({
         title: "Not ready to publish",
         description: "The list under the button shows what is still needed.",
@@ -316,6 +387,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     try {
       const id = await ensureDraft();
       if (!(await saveDraft())) return;
+      if (published && !(await saveLinks(id))) return;
       const res = await fetch(`/api/vault/experiences/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
@@ -352,8 +424,14 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     <div className="space-y-6">
       <div>
         <PageHeader
-          title="Sell your experience"
-          description="Share your interview playbook and earn when others unlock it. Drafts auto-save every few seconds."
+          title={published ? "Edit your guide" : "Sell your experience"}
+          description={
+            listing === "live"
+              ? "This guide is on sale. Buyers see your changes once you save them."
+              : listing === "hidden"
+                ? "This guide is hidden from sale. People who bought it still read it, and see your saved changes."
+                : "Share your interview playbook and earn when others unlock it. Drafts auto-save every few seconds."
+          }
         />
         <p className="mt-2 text-sm text-muted-foreground" role="note">
           Publish only firsthand, original, non-confidential content from interviews you personally
@@ -376,12 +454,16 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
             <>
               <Save className={iconClass()} /> Saved {lastSaved.toLocaleTimeString()}
             </>
+          ) : published ? (
+            unsaved ? "You have unsaved changes" : "No unsaved changes"
           ) : (
             "Draft will auto-save as you type"
           )}
         </p>
         <p className="mt-1 text-sm text-muted-foreground">
-          Fields marked required are needed to publish. A draft saves without them.
+          {published
+            ? "Fields marked required must stay filled in."
+            : "Fields marked required are needed to publish. A draft saves without them."}
         </p>
       </div>
 
@@ -422,7 +504,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
         <CardContent className="space-y-4">
           {step === 0 ? (
             <>
-              {studio.ready ? (
+              {studio.ready && !published ? (
                 <GuideTypePicker value={guideType} proven={studio.proven} onChange={changeGuideType} />
               ) : null}
               <div className="space-y-1.5">
@@ -580,7 +662,8 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
               <FieldProblem id="rounds" message={problemFor("rounds")} />
               {roundsData.map((round, i) => (
                 <RoundFields
-                  key={i}
+                  // Remounted when the list changes, so no field state moves to another round.
+                  key={`${roundsData.length}-${i}`}
                   index={i}
                   round={round}
                   proofread={studio.proofread}
@@ -588,7 +671,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                   onChange={(patch) => updateRound(i, patch)}
                   onRemove={
                     roundsData.length > 1
-                      ? () => setRoundsData((prev) => prev.filter((_, at) => at !== i))
+                      ? () => setRoundsData((prev) => removeRoundAt(prev, i))
                       : undefined
                   }
                 />
@@ -623,7 +706,12 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 placeholder="What would you do differently? Resources that helped? Insider tips?"
                 minHeight="240px"
               />
-              <ResourceLinksEditor links={resources} onChange={setResources} ensureDraft={ensureDraft} />
+              <ResourceLinksEditor
+                links={resources}
+                onChange={setResources}
+                ensureDraft={ensureDraft}
+                saveAsYouGo={!published}
+              />
             </>
           ) : null}
 
@@ -638,14 +726,22 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                   missing={problemFor("summary")}
                 />
               ) : null}
-              <PriceField
-                value={priceInr}
-                onChange={setPriceInr}
-                guideType={guideType}
-                proven={studio.proven}
-                payoutsOpen={studio.payoutsOpen}
-                problem={priceProblem}
-              />
+              {published ? (
+                <p className="text-sm">
+                  Price: {formatInr(price)} + GST. The price of a published guide cannot change.
+                </p>
+              ) : (
+                <PriceField
+                  value={priceInr}
+                  onChange={setPriceInr}
+                  guideType={guideType}
+                  proven={studio.proven}
+                  payoutsOpen={studio.payoutsOpen}
+                  problem={priceProblem}
+                />
+              )}
+              {listing === "live" ? null : (
+              <>
               <fieldset className="space-y-2 rounded-lg border p-3">
                 <legend className="px-1 text-sm font-medium">
                   Seller agreement
@@ -676,13 +772,27 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                 <FieldProblem id="agreement" message={problemFor("agreement")} />
               </fieldset>
               <Button type="button" onClick={() => void publish()} disabled={saving}>
-                Publish to marketplace
+                {listing === "hidden" ? "Put back on sale" : "Publish to marketplace"}
               </Button>
-              <MissingList problems={problems} onJump={jumpTo} />
+              <MissingList problems={published ? problems.filter((p) => p.field !== "price") : problems} onJump={jumpTo} />
+              </>
+              )}
             </>
           ) : null}
         </CardContent>
       </Card>
+
+      {published ? (
+        <Button type="button" className="w-full" onClick={() => void saveChanges()} disabled={saving || !unsaved}>
+          Save changes
+        </Button>
+      ) : null}
+      {listing === "hidden" && step < VAULT_SELL_STEPS.length - 1 ? (
+        // The agreement and the sale button are on the last step.
+        <Button type="button" variant="outline" className="w-full" onClick={() => setStep(VAULT_SELL_STEPS.length - 1)}>
+          Put back on sale
+        </Button>
+      ) : null}
 
       <div className="flex justify-between">
         <Button type="button" variant="outline" disabled={step === 0} onClick={() => setStep((s) => s - 1)}>
