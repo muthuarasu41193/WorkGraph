@@ -62,6 +62,7 @@ import {
   VAULT_CONTRIBUTOR_GUIDANCE,
 } from "@/lib/vault/attestation";
 import { cn } from "@/lib/utils";
+import { isBlankDraft, removeRoundAt } from "@/lib/vault/form-controls";
 
 type Props = {
   initialDraft: VaultExperience | null;
@@ -115,7 +116,8 @@ function initialRounds(rounds: VaultRound[] | undefined): VaultRound[] {
 export default function VaultSellForm({ initialDraft, initialResources = [], studio, facts }: Props) {
   const [resources, setResources] = useState<ResourceLink[]>(initialResources);
   const router = useRouter();
-  const [draftId, setDraftId] = useState<string | null>(initialDraft?.id ?? null);
+  /** Held in a ref so that two saves at once share one new draft. */
+  const draftId = useRef<Promise<string> | null>(initialDraft ? Promise.resolve(initialDraft.id) : null);
   const [step, setStep] = useState(initialDraft?.draft_step ?? 0);
   const [saving, setSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
@@ -162,14 +164,22 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
       .slice(0, 40);
   }, [skillsText]);
 
-  const ensureDraft = useCallback(async (): Promise<string> => {
-    if (draftId) return draftId;
-    const res = await fetch("/api/vault/experiences", { method: "POST" });
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.error ?? "Failed to create draft");
-    setDraftId(data.experience.id);
-    return data.experience.id as string;
-  }, [draftId]);
+  const ensureDraft = useCallback((): Promise<string> => {
+    if (draftId.current) return draftId.current;
+    const created = (async () => {
+      const res = await fetch("/api/vault/experiences", { method: "POST" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error ?? "Failed to create draft");
+      // A reload opens this draft again instead of starting another one.
+      window.history.replaceState(null, "", `/interview-vault/sell?id=${data.experience.id}`);
+      return data.experience.id as string;
+    })();
+    draftId.current = created;
+    created.catch(() => {
+      draftId.current = null;
+    });
+    return created;
+  }, []);
 
   const savedFacts = useCallback(() => {
     const years = numberOrNull(experienceYears);
@@ -184,6 +194,10 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
   }, [experienceYears, processWeeks, interviewMode, appliedVia, city]);
 
   const saveDraft = useCallback(async (): Promise<boolean> => {
+    const texts = [company, role, level, skillsText, city, summary, questionsHtml, tipsHtml, interviewRound,
+      difficulty, result, interviewDate, rounds, experienceYears, interviewMode, appliedVia, processWeeks];
+    // Opening the page and typing nothing must not leave an empty draft behind.
+    if (!draftId.current && isBlankDraft({ texts, rounds: roundsData })) return true;
     setSaving(true);
     try {
       const id = await ensureDraft();
@@ -248,6 +262,12 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
     summary,
     studio.ready,
     step,
+    skillsText,
+    city,
+    experienceYears,
+    interviewMode,
+    appliedVia,
+    processWeeks,
   ]);
 
   useEffect(() => {
@@ -580,7 +600,8 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
               <FieldProblem id="rounds" message={problemFor("rounds")} />
               {roundsData.map((round, i) => (
                 <RoundFields
-                  key={i}
+                  // Remounted when the list changes, so no field state moves to another round.
+                  key={`${roundsData.length}-${i}`}
                   index={i}
                   round={round}
                   proofread={studio.proofread}
@@ -588,7 +609,7 @@ export default function VaultSellForm({ initialDraft, initialResources = [], stu
                   onChange={(patch) => updateRound(i, patch)}
                   onRemove={
                     roundsData.length > 1
-                      ? () => setRoundsData((prev) => prev.filter((_, at) => at !== i))
+                      ? () => setRoundsData((prev) => removeRoundAt(prev, i))
                       : undefined
                   }
                 />

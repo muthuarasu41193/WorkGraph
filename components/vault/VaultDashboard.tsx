@@ -38,6 +38,33 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
   const [confirmingId, setConfirmingId] = useState<string | null>(null);
   const [experiences, setExperiences] = useState(dashboard.experiences);
 
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  async function deleteDraft(id: string, name: string) {
+    if (!window.confirm(`Delete the draft "${name}"? You cannot bring it back.`)) return;
+    setDeletingId(id);
+    try {
+      // Archived guides are hidden everywhere the seller or a buyer can look.
+      const res = await fetch(`/api/vault/experiences/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: "archived" }),
+      });
+      const data = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) throw new Error(data.error ?? "Could not delete the draft");
+      setExperiences((prev) => prev.filter((exp) => exp.id !== id));
+      toast({ title: "Draft deleted", variant: "success" });
+    } catch (err) {
+      toast({
+        title: "Could not delete the draft",
+        description: err instanceof Error ? err.message : "Try again",
+        variant: "error",
+      });
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   async function markGuideCurrent(id: string) {
     setConfirmingId(id);
     try {
@@ -98,7 +125,7 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
           description={`Earnings from verified purchases only, in Indian rupees before GST.${payoutNote}`}
           actions={
             <Button variant="outline" asChild>
-              <Link href="/interview-vault/sell">Create new experience</Link>
+              <Link href="/interview-vault/sell?new=1">Create new experience</Link>
             </Button>
           }
         />
@@ -169,7 +196,8 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
               {experiences.map((exp) => (
                 <li key={exp.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
                   <div className="min-w-0 space-y-1">
-                    <Link href={`/interview-vault/${exp.id}`} className="inline-flex min-h-11 items-center font-medium hover:text-primary">
+                    <Link
+                      href={exp.published_at ? `/interview-vault/${exp.id}` : `/interview-vault/sell?id=${exp.id}`} className="inline-flex min-h-11 items-center font-medium hover:text-primary">
                       {exp.company || "Untitled"} — {exp.role || "Draft"}
                     </Link>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
@@ -201,6 +229,23 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                       </Button>
                     ) : null}
                     {exp.live ? <CopyShareLink path={guidePath(exp.id)} /> : null}
+                    {!exp.published_at ? (
+                      <>
+                        <Button variant="outline" size="sm" asChild>
+                          <Link href={`/interview-vault/sell?id=${exp.id}`}>Edit draft</Link>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          disabled={deletingId === exp.id}
+                          aria-label={`Delete draft ${exp.company || "Untitled"}`}
+                          onClick={() => void deleteDraft(exp.id, exp.company || "Untitled")}
+                        >
+                          {deletingId === exp.id ? "Deleting…" : "Delete draft"}
+                        </Button>
+                      </>
+                    ) : null}
                     <Badge variant={exp.published_at ? "default" : "secondary"}>
                       {exp.published_at ? "Published" : "Draft"}
                     </Badge>

@@ -805,14 +805,17 @@ export async function adminUpdateVaultGuideReportStatus(input: {
   };
 }
 
-export async function getSellerDraft(userId: string): Promise<VaultExperience | null> {
+/** The named draft, or the one changed last. */
+export async function getSellerDraft(userId: string, draftId?: string): Promise<VaultExperience | null> {
   const supabase = await requireSupabase();
   // userId must be the signed-in user.
-  const { data, error } = await sellerReader(supabase)
+  let query = sellerReader(supabase)
     .from("vault_experiences")
     .select(VAULT_ROW_SELECT)
     .eq("seller_id", userId)
-    .eq("status", "draft")
+    .eq("status", "draft");
+  if (draftId) query = query.eq("id", draftId);
+  const { data, error } = await query
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();

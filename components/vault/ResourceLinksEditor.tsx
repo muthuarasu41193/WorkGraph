@@ -67,7 +67,8 @@ export function ResourceLinksEditor({
           />
           <Button
             type="button"
-            variant="ghost"
+            variant="outline"
+            aria-label={`Remove link ${index + 1}`}
             onClick={() => {
               const next = links.filter((_, i) => i !== index);
               onChange(next);
