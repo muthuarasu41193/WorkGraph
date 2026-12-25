@@ -98,6 +98,7 @@ export const messages = {
   contactAnother: "Send another message",
 
   announceCta: "Join the waitlist",
+  waitlistFailed: "Your email was not saved. The connection failed. Try again.",
   announceMessage: "The waitlist is open.",
 
   heroSearchFailed: "Jobs did not load. The search request failed. Try the search again.",

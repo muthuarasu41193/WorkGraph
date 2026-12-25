@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm, Controller } from "react-hook-form";
 import {
   AtSign,
@@ -237,6 +238,13 @@ function ContactForm() {
           </Label>
         </div>
       </div>
+
+      <p className="mt-4 text-xs text-fg-tertiary">
+        We store what you send so we can reply.{" "}
+        <Link className="text-brand underline underline-offset-4" href="/legal/privacy">
+          Privacy policy
+        </Link>
+      </p>
 
       {submitState === "error" && serverError && (
         <p className="mt-4 text-sm text-brand" role="alert">

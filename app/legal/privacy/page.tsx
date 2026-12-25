@@ -97,6 +97,12 @@ export default function PrivacyPolicyPage() {
                   optional contact details you add to your profile.
                 </li>
                 <li>
+                  <strong>Waitlist and contact form:</strong> the email address you put on the
+                  waitlist, and the name, email address, subject and message you send through the
+                  contact form. We use them to reply and to write to you about WorkGraph. No account
+                  is needed; email {PRIVACY_EMAIL} to have them removed.
+                </li>
+                <li>
                   <strong>Resume content:</strong> files you upload, extracted text, skills, work
                   history, education, and links (LinkedIn, GitHub, portfolio).
                 </li>
