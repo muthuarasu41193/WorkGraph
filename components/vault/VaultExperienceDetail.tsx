@@ -287,7 +287,7 @@ export default function VaultExperienceDetail({
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error ?? "Review failed");
-      setReviews((prev) => [data.review, ...prev.filter((r) => r.user_id !== data.review.user_id)]);
+      setReviews((prev) => [data.review, ...prev.filter((r) => !r.is_own && r.id !== data.review.id)]);
       setReviewStatus("Review saved.");
       toast({ title: "Review saved", variant: "success" });
     } catch (err) {

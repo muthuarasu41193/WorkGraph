@@ -7,6 +7,7 @@ import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
+import { ownReviewIds } from "@/lib/vault/own-reviews";
 import { checkGuidePrice, type GuideType } from "@/lib/vault/price-bands";
 import { buildFreePreview, normalizeRounds } from "@/lib/vault/studio";
 import { checkStudioRules, type StoredGuide } from "@/lib/vault/studio-rules";
@@ -909,18 +910,25 @@ export async function purchaseExperience(experienceId: string): Promise<VaultPur
   }
 }
 
+/**
+ * Viewers cannot read user_id or hidden_by, nor purchase_id, which a seller could
+ * match to a buyer (20261231230000_hide_listed_account_ids.sql).
+ */
+const REVIEW_SELECT = "id, experience_id, rating, comment, created_at, updated_at, hidden_at";
+
 export async function listReviewsForExperience(experienceId: string): Promise<VaultReview[]> {
   const user = await getSessionUser();
   const supabase = await requireSupabase();
   const { data, error } = await supabase
     .from("vault_reviews")
-    .select("id, experience_id, user_id, rating, comment, created_at, updated_at, purchase_id, hidden_at")
+    .select(REVIEW_SELECT)
     .eq("experience_id", experienceId)
     .order("created_at", { ascending: false });
 
   if (error) throw new VaultApiError(error.message, 500);
+  const own = await ownReviewIds(createSupabaseAdminClient() ?? supabase, experienceId, user?.id);
   return (data ?? [])
-    .map((row) => mapVaultReviewRow(row as Record<string, unknown>, { viewerId: user?.id }))
+    .map((row) => mapVaultReviewRow(row as Record<string, unknown>, { isOwn: own.has(String(row.id)) }))
     .filter((review) => !review.hidden || review.is_own);
 }
 
@@ -946,10 +954,12 @@ export async function submitReview(
   });
   if (!auth.allowed) throw new VaultApiError(auth.error, auth.status);
 
-  const { data: existing } = await supabase
+  // Viewers cannot filter on purchase_id. The purchase is the viewer's own.
+  const { data: existing } = await (createSupabaseAdminClient() ?? supabase)
     .from("vault_reviews")
     .select("id")
     .eq("purchase_id", auth.purchaseId)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (existing) {
@@ -960,11 +970,10 @@ export async function submitReview(
         comment: validated.comment,
       })
       .eq("id", (existing as { id: string }).id)
-      .eq("user_id", user.id)
-      .select("id, experience_id, user_id, rating, comment, created_at, updated_at, purchase_id, hidden_at")
+      .select(REVIEW_SELECT)
       .single();
     if (error) throw new VaultApiError(error.message, 500);
-    return mapVaultReviewRow(data as Record<string, unknown>, { viewerId: user.id });
+    return mapVaultReviewRow(data as Record<string, unknown>, { isOwn: true });
   }
 
   const { data, error } = await supabase
@@ -976,7 +985,7 @@ export async function submitReview(
       rating: validated.rating,
       comment: validated.comment,
     })
-    .select("id, experience_id, user_id, rating, comment, created_at, updated_at, purchase_id, hidden_at")
+    .select(REVIEW_SELECT)
     .single();
 
   if (error) {
@@ -985,7 +994,7 @@ export async function submitReview(
     }
     throw new VaultApiError(error.message, 500);
   }
-  return mapVaultReviewRow(data as Record<string, unknown>, { viewerId: user.id });
+  return mapVaultReviewRow(data as Record<string, unknown>, { isOwn: true });
 }
 
 export async function updateOwnReview(
@@ -1006,14 +1015,13 @@ export async function updateOwnReview(
     })
     .eq("id", reviewId)
     .eq("experience_id", experienceId)
-    .eq("user_id", user.id)
     .is("hidden_at", null)
-    .select("id, experience_id, user_id, rating, comment, created_at, updated_at, purchase_id, hidden_at")
+    .select(REVIEW_SELECT)
     .maybeSingle();
 
   if (error) throw new VaultApiError(error.message, 500);
   if (!data) throw new VaultApiError("Review not found", 404);
-  return mapVaultReviewRow(data as Record<string, unknown>, { viewerId: user.id });
+  return mapVaultReviewRow(data as Record<string, unknown>, { isOwn: true });
 }
 
 export async function deleteOwnReview(experienceId: string, reviewId: string): Promise<void> {
@@ -1023,7 +1031,6 @@ export async function deleteOwnReview(experienceId: string, reviewId: string): P
     .delete()
     .eq("id", reviewId)
     .eq("experience_id", experienceId)
-    .eq("user_id", user.id)
     .select("id")
     .maybeSingle();
   if (error) throw new VaultApiError(error.message, 500);
@@ -1042,14 +1049,16 @@ export async function submitVaultReviewReport(input: {
 
   const { data: review, error: reviewError } = await supabase
     .from("vault_reviews")
-    .select("id, user_id, hidden_at")
+    .select("id, experience_id, hidden_at")
     .eq("id", input.reviewId)
     .maybeSingle();
   if (reviewError) throw new VaultApiError("Could not submit report.", 500);
   if (!review || (review as { hidden_at: string | null }).hidden_at) {
     throw new VaultApiError("Review not found", 404);
   }
-  if ((review as { user_id: string }).user_id === user.id) {
+  const { experience_id: reviewedId } = review as { experience_id: string };
+  const own = await ownReviewIds(createSupabaseAdminClient() ?? supabase, reviewedId, user.id);
+  if (own.has(input.reviewId)) {
     throw new VaultApiError("You cannot report your own review.", 403);
   }
 
