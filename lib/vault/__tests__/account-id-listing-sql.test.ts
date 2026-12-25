@@ -41,7 +41,7 @@ const OTHER_PURCHASE = "20000000-0000-0000-0000-000000000002";
 const REVIEW = "30000000-0000-0000-0000-000000000001";
 
 /** What lib/vault-server.ts asks for. */
-const COLUMNS = "id, experience_id, rating, comment, created_at, updated_at, purchase_id, hidden_at";
+const COLUMNS = "id, experience_id, rating, comment, created_at, updated_at, hidden_at";
 
 /** The parts of a Supabase project the migrations lean on. */
 const SUPABASE = `
@@ -178,8 +178,9 @@ describe("after the fix", () => {
   });
   after(() => db.close());
 
-  it("hides reviewer and moderator ids, also from filters", async () => {
-    for (const column of ["user_id", "hidden_by"]) {
+  // A seller reads buyer_id beside each sale's id, so purchase_id would name the reviewer.
+  it("hides what names a reviewer or moderator, also from filters", async () => {
+    for (const column of ["user_id", "hidden_by", "purchase_id"]) {
       for (const [role, user] of [["anon", ""], ["authenticated", BUYER]] as const) {
         await assert.rejects(as(db, role, user, `select ${column} from public.vault_reviews`), /permission denied/);
         await assert.rejects(
@@ -208,7 +209,7 @@ describe("after the fix", () => {
   it("shows as applied in verify-live-schema.sql", async () => {
     const { rows } = await db.query<{ check_name: string; status: string }>(read("supabase/verify-live-schema.sql"));
     const mine = rows.filter((row) => /^(review ids hidden|photo )/.test(row.check_name));
-    assert.equal(mine.length, 6);
+    assert.equal(mine.length, 8);
     assert.deepEqual(mine.filter((row) => row.status !== "ok"), []);
   });
 

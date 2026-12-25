@@ -371,11 +371,12 @@ notify pgrst, 'reload schema';
 -- 6. Hide account ids that could be listed (20261231230000_hide_listed_account_ids.sql)
 -- Two ways to list account ids: reviews are public and carried the reviewer's
 -- and the moderator's id, and anyone could list the profile photo folders, which
--- are named after the account.
+-- are named after the account. purchase_id goes too: a seller reads the buyer
+-- beside each of their sales, so it named who wrote a review.
 -- Run AFTER the matching app code is deployed. Safe to run again.
 -- A column added to vault_reviews later needs its own "grant select (name)".
--- Running 20261114120000 again shows the ids again, and 20260519120000 opens
--- the photo listing again: run this file after either.
+-- Running 20260602140000 or 20261114120000 again shows the ids again, and
+-- 20260519120000 opens the photo listing again: run this file after any of them.
 --
 -- To undo: grant select on public.vault_reviews to anon, authenticated;
 --          create policy "avatars_read_public" on storage.objects
@@ -391,7 +392,7 @@ begin
     from information_schema.columns
     where table_schema = 'public'
       and table_name = 'vault_reviews'
-      and column_name not in ('user_id', 'hidden_by');
+      and column_name not in ('user_id', 'hidden_by', 'purchase_id');
 
   revoke select on public.vault_reviews from public, anon, authenticated;
   execute format('grant select (%s) on public.vault_reviews to anon, authenticated', readable);

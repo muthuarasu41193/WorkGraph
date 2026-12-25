@@ -882,8 +882,11 @@ export async function purchaseExperience(experienceId: string): Promise<VaultPur
   }
 }
 
-/** Viewers cannot read user_id or hidden_by (20261231230000_hide_listed_account_ids.sql). */
-const REVIEW_SELECT = "id, experience_id, rating, comment, created_at, updated_at, purchase_id, hidden_at";
+/**
+ * Viewers cannot read user_id or hidden_by, nor purchase_id, which a seller could
+ * match to a buyer (20261231230000_hide_listed_account_ids.sql).
+ */
+const REVIEW_SELECT = "id, experience_id, rating, comment, created_at, updated_at, hidden_at";
 
 export async function listReviewsForExperience(experienceId: string): Promise<VaultReview[]> {
   const user = await getSessionUser();
@@ -923,10 +926,12 @@ export async function submitReview(
   });
   if (!auth.allowed) throw new VaultApiError(auth.error, auth.status);
 
-  const { data: existing } = await supabase
+  // Viewers cannot filter on purchase_id. The purchase is the viewer's own.
+  const { data: existing } = await (createSupabaseAdminClient() ?? supabase)
     .from("vault_reviews")
     .select("id")
     .eq("purchase_id", auth.purchaseId)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (existing) {

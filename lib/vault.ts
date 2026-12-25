@@ -135,7 +135,6 @@ export type VaultReview = {
   comment: string | null;
   created_at: string;
   updated_at: string | null;
-  purchase_id: string | null;
   verified_purchaser: true;
   is_own: boolean;
   hidden: boolean;
@@ -347,7 +346,6 @@ export function mapVaultReviewRow(
     comment: row.comment != null ? String(row.comment) : null,
     created_at: String(row.created_at),
     updated_at: row.updated_at != null ? String(row.updated_at) : null,
-    purchase_id: row.purchase_id != null ? String(row.purchase_id) : null,
     verified_purchaser: true,
     is_own: Boolean(options?.isOwn),
     hidden,

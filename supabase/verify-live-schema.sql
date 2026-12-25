@@ -191,7 +191,7 @@ listed_ids as (
                 where c.table_schema = 'public' and c.table_name = 'vault_reviews' and c.column_name = q.name) then 'missing'
               when has_column_privilege(r.role, to_regclass('public.vault_reviews'), q.name, 'SELECT') then 'missing'
               else 'ok' end as status
-  from (values ('user_id'),('hidden_by')) q(name),
+  from (values ('user_id'),('hidden_by'),('purchase_id')) q(name),
        (values ('anon'),('authenticated')) r(role)
   union all
   -- Any read rule on the photos that does not look at who is asking allows listing.

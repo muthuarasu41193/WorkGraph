@@ -24,6 +24,7 @@ describe("reviewer account id", () => {
   it("is not part of a review sent to the page or the API", () => {
     const review = mapVaultReviewRow({ id: "r", experience_id: "e", user_id: "u", rating: 5 }, { isOwn: true });
     assert.ok(!("user_id" in review));
+    assert.ok(!("purchase_id" in review));
     assert.equal(review.is_own, true);
   });
 
@@ -31,7 +32,8 @@ describe("reviewer account id", () => {
     assert.doesNotMatch(server, /\.select\("[^"]*\buser_id\b[^"]*(rating|hidden_at)/);
     const viewerQueries = server.match(/await supabase\s*\.from\("vault_reviews"\)[^;]*;/g) ?? [];
     assert.ok(viewerQueries.length >= 5);
-    for (const query of viewerQueries) assert.doesNotMatch(query, /\.eq\("user_id"|\.select\("[^"]*user_id/);
+    assert.doesNotMatch(server.match(/const REVIEW_SELECT = "[^"]*"/)![0], /user_id|purchase_id/);
+    for (const query of viewerQueries) assert.doesNotMatch(query, /\.eq\("(user_id|purchase_id)"|\.select\("[^"]*(user_id|purchase_id)/);
   });
 
   it("tells the viewer which reviews are theirs, asking only about them", async () => {
