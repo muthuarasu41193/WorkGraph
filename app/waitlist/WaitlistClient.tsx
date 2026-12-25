@@ -2,13 +2,12 @@
 
 import { FormEvent, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { Logo } from "@/components/ui/Logo";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PRIVACY_EMAIL } from "@/lib/legal";
 import { messages } from "@/lib/messages";
-import { displayCount } from "@/lib/social-proof";
 
 const WAITLIST_EXPECTATIONS = [
   "Search the live job index without an account.",
@@ -16,16 +15,12 @@ const WAITLIST_EXPECTATIONS = [
   "We email this address when there is something to say. A date is not promised.",
 ] as const;
 
-export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
-  const searchParams = useSearchParams();
-  const isSuccess = searchParams.get("success") === "true";
+export default function WaitlistClient() {
   const [email, setEmail] = useState("");
+  const [website, setWebsite] = useState("");
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const joined = displayCount(signups);
-  const signupCopy = joined.showNumber
-    ? `${joined.display} people have already joined`
-    : joined.display;
 
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,12 +28,17 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
     setLoading(true);
 
     try {
-      // Ready for waitlist API integration
-      console.log("[waitlist] signup:", email.trim());
-      await new Promise((r) => setTimeout(r, 600));
-      window.location.href = "/waitlist?success=true";
+      const res = await fetch("/api/waitlist", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, website }),
+      });
+      const result = (await res.json()) as { ok: boolean; error?: string };
+      if (res.ok && result.ok) setSaved(true);
+      else setError(result.error ?? messages.waitlistFailed);
     } catch {
-      setError("Something went wrong. Please try again.");
+      setError(messages.waitlistFailed);
+    } finally {
       setLoading(false);
     }
   };
@@ -50,14 +50,15 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
           <Logo className="inline-flex min-h-11" />
         </div>
 
-        {isSuccess ? (
-          <div className="mt-8 text-center">
+        {saved ? (
+          <div className="mt-8 text-center" role="status">
             <CheckCircle2 className="mx-auto size-14 text-success" aria-hidden />
             <h1 className="mt-4 font-heading text-2xl font-bold text-fg-primary">
               You&apos;re on the list!
             </h1>
             <p className="mt-3 text-fg-secondary">
-              We&apos;ll email you when your spot opens. Check your inbox for a confirmation.
+              Your email is saved. We will write when there is something to say. No confirmation
+              email is sent.
             </p>
             <Link
               href="/"
@@ -72,7 +73,7 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
               Join the waitlist
             </h1>
             <p className="mt-2 text-center text-sm text-fg-tertiary">
-              {signupCopy}
+              Leave your email address. A date is not promised.
             </p>
 
             <form onSubmit={onSubmit} className="mt-8 space-y-4">
@@ -84,10 +85,22 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
                   id="waitlist-email"
                   type="email"
                   required
+                  maxLength={254}
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="min-h-11 rounded-lg"
+                />
+              </div>
+
+              <div className="hidden" aria-hidden>
+                <label htmlFor="waitlist-website">Website</label>
+                <input
+                  id="waitlist-website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
                 />
               </div>
 
@@ -107,6 +120,14 @@ export default function WaitlistClient({ signups = 0 }: { signups?: number }) {
                   <Loader2 className="absolute size-5 animate-spin" aria-hidden />
                 ) : null}
               </button>
+
+              <p className="text-xs text-fg-tertiary">
+                We store your address to write to you about WorkGraph. To have it removed, email{" "}
+                {PRIVACY_EMAIL}.{" "}
+                <Link className="text-brand underline underline-offset-4" href="/legal/privacy">
+                  Privacy policy
+                </Link>
+              </p>
             </form>
 
             <div className="mt-8 border-t border-border-default pt-6">
