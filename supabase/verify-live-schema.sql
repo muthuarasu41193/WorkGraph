@@ -182,6 +182,32 @@ seller_payouts as (
   select 'guide city check',
          case when exists (select 1 from pg_constraint where conname = 'vault_experiences_city_check')
               then 'ok' else 'missing' end
+),
+-- Account ids that could be listed (20261231230000_hide_listed_account_ids.sql).
+listed_ids as (
+  select 'review ids hidden from ' || r.role || ': ' || q.name as check_name,
+         case when not exists (
+                select 1 from information_schema.columns c
+                where c.table_schema = 'public' and c.table_name = 'vault_reviews' and c.column_name = q.name) then 'missing'
+              when has_column_privilege(r.role, to_regclass('public.vault_reviews'), q.name, 'SELECT') then 'missing'
+              else 'ok' end as status
+  from (values ('user_id'),('hidden_by')) q(name),
+       (values ('anon'),('authenticated')) r(role)
+  union all
+  -- Any read rule on the photos that does not look at who is asking allows listing.
+  select 'photo folders closed to listing',
+         case when exists (
+                select 1 from pg_policies
+                where schemaname = 'storage' and tablename = 'objects' and cmd in ('SELECT', 'ALL')
+                  and (qual = 'true' or (qual like '%avatars%' and qual not like '%uid()%')))
+              then 'missing' else 'ok' end
+  union all
+  select 'photo owner can still replace',
+         case when exists (
+                select 1 from pg_policies
+                where schemaname = 'storage' and tablename = 'objects' and cmd in ('SELECT', 'ALL')
+                  and qual like '%avatars%' and qual like '%uid()%')
+              then 'ok' else 'missing' end
 )
 select check_name, status from (
   select check_name, status from t
@@ -194,5 +220,6 @@ select check_name, status from (
   union all select check_name, status from guide_facts
   union all select check_name, status from seller_payouts
   union all select check_name, status from seller_id_hidden
+  union all select check_name, status from listed_ids
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

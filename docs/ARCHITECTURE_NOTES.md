@@ -66,7 +66,7 @@ Service role bypasses all of these policies. “Own” means `auth.uid()` matche
 | `applications` | Kanban cards (company, role, notes, contact, salary text, timeline) | **Yes** | SELECT, INSERT, UPDATE, DELETE own. Realtime enabled |
 | `vault_experiences` | Interview guides. `price_inr`. HTML and `rounds_data` on the row | Seller account id; narrative may be personal | SELECT for anon and authenticated if `published` or seller. INSERT, UPDATE, DELETE seller. RLS does **not** hide HTML; the API must omit it |
 | `vault_purchases` | Buyer, `amount_inr`, `payment_status` (`pending` / `verified` / `failed`), provider, reference | Buyer id | SELECT as buyer or as the experience’s seller. INSERT only when buyer is self **and** `payment_status = 'pending'`. No UPDATE policy |
-| `vault_reviews` | Rating and comment | User id; comment may be personal | SELECT all (anon and authenticated). INSERT own user and (free listing or **verified** purchase). UPDATE own |
+| `vault_reviews` | Rating and comment | User id; comment may be personal | SELECT visible rows (anon and authenticated), without `user_id` or `hidden_by`. INSERT own user and (free listing or **verified** purchase). UPDATE own |
 | `employer_profiles` | Company identity, slug, verification status and domain | Business contact / domain | Authenticated SELECT all rows. Anon SELECT only `verification_status = verified`. INSERT, UPDATE own. No DELETE |
 | `hiring_signals` | Employer intent (not scraped ATS jobs) | Employer content | Authenticated SELECT if `live` or owner. Anon SELECT if `live` and employer is verified. INSERT, UPDATE, DELETE owner |
 | `signal_connections` | Seeker connection, note, `fit_snapshot`, `application_snapshot` | **Yes** (snapshot is a resume package; phone excluded by comment) | SELECT and UPDATE for seeker or that signal’s employer. INSERT as seeker |
@@ -80,7 +80,7 @@ Service role bypasses all of these policies. “Own” means `auth.uid()` matche
 | `testimonials` | Consented marketing quotes | Author name and title | SELECT for anon and authenticated where `consent_given_at` is not null. No client write policy |
 | `consent_log` | Consent categories, anonymous id, optional user id, ISO country. No full IP | Quasi-identifier | RLS on. `REVOKE ALL` from `anon` and `authenticated`. No policies. Service role only |
 
-Storage (not `public` tables): `resumes` is private; authenticated SELECT, INSERT, DELETE only when the first folder is `auth.uid()`. `avatars` is public SELECT; authenticated INSERT and UPDATE in the owner folder.
+Storage (not `public` tables): `resumes` is private; authenticated SELECT, INSERT, DELETE only when the first folder is `auth.uid()`. `avatars` is a public bucket, so photo links open for anyone; authenticated SELECT (listing), INSERT and UPDATE in the owner folder only.
 
 `auth.users` is Supabase Auth, not created by these migrations. Most user tables cascade on delete from it. `POST /api/account/delete` (`lib/account/`) removes the user's storage objects, deletes or unlinks rows in `lib/account/data-map.ts`, then calls `auth.admin.deleteUser`. Payments keep the row and set `user_id` null. `consent_log` has no foreign key; deletion sets `user_id` null and keeps the audit row. `hidden_job_analytics.user_id` is set null. Service-role queries in that module filter by the session user id.
 
