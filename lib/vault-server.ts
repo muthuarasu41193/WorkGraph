@@ -22,7 +22,7 @@ import {
   readStudioFields,
   sellerIsProven,
 } from "@/lib/vault/studio-store";
-import { buyerKeepsAccess, editRefusal, listingState, rulesStatus } from "@/lib/vault/listing";
+import { buyerKeepsAccess, closedByRemoval, editRefusal, listingState, rulesStatus } from "@/lib/vault/listing";
 import {
   buildAutoPreview,
   mapVaultExperienceRow,
@@ -274,6 +274,10 @@ export async function getExperienceById(id: string): Promise<VaultExperience | n
   if (experience.status !== "published" && experience.seller_id !== user?.id) {
     return null;
   }
+  if (experience.removed_at) {
+    const purchase = user ? await getVaultPurchase(id, user.id) : null;
+    if (closedByRemoval(experience, user?.id ?? null, purchase?.payment_status ?? null)) return null;
+  }
   return experience;
 }
 
@@ -375,12 +379,6 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
     priceInr: experience.price_inr,
     purchase,
   });
-
-  // Removed guides leave browse/matches. Interim: owner + entitled purchasers may still open by ID.
-  // Purchaser refunds are handled via Milestone V4 refund requests (manual until Milestone D).
-  if (experience.removed_at && !is_owner && !unlocked) {
-    return null;
-  }
 
   if (experience.status === "published" && !experience.removed_at) {
     const priorViews = experience.view_count;

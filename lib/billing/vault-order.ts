@@ -9,6 +9,8 @@ export type VaultListingForOrder = {
   priceInr: number;
   /** Set once the guide has been on sale. */
   publishedAt?: string | null;
+  /** Set when an admin removes the guide. It stays "published". */
+  removedAt: string | null;
 };
 
 export type VaultPurchaseForOrder = {
@@ -34,7 +36,7 @@ export function resolveVaultOrderAmount(input: {
   existingPurchaseId: string | null;
 } {
   const listing = input.listing;
-  if (!listing || listing.status !== "published") {
+  if (!listing || listing.status !== "published" || listing.removedAt) {
     throw new BillingError("Experience not found.", 404, "vault_not_found");
   }
   if (listing.sellerId === input.buyerId) {
