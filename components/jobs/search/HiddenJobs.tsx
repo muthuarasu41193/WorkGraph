@@ -1,5 +1,6 @@
 "use client"
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import Link from "next/link"
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -24,6 +25,7 @@ export function HiddenJobs({ jobs, onRestore }: { jobs: DismissedJob[]; onRestor
         <ul className="mt-2 max-h-72 overflow-auto">
           {[...jobs].reverse().map((job) => (
             <li key={job.id} className="flex items-center gap-2 border-t border-hairline py-1">
+              {job.company ? <CompanyLogo company={job.company} size="sm" /> : null}
               <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="min-w-0 flex-1 py-2">
                 <span className="block truncate text-role-body-small text-ink">{job.title ?? "Job hidden earlier"}</span>
                 {job.company ? <span className="block truncate text-role-caption text-ink-muted">{job.company}</span> : null}

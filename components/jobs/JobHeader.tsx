@@ -13,7 +13,7 @@ export function JobHeader({ job, titleAs = "h2", children }: { job: JobItem; tit
   return (
     <header>
       <div className="flex items-start gap-3">
-        <CompanyLogo key={job.id} company={job.company} logoUrl={job.logoUrl} domain={job.companyDomain} size="lg" />
+        <CompanyLogo key={job.id} company={job.company} logoUrl={job.logoUrl} size="lg" />
         <div className="min-w-0 flex-1">
           <p className="text-role-body font-medium text-ink">{job.company}</p>
           <p className="text-role-caption text-ink-muted">{ageLabel(job.postedAt)} · via {formatJobSource(job.source as never)}</p>

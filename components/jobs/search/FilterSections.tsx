@@ -232,7 +232,7 @@ export function CompanySection({ filters, facets, onChange, names }: SectionProp
             checked={filters.companies.includes(company.key)}
             onChange={() => onChange({ companies: toggle(filters.companies, company.key) })}
           >
-            <CompanyLogo company={company.name} logoUrl={company.logo_url} domain={company.domain} />
+            <CompanyLogo company={company.name} logoUrl={company.logo_url} />
           </Option>
         ))}
         {key && listed.length === 0 ? (

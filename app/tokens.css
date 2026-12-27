@@ -107,6 +107,8 @@
   --z-tooltip: 70;
 
   /* Trademark marks. These are not UI colors. */
+  /* Logos sit on white in both themes, so dark brand colours stay visible. */
+  --logo-tile: #ffffff;
   --mark-google-blue: #4285f4;
   --mark-google-green: #34a853;
   --mark-google-yellow: #fbbc05;

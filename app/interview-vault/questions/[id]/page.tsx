@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackLink } from "@/components/vault/BackLink";
@@ -208,12 +209,23 @@ export default async function QuestionPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <header className="space-y-2">
         <BackLink href={back.path}>{back.label}</BackLink>
+        {company && !imported ? (
+          <p className="flex items-center gap-2 text-sm font-medium">
+            <CompanyLogo company={company.name} size="sm" />
+            {company.name}
+          </p>
+        ) : null}
         <PageHeader title={question.title} />
         <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           {imported ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
           {questionFacts(question)}
         </p>
-        {imported ? null : <p className="text-sm text-muted-foreground">{LABEL_MEANINGS[question.label]}</p>}
+        {imported ? null : (
+          <p className="text-sm text-muted-foreground">
+            {LABEL_MEANINGS[question.label]}
+            {company ? ` WorkGraph is not affiliated with ${company.name}.` : ""}
+          </p>
+        )}
       </header>
       {imported ? source ? <OpenSourceCredit question={source} /> : <OpenSourceFallbackCredit /> : null}
       {shownFree ? (

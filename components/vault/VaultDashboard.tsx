@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageHeader } from "@/components/ui/page-header";
 import { useState } from "react";
 import Link from "next/link";
@@ -225,7 +226,7 @@ export default function VaultDashboard({ dashboard, earnings, payoutsOpen, payou
                   <div className="min-w-0 space-y-1">
                     <Link
                       href={exp.published_at ? `/interview-vault/${exp.id}` : `/interview-vault/sell?id=${exp.id}`} className="inline-flex min-h-11 items-center font-medium hover:text-primary">
-                      {exp.company || "Untitled"} — {exp.role || "Draft"}
+                      <span className="flex items-center gap-2">{exp.company ? <CompanyLogo company={exp.company} size="sm" /> : null}{exp.company || "Untitled"} — {exp.role || "Draft"}</span>
                     </Link>
                     <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                       <span>{exp.view_count} views</span>

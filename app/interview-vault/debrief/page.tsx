@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
@@ -70,8 +71,9 @@ export default async function DebriefPage({ searchParams }: Props) {
                 <Link
                   key={row.id}
                   href={`/interview-vault/debrief?application=${row.id}`}
-                  className="inline-flex min-h-11 items-center rounded-full border border-hairline px-4 hover:bg-muted"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-control border border-hairline px-3 hover:bg-muted"
                 >
+                  <CompanyLogo company={row.company} size="sm" />
                   {row.company} · {row.role}
                 </Link>
               ))}

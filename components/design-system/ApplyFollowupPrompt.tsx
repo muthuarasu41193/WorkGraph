@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { useApplyFollowupStore } from "@/stores/apply-followup-store";
 import { emitNavFeedback } from "@/lib/nav-feedback-events";
 
@@ -41,7 +42,7 @@ export default function ApplyFollowupPrompt({ onMarkApplied, onSaveForLater }: P
           Did you apply to this role?
         </p>
         <p id="apply-followup-desc" className="mt-1 text-sm text-ink-subtle">
-          {active.company} · {active.title}
+          <span className="flex items-center gap-2"><CompanyLogo company={active.company} size="sm" />{active.company} · {active.title}</span>
         </p>
         <div className="mt-3 flex gap-2">
           <button type="button" onClick={() => void handleApplied()} className="apply-followup__primary">

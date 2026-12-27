@@ -1,5 +1,6 @@
 "use client"
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { useEffect, useState } from "react"
 import Link from "next/link"
 
@@ -72,7 +73,10 @@ export function CompanyPanel({ job }: { job: JobItem }) {
     <div className="space-y-6">
       {info.profile ? <Facts profile={info.profile} /> : null}
       <section>
-        <Text as="h3" role="subheading">Other open roles at {job.company}</Text>
+        <div className="flex items-center gap-2">
+          <CompanyLogo company={job.company} size="sm" />
+          <Text as="h3" role="subheading">Other open roles at {job.company}</Text>
+        </div>
         {info.roles.length ? (
           <ul className="mt-2">
             {info.roles.map((role) => (

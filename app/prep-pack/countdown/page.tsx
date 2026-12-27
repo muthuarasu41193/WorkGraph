@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageHeader } from "@/components/ui/page-header";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -301,7 +302,8 @@ export default async function CountdownPage({ searchParams }: Props) {
   return (
     <PageContainer width="reading">
       <div>
-        <p className="text-role-body text-fg-secondary">
+        <p className="flex items-center gap-2 text-role-body text-fg-secondary">
+          {target.company ? <CompanyLogo company={target.company} size="sm" /> : null}
           {target.title} · {target.company}
         </p>
         <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg-primary sm:text-3xl">
@@ -377,7 +379,8 @@ export default async function CountdownPage({ searchParams }: Props) {
           <ul className="mt-2 space-y-1">
             {view.guides.map((guide) => (
               <li key={guide.id}>
-                <Link href={guide.href} className="inline-flex min-h-11 items-center text-role-body text-accent">
+                <Link href={guide.href} className="inline-flex min-h-11 items-center gap-2 text-role-body text-accent">
+                  <CompanyLogo company={guide.company} size="sm" />
                   {guide.company} · {guide.role}
                 </Link>
               </li>

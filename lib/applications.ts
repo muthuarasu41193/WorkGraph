@@ -100,20 +100,6 @@ export function parseColumnDroppableId(id: string | number): ApplicationStatus |
   return isApplicationStatus(status) ? status : null;
 }
 
-export function companyLogoUrl(company: string, jobUrl?: string | null): string | null {
-  try {
-    if (jobUrl?.trim()) {
-      const host = new URL(jobUrl).hostname.replace(/^www\./, "");
-      if (host) return `https://www.google.com/s2/favicons?domain=${host}&sz=64`;
-    }
-  } catch {
-    /* ignore invalid URLs */
-  }
-  const slug = company.trim().toLowerCase().replace(/\s+/g, "");
-  if (!slug) return null;
-  return `https://www.google.com/s2/favicons?domain=${slug}.com&sz=64`;
-}
-
 export function mapApplicationRow(row: Record<string, unknown>): Application {
   const timelineRaw = row.timeline;
   const timeline = Array.isArray(timelineRaw)

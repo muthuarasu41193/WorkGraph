@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackLink } from "@/components/vault/BackLink";
@@ -61,7 +62,10 @@ export default async function CompanyPage({ params, searchParams }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdString(breadcrumbs) }} />
       <div className="space-y-2">
         <BackLink href="/interview-vault/questions">All companies</BackLink>
-        <PageHeader title={`${company.name} interview preparation`} />
+        <div className="flex items-center gap-4">
+          <CompanyLogo company={company.name} size="lg" />
+          <PageHeader title={`${company.name} interview preparation`} />
+        </div>
         <p className="text-sm text-muted-foreground">
           WorkGraph is not affiliated with or endorsed by {company.name}. A free account opens 5 full questions a month.
         </p>
