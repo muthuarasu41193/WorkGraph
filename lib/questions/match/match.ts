@@ -123,19 +123,25 @@ export function toBankQuestions(
   });
 }
 
-export function matchBank(description: string, bank: readonly BankQuestion[], limit = BANK_MATCH_LIMIT): MatchResult {
-  const skills = NON_TECHNICAL_TITLE.test(description.trim()) ? [] : detectSkills(description);
+/** Detected skills the bank may be matched on: words that mean something else in this text are dropped. */
+export function usableKeys(text: string, skills: readonly JdSkill[]): Set<string> {
   const keys = new Set(skills.map((s) => s.key));
-  const software = SOFTWARE_SIGNAL.test(description) || skills.some((s) => SOFTWARE_KEYS.has(s.key));
+  const software = SOFTWARE_SIGNAL.test(text) || skills.some((s) => SOFTWARE_KEYS.has(s.key));
   // "Testing" alone is a QA, hardware or lab word; the bank's testing questions are about web code.
   if (!keys.has("javascript") && !keys.has("react")) keys.delete("testing");
   if (!software) for (const key of BROAD) keys.delete(key);
   // In a mechanical or fabrication job, "AWS" is the welding society and "flutter" is vibration.
-  if (!software && /\bweld/i.test(description)) keys.delete("aws");
+  if (!software && /\bweld/i.test(text)) keys.delete("aws");
   if (!software && keys.has("mechanical")) {
     keys.delete("flutter");
     keys.delete("airflow");
   }
+  return keys;
+}
+
+export function matchBank(description: string, bank: readonly BankQuestion[], limit = BANK_MATCH_LIMIT): MatchResult {
+  const skills = NON_TECHNICAL_TITLE.test(description.trim()) ? [] : detectSkills(description);
+  const keys = usableKeys(description, skills);
 
   const jdWords = new Set(words(description));
   const groups = new Map<string, { question: BankQuestion; points: number }[]>();

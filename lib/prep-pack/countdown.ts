@@ -3,7 +3,7 @@
  * Pure and client-safe. Nothing here is stored or sent to an AI provider.
  */
 import type { Application } from "@/lib/applications";
-import { addDaysDateOnly, DEFAULT_FOLLOWUP_NEXT_STEP, parseDateOnlyUtc } from "@/lib/applications-followup";
+import { addDaysDateOnly, DEFAULT_FOLLOWUP_NEXT_STEP, indiaToday, parseDateOnlyUtc } from "@/lib/applications-followup";
 import { missingSkills } from "@/lib/job-requirements";
 
 import type { PrepPackChecklistItem, PrepPackSkill } from "./types";
@@ -44,10 +44,7 @@ export type CountdownDay = { date: string; daysToGo: number; tasks: CountdownTas
 
 export type Countdown = { interviewDate: string; daysLeft: number; days: CountdownDay[] };
 
-/** Today in India, where the people using this are. */
-export function indiaToday(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
+export { indiaToday };
 
 function daysBetween(from: string, to: string): number {
   return Math.round((parseDateOnlyUtc(to).getTime() - parseDateOnlyUtc(from).getTime()) / DAY_MS);
