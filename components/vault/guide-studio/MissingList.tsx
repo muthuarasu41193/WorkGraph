@@ -30,7 +30,7 @@ export function MissingList(props: { problems: PublishProblem[]; onJump: (proble
           <p className="text-sm font-medium">Still needed to publish</p>
           <ul className="mt-1">
             {props.problems.map((problem) => (
-              <li key={problem.field}>
+              <li key={`${problem.field}-${problem.at ?? ""}-${problem.message}`}>
                 <button
                   type="button"
                   className="min-h-11 text-left text-sm text-muted-foreground focus-visible:outline-2"

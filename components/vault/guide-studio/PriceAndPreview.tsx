@@ -77,7 +77,10 @@ export function FreeSummary(props: {
         <p className="text-sm font-medium">What buyers see for free</p>
         <p className="text-sm text-muted-foreground">{preview.summary || "Your summary appears here."}</p>
         <p className="text-sm text-muted-foreground">
-          {preview.opening || "The first part of round one appears here."}
+          {preview.opening ||
+            (props.rounds[0]?.questions?.length
+              ? "Your questions and answers are shown only after purchase."
+              : "The first part of round one appears here.")}
         </p>
       </div>
     </div>

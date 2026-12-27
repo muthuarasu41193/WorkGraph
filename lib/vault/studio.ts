@@ -6,7 +6,15 @@ import { redact } from "@/lib/questions/redact";
 import type { VaultRound } from "@/lib/vault";
 
 import type { GuideType } from "./price-bands";
-import { MAX_ROUNDS, readRoundExtras, ROUND_LABEL_MAX, ROUND_TEXT_MAX, roundProblem } from "./rounds";
+import {
+  MAX_ROUNDS,
+  questionHasContent,
+  readRoundExtras,
+  ROUND_LABEL_MAX,
+  ROUND_TEXT_MAX,
+  roundProblem,
+  type VaultQuestion,
+} from "./rounds";
 
 export { MAX_ROUNDS, ROUND_TEXT_MAX };
 
@@ -89,22 +97,89 @@ export function freeSummaryProblem(value: string): string | null {
 
 /** A round says what happened, what was asked, or lists its questions. */
 export function roundIsFilled(round: VaultRound): boolean {
-  return Boolean(round.questions?.length) || Boolean(plainText(`${round.description ?? ""} ${round.asked ?? ""}`));
+  return (
+    Boolean(round.questions?.some(questionHasContent)) ||
+    Boolean(plainText(`${round.description ?? ""} ${round.asked ?? ""}`))
+  );
+}
+
+/** One thing still to fill in under the rounds. */
+export type RoundGap = {
+  message: string;
+  /** Position of the round, from 0. */
+  round: number;
+  /** The id of the field on the sell form. */
+  at: string;
+  /** How many required parts are missing. */
+  missing: number;
+};
+
+function missingParts(question: VaultQuestion) {
+  return [
+    { key: "question", label: "the question", missing: !question.question?.trim() },
+    { key: "category", label: "the category", missing: !question.category },
+    { key: "answered", label: "how you answered", missing: !question.answered?.trim() },
+  ].filter((part) => part.missing);
+}
+
+const listed = (words: string[]) =>
+  words.length > 1 ? `${words.slice(0, -1).join(", ")} and ${words.at(-1)}` : words[0]!;
+
+function oneRoundGaps(round: VaultRound, index: number): RoundGap[] {
+  const gaps: RoundGap[] = [];
+  const name = Boolean(round.name?.trim());
+  const filled = roundIsFilled(round);
+  if (!name || !filled) {
+    gaps.push({
+      message: `Round ${index + 1} needs a name, and what happened or a question.`,
+      round: index,
+      at: `round-${index}-${name ? "description" : "name"}`,
+      missing: (name ? 0 : 1) + (filled ? 0 : 1),
+    });
+  }
+  // A question nobody typed in is not saved, so it asks for nothing.
+  (round.questions ?? []).forEach((question, at) => {
+    if (!questionHasContent(question)) return;
+    const parts = missingParts(question);
+    if (parts.length === 0) return;
+    gaps.push({
+      message: `Round ${index + 1}, question ${at + 1}: add ${listed(parts.map((part) => part.label))}.`,
+      round: index,
+      at: `${question.id}-${parts[0]!.key}`,
+      missing: parts.length,
+    });
+  });
+  return gaps;
+}
+
+function roundCountProblem(guideType: GuideType | null, count: number): string | null {
+  if (count === 0) return "Add at least one round.";
+  if (guideType === "single_round" && count !== 1) {
+    return "A single round note has exactly one round. Choose the full guide for more.";
+  }
+  if (guideType === "full_guide" && count < 2) {
+    return "A full guide has at least two rounds. Choose the single round note for one.";
+  }
+  return null;
 }
 
 /** `guideType` is null while the database has no guide types, so any number of rounds passes. */
+export function roundsGaps(guideType: GuideType | null, rounds: VaultRound[]): RoundGap[] {
+  const count = roundCountProblem(guideType, rounds.length);
+  return [
+    ...(count ? [{ message: count, round: 0, at: "round-0-name", missing: 1 }] : []),
+    ...rounds.flatMap(oneRoundGaps),
+  ];
+}
+
 export function roundsContentProblem(guideType: GuideType | null, rounds: VaultRound[]): string | null {
-  if (rounds.length === 0) return "Add at least one round.";
-  if (guideType === "single_round" && rounds.length !== 1) {
-    return "A single round note has exactly one round. Choose the full guide for more.";
-  }
-  if (guideType === "full_guide" && rounds.length < 2) {
-    return "A full guide has at least two rounds. Choose the single round note for one.";
-  }
-  const empty = rounds.findIndex(
-    (round) => !round.name?.trim() || !roundIsFilled(round),
-  );
-  return empty === -1 ? null : `Round ${empty + 1} needs a name, and what happened or what was asked.`;
+  return roundsGaps(guideType, rounds)[0]?.message ?? null;
+}
+
+/** Why a question is not complete, for a guide already on sale whatever its template. */
+export function questionsProblem(rounds: VaultRound[]): string | null {
+  const gap = rounds.flatMap(oneRoundGaps).find((item) => !item.at.startsWith("round-"));
+  return gap?.message ?? null;
 }
 
 /** Null when the guide fills the template well enough to publish. */
