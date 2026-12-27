@@ -21,6 +21,7 @@ function deps(overrides: Partial<NonNullable<AiRouteDeps["ai"]>> = {}, extra: Ai
     ai: {
       source: async () => ({ state: "locked" }),
       entitlement: async () => ({ allowed: true, used: 0, limit: 2, resetsAt: null, tier: "free", reason: "ok" }),
+      dailyCalls: async () => "ok",
       reserve: async () => null,
       release: async () => {},
       complete: async () => "",

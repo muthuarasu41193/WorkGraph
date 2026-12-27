@@ -108,3 +108,16 @@ export const supabaseAiStore: AiStore = {
     return positive(data);
   },
 };
+
+/** This person's AI calls since `since`; null if they could not be counted. No table means nothing is recorded. */
+export async function countAiCalls(userId: string, since: Date): Promise<number | null> {
+  const admin = createSupabaseAdminClient();
+  if (!admin) return null;
+  const { count, error } = await admin
+    .from("ai_usage")
+    .select("user_id", { count: "exact", head: true })
+    .eq("user_id", userId)
+    .gte("created_at", since.toISOString());
+  if (error) return isMissingRelationError(error) ? 0 : null;
+  return count ?? 0;
+}

@@ -6,8 +6,9 @@ export type ShellDest = {
   short: string
   /** Shown in the phone tab bar, which keeps one slot for "More". */
   tab: boolean
-  /** "primary" is the sidebar; "account" is the menu under the user's name. */
-  group: "primary" | "account"
+  /** "primary" is the sidebar; "account" the menu under the user's name; "vault" is a tab inside
+   * Interview Vault, listed here so search can find it. */
+  group: "primary" | "account" | "vault"
   /** Listed only once the question bank has published questions. */
   needsQuestions?: boolean
   /** Listed only once the My preparation table exists. */
@@ -18,14 +19,14 @@ export type ShellDest = {
 export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
   { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
-  { href: "/interview-vault/preparation", label: "My preparation", short: "Prepare", tab: false, group: "primary", needsPrep: true },
-  { href: "/interview-vault/questions", label: "Interview questions", short: "Questions", tab: false, group: "primary", needsQuestions: true },
+  { href: "/interview-vault/preparation", label: "My preparation", short: "Prepare", tab: false, group: "vault", needsPrep: true },
+  { href: "/interview-vault/questions", label: "Interview questions", short: "Questions", tab: false, group: "vault", needsQuestions: true },
   { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true, group: "primary" },
   { href: "/profile?view=resume-intelligence", label: "Resume check", short: "Resume", tab: false, group: "primary" },
   { href: "/notes", label: "Notes & to-dos", short: "Notes", tab: false, group: "primary" },
   { href: "/profile?view=cover-letters", label: "Cover Letter Builder", short: "Letters", tab: false, group: "primary" },
-  { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: false, group: "primary" },
+  { href: "/interview-vault/dashboard", label: "My contributions", short: "Mine", tab: false, group: "vault" },
   { href: "/account/subscription", label: "Plan and billing", short: "Plan", tab: false, group: "account" },
   { href: "/prep-pack", label: "Interview prep", short: messages.shellPrep, tab: false, group: "account" },
   { href: "/profile?view=hidden-jobs", label: "Dismissed jobs", short: "Dismissed jobs", tab: false, group: "account" },
@@ -57,6 +58,7 @@ export function shellActive(pathname: string, href: string, search = ""): boolea
   // A longer destination, such as My contributions, wins over its parent.
   return !SHELL_DESTINATIONS.some(
     (other) =>
+      other.group !== "vault" &&
       other.href.length > path.length &&
       other.href.startsWith(`${path}/`) &&
       (pathname === other.href || pathname.startsWith(`${other.href}/`)),

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { after } from "next/server";
 import { SkipLink } from "@/components/a11y/SkipLink";
 import VaultNav from "@/components/vault/VaultNav";
+import { VaultSections } from "@/components/vault/VaultSections";
 import WorkGraphProviders from "@/components/providers/WorkGraphProviders";
 import Footer from "@/components/layout/Footer";
 import { SignedInShell } from "@/components/shell/SignedInShell";
@@ -37,9 +38,11 @@ export default async function InterviewVaultLayout({ children }: { children: Rea
   after(syncOpenQuestions);
 
   if (await getSessionUser()) {
+    const [showQuestions, showPrep] = await Promise.all([questionBankAvailable(), prepAvailable()]);
     return (
       <WorkGraphProviders>
         <SignedInShell>
+          <VaultSections showQuestions={showQuestions} showPrep={showPrep} className="pt-2" />
           <main className="w-full py-8">{children}</main>
         </SignedInShell>
       </WorkGraphProviders>

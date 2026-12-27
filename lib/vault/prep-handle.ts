@@ -5,6 +5,7 @@ import { isSameOrigin } from "@/lib/admin/route-helpers";
 import { getSessionUser, type SessionUser } from "@/lib/auth/session-server";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { checkRateLimit } from "@/lib/hidden-opportunities/rate-limit";
+import { recordEvent } from "@/lib/metrics/record";
 import { logRouteError } from "@/lib/security/log";
 
 import { prepSchema, savePrep, type SavePrepDeps } from "./prep";
@@ -16,6 +17,7 @@ const BURST = { limit: 60, windowMs: 60_000 };
 
 export type PrepRouteDeps = Partial<SavePrepDeps> & {
   getUser?: () => Promise<Pick<SessionUser, "id"> | null>;
+  track?: typeof recordEvent;
 };
 
 function answer(body: Record<string, unknown>, status: number) {
@@ -47,6 +49,9 @@ export async function handlePrep(request: Request, deps: PrepRouteDeps = {}): Pr
     if (!ready) return answer({ ok: false, error: "My preparation is not set up yet." }, 503);
     const result = await savePrep(user.id, body.data, ready);
     if (result.state === "locked") return answer({ ok: false, error: "Open this question first." }, 403);
+    if (body.data.status === "done") {
+      await (deps.track ?? recordEvent)("vault_question_done", user.id, { kind: body.data.kind });
+    }
     return answer({ ok: true }, 200);
   } catch (error) {
     if (isMissingRelationError(error)) return answer({ ok: false, error: "My preparation is not set up yet." }, 503);

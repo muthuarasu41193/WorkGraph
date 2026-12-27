@@ -40,6 +40,7 @@ function fake(overrides: Partial<AiDeps> = {}) {
   const deps: AiDeps = {
     source: async () => ({ state: "open", grounding }),
     entitlement: async () => free,
+    dailyCalls: async () => "ok",
     reserve: async (_user, _kind, limit) => {
       if (limit >= 0 && log.uses >= limit) return null;
       log.uses += 1;
@@ -259,7 +260,7 @@ describe("mock interview", () => {
     const one = await answerMock(USER, "s1", 0, ANSWER, deps);
     assert.ok(one.state === "ok" && one.feedback);
     const two = await answerMock(USER, "s1", 1, null, deps);
-    assert.deepEqual(two, { state: "ok", feedback: null });
+    assert.deepEqual(two, { state: "ok", feedback: null, finished: { total: 2 } });
 
     const end = await mockView(USER, "s1", deps);
     assert.ok(end?.done);
@@ -377,5 +378,28 @@ describe("weak topics", () => {
     assert.deepEqual(topicStrengths([], [{ topic: "Graphs", toRevise: 2 }]), [
       { topic: "Graphs", rating: "Not enough practice yet", answers: 0, covered: 0, points: 0, toRevise: 2 },
     ]);
+  });
+});
+
+describe("daily AI ceiling", () => {
+  const reached = async () => "reached" as const;
+
+  it("stops feedback and coach before a use is taken or the AI is called", async () => {
+    const { deps, log } = fake({ dailyCalls: reached });
+    assert.deepEqual(await feedback(USER, target, ANSWER, deps), { state: "daily" });
+    assert.deepEqual(await coach(USER, target, { action: "simpler" }, deps), { state: "daily" });
+    assert.equal(log.sent.length + log.uses, 0);
+  });
+
+  it("blocks when today's calls cannot be counted", async () => {
+    const { deps, log } = fake({ dailyCalls: async () => "unavailable" });
+    assert.deepEqual(await feedback(USER, target, ANSWER, deps), { state: "unavailable" });
+    assert.equal(log.sent.length, 0);
+  });
+
+  it("does not apply to the founder", async () => {
+    const founder: Entitlement = { ...free, tier: "founder", limit: -1 };
+    const { deps } = fake({ dailyCalls: reached, entitlement: async () => founder });
+    assert.equal((await feedback(USER, target, ANSWER, deps)).state, "ok");
   });
 });

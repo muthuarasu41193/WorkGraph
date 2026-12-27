@@ -1,9 +1,9 @@
-import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
+import { TrackedPrepLink } from "@/components/prep-pack/TrackedPrepLink"
 import type { Application } from "@/lib/applications"
 import { indiaToday } from "@/lib/applications-followup"
 import { interviewRows, shortDate } from "@/lib/prep-pack/interview-prompt"
 
-/** Shown on the tracker while something is at interview stage. More than this is noise. */
+/** Shown on the tracker while something is at interview stage; more than two is noise. */
 const SHOWN = 2
 
 export function InterviewPrompt({ applications }: { applications: Application[] }) {
@@ -18,7 +18,7 @@ export function InterviewPrompt({ applications }: { applications: Application[] 
               Interview stage: {application.role} at {application.company}
               {date ? ` · next step ${shortDate(date)}` : ""}
             </span>
-            <PrepForThisLink applicationId={application.id} label="Prepare now" />
+            <TrackedPrepLink applicationId={application.id} />
           </li>
         ))}
       </ul>

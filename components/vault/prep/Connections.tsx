@@ -1,21 +1,20 @@
 /** The parts of My preparation that come from a person's tracker, resume and activity. */
-import Link from "next/link";
-
 import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink";
+import { SuggestionLink } from "@/components/vault/prep/SuggestionLink";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
+import type { VaultLink } from "@/lib/vault/link-events";
 import type { JobPrepView, ResumeTopic, SkillCheck, TodayBlock } from "@/lib/vault/connect";
 
 const SUGGESTION = cn("block min-h-11 border-b border-hairline py-2", FOCUS_RING);
 
-function Suggestion({ href, text, why }: { href: string; text: string; why: string }) {
+function Suggestion({ href, link, text, why }: { href: string; link: VaultLink; text: string; why: string }) {
   return (
     <li>
-      {/* Some of these pages do real work per view, so none is fetched ahead of a tap. */}
-      <Link href={href} prefetch={false} className={SUGGESTION}>
+      <SuggestionLink href={href} link={link} className={SUGGESTION}>
         <span className="block text-role-body text-accent [overflow-wrap:anywhere]">{text}</span>
         <span className="block text-role-caption text-ink-muted [overflow-wrap:anywhere]">{why}</span>
-      </Link>
+      </SuggestionLink>
     </li>
   );
 }
@@ -38,7 +37,7 @@ export function TodayPreparation({ block }: { block: TodayBlock }) {
       {done ? <p className="text-role-caption text-ink-muted">So far today: {done}</p> : null}
       <ul className="[&>li:last-child>a]:border-b-0">
         {block.tasks.map((task) => (
-          <Suggestion key={task.key} href={task.href} text={task.text} why={task.why} />
+          <Suggestion key={task.key} link="today" href={task.href} text={task.text} why={task.why} />
         ))}
       </ul>
     </section>
@@ -94,13 +93,14 @@ export function JobPreparation({ jobs }: { jobs: JobPrepView[] }) {
               {job.guides.map((guide) => (
                 <Suggestion
                   key={guide.id}
+                  link="job"
                   href={guide.href}
                   text={`Guide: ${guide.company} · ${guide.role}`}
                   why={guide.why}
                 />
               ))}
               {job.questions.map((question) => (
-                <Suggestion key={question.id} href={question.href} text={question.title} why={question.why} />
+                <Suggestion key={question.id} link="job" href={question.href} text={question.title} why={question.why} />
               ))}
             </ul>
           ) : (
@@ -122,7 +122,7 @@ export function ResumeTopics({ topics }: { topics: ResumeTopic[] }) {
       </h2>
       <ul>
         {topics.map((topic) => (
-          <Suggestion key={topic.topic} href={topic.href} text={topic.topic} why={topic.why} />
+          <Suggestion key={topic.topic} link="resume_topic" href={topic.href} text={topic.topic} why={topic.why} />
         ))}
       </ul>
     </section>

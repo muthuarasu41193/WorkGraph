@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 type Props = { applicationId: string } | { jobId: string }
 
 /** The one entry to a Countdown and to a job's questions, used on job cards and tracker cards. */
-export function PrepForThisLink(props: Props & { label?: string; className?: string }) {
+export function PrepForThisLink(props: Props & { label?: string; className?: string; onFollow?: () => void }) {
   const query =
     "applicationId" in props
       ? `application=${encodeURIComponent(props.applicationId)}`
@@ -19,7 +19,10 @@ export function PrepForThisLink(props: Props & { label?: string; className?: str
       prefetch={false}
       className="inline-flex min-h-11 items-center text-role-body-small text-accent"
       // Cards open on click and drag on pointer down; the link should do neither.
-      onClick={(event) => event.stopPropagation()}
+      onClick={(event) => {
+        event.stopPropagation()
+        props.onFollow?.()
+      }}
       onPointerDown={(event) => event.stopPropagation()}
     >
       {text}

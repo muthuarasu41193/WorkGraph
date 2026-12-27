@@ -117,6 +117,31 @@ export async function recordEvent(
   }
 }
 
+/** Record an event once per person and guide. A failed check records nothing. */
+export async function recordGuideEventOnce(
+  event: ProductEventName,
+  userId: string,
+  guideId: string,
+): Promise<RecordEventResult> {
+  try {
+    const admin = createSupabaseAdminClient();
+    if (!admin) return { ok: false, reason: "unconfigured" };
+    const { data, error } = await admin
+      .from("product_events")
+      .select("id")
+      .eq("user_id", userId)
+      .eq("event", event)
+      .eq("props->>guide_id", guideId)
+      .limit(1)
+      .maybeSingle();
+    if (error) return { ok: false, reason: "check_failed" };
+    return data ? { ok: true } : recordEvent(event, userId, { guide_id: guideId });
+  } catch {
+    logErrorCode("metrics/record", "metrics_record_failed");
+    return { ok: false, reason: "unexpected" };
+  }
+}
+
 /**
  * Record signup at most once per user (best-effort). Used from auth callback /
  * sync-session so login does not inflate the funnel.

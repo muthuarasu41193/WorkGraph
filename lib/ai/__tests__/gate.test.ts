@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { gateAiFeature } from "../gate.ts";
+import { gateAiFeature, dailyAiCalls } from "../gate.ts";
 import type { ReserveResult, UsageLedger } from "../ledger.ts";
 import type { AiStore } from "../store.ts";
 import type { Entitlement } from "../../subscription/entitlements.ts";
@@ -119,5 +119,34 @@ describe("gateAiFeature", () => {
     const result = await setup({ entitlement: entitlement({ limit: -1, tier: "premium" }), countAll: null }).gate();
     assert.equal(result.ok, false);
     assert.equal(result.entitlement.reason, "unavailable");
+  });
+});
+
+describe("daily ceiling in AI calls", () => {
+  const store = {
+    readSettings: async () => ({ monthlyBudgetUsd: 1, perUserDailyCeiling: 50, alertThresholdPct: 80 }),
+    insertUsage: async () => {},
+    readPricing: async () => null,
+    readMonthSpend: async () => null,
+  };
+  const now = new Date("2026-12-27T15:00:00Z");
+
+  it("allows below the ceiling, counting from UTC midnight", async () => {
+    let since = "";
+    const state = await dailyAiCalls("u1", {
+      store,
+      now,
+      count: async (_user, from) => {
+        since = from.toISOString();
+        return 49;
+      },
+    });
+    assert.equal(state, "ok");
+    assert.equal(since, "2026-12-27T00:00:00.000Z");
+  });
+
+  it("stops at the ceiling and when the count fails", async () => {
+    assert.equal(await dailyAiCalls("u1", { store, now, count: async () => 50 }), "reached");
+    assert.equal(await dailyAiCalls("u1", { store, now, count: async () => null }), "unavailable");
   });
 });
