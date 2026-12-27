@@ -22,6 +22,12 @@ export const PRODUCT_EVENT_NAMES = [
   "vault_return_visit",
   "vault_guide_freshness",
   "vault_contributor_earnings",
+  "vault_guide_first_use",
+  "vault_question_practised",
+  "vault_question_done",
+  "vault_mock_completed",
+  "vault_rating",
+  "vault_link_clicked",
 ] as const;
 
 export type ProductEventName = (typeof PRODUCT_EVENT_NAMES)[number];

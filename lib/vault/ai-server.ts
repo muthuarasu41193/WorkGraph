@@ -6,6 +6,7 @@
 import { cache } from "react";
 
 import { runWithAiContext } from "@/lib/ai/context";
+import { dailyAiCalls } from "@/lib/ai/gate";
 import { trackedChatCompletion } from "@/lib/ai/track";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { groqCompletionSettings } from "@/lib/groq";
@@ -196,6 +197,7 @@ export function productionAiDeps(): MockDeps {
         ? guideSource(userId, target.experienceId, target.questionId)
         : bankSource(userId, target.questionId),
     entitlement: (userId) => canUse(userId, "practice_feedback"),
+    dailyCalls: (userId) => dailyAiCalls(userId),
     async reserve(userId, kind, limit) {
       const { data, error } = await requireAdmin().rpc("reserve_vault_ai_use", {
         p_user: userId,

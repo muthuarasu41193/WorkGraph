@@ -10,7 +10,7 @@ import type { PaidFeature } from "@/lib/subscription/features";
 import { logErrorCode } from "@/lib/security/log";
 
 import { supabaseLedger, type UsageLedger } from "./ledger";
-import { DEFAULT_AI_SETTINGS, supabaseAiStore, type AiStore } from "./store";
+import { countAiCalls, DEFAULT_AI_SETTINGS, supabaseAiStore, type AiStore } from "./store";
 
 export type AiGateDeps = {
   canUseFeature?: (userId: string, feature: PaidFeature) => Promise<Entitlement>;
@@ -117,4 +117,23 @@ export async function gateAiFeature(
       logErrorCode("subscription/entitlement", "usage_count_failed");
       return denied(entitlement, { reason: "unavailable" });
   }
+}
+
+export type DailyAiState = "ok" | "reached" | "unavailable";
+
+/**
+ * The same daily ceiling, counted in AI calls rather than uses, for features where one use makes
+ * several calls. Count then call, so parallel requests can pass it by a few.
+ */
+export async function dailyAiCalls(
+  userId: string,
+  deps: { store?: AiStore; count?: typeof countAiCalls; now?: Date } = {},
+): Promise<DailyAiState> {
+  const settings = (await (deps.store ?? supabaseAiStore).readSettings().catch(() => null)) ?? DEFAULT_AI_SETTINGS;
+  const used = await (deps.count ?? countAiCalls)(userId, utcDayWindow(deps.now ?? new Date()).since).catch(() => null);
+  if (used === null) {
+    logErrorCode("subscription/entitlement", "usage_count_failed");
+    return "unavailable";
+  }
+  return used >= settings.perUserDailyCeiling ? "reached" : "ok";
 }

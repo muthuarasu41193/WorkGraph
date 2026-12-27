@@ -10,6 +10,7 @@
 import { z } from "zod";
 
 import { redact } from "@/lib/questions/redact";
+import type { DailyAiState } from "@/lib/ai/gate";
 import type { Entitlement } from "@/lib/subscription/entitlements";
 
 import type { PrepTarget } from "./prep";
@@ -96,6 +97,8 @@ export type AiDeps = {
   /** The question as this person may read it. */
   source(userId: string, target: PrepTarget): Promise<Source>;
   entitlement(userId: string): Promise<Entitlement>;
+  /** The person's AI calls today against the daily ceiling. */
+  dailyCalls(userId: string): Promise<DailyAiState>;
   /** Null when this month's uses are gone. */
   reserve(userId: string, kind: AiKind, limit: number): Promise<string | null>;
   release(userId: string, useId: string): Promise<void>;
@@ -106,6 +109,8 @@ export type AiDeps = {
 
 type Closed = { state: "locked" } | { state: "refused" } | { state: "not_found" };
 export type Limited = { state: "limit"; limit: number; free: boolean };
+/** Stopped by the daily ceiling, or today's calls could not be counted. */
+export type Capped = { state: "daily" } | { state: "unavailable" };
 
 /** The monthly number that already applies to answer feedback. -1 is no cap (the founder). */
 export function allowedUses(entitlement: Entitlement): number {
@@ -117,13 +122,23 @@ export function allowedUses(entitlement: Entitlement): number {
 export const isRefused = (entitlement: Entitlement): boolean =>
   entitlement.reason !== "ok" && entitlement.reason !== "limit_reached";
 
+/** Null while another AI call is allowed today. The founder has no ceiling. */
+export async function dailyStop(userId: string, entitlement: Entitlement, deps: AiDeps): Promise<Capped | null> {
+  if (entitlement.tier === "founder") return null;
+  const today = await deps.dailyCalls(userId);
+  if (today === "ok") return null;
+  return { state: today === "reached" ? "daily" : "unavailable" };
+}
+
 export async function takeUse(
   userId: string,
   kind: AiKind,
   deps: AiDeps,
-): Promise<{ state: "held"; useId: string } | Limited | { state: "refused" }> {
+): Promise<{ state: "held"; useId: string } | Limited | Capped | { state: "refused" }> {
   const entitlement = await deps.entitlement(userId);
   if (isRefused(entitlement)) return { state: "refused" };
+  const stopped = await dailyStop(userId, entitlement, deps);
+  if (stopped) return stopped;
   const limit = allowedUses(entitlement);
   const useId = await deps.reserve(userId, kind, limit);
   return useId ? { state: "held", useId } : { state: "limit", limit, free: entitlement.tier === "free" };
@@ -280,6 +295,7 @@ export type FeedbackReply =
   | { state: "ok"; feedback: Feedback; useId: string }
   | Closed
   | Limited
+  | Capped
   | { state: "failed" };
 
 export async function feedback(userId: string, target: PrepTarget, answer: string, deps: AiDeps): Promise<FeedbackReply> {
@@ -309,7 +325,12 @@ export async function feedback(userId: string, target: PrepTarget, answer: strin
   return { state: "ok", feedback: result, useId: use.useId };
 }
 
-export type CoachReply = { state: "ok"; text: string; useId: string } | Closed | Limited | { state: "failed" };
+export type CoachReply =
+  | { state: "ok"; text: string; useId: string }
+  | Closed
+  | Limited
+  | Capped
+  | { state: "failed" };
 
 const coachReplySchema = z.object({ answer: z.string().trim().min(1) });
 
