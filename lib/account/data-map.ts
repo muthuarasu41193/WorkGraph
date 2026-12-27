@@ -270,6 +270,13 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Interview Vault guides you bookmarked",
   },
   {
+    table: "vault_prep_items",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Your My preparation marks: bookmarks, done and revise, private notes, and when you last opened a question",
+  },
+  {
     table: "vault_guide_helpful",
     ownerColumn: "user_id",
     export: true,

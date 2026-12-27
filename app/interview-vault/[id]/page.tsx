@@ -10,6 +10,7 @@ import {
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { countResourceLinks, loadResourceLinks } from "@/lib/vault/resources-store";
+import { loadPrepStates } from "@/lib/vault/prep-server";
 
 export const dynamic = "force-dynamic";
 
@@ -28,11 +29,12 @@ export default async function VaultExperiencePage({ params }: PageProps) {
     notFound();
   }
 
-  const [reviews, related, resources, resourceCount] = await Promise.all([
+  const [reviews, related, resources, resourceCount, prepStates] = await Promise.all([
     listReviewsForExperience(id),
     getRelatedExperiences(view.experience),
     view.unlocked ? loadResourceLinks(id) : [],
     view.unlocked ? 0 : countResourceLinks(id),
+    user && view.unlocked ? loadPrepStates(user.id, { experienceId: id }) : null,
   ]);
 
   return (
@@ -58,6 +60,7 @@ export default async function VaultExperiencePage({ params }: PageProps) {
       canReview={view.can_review}
       canRequestRefund={view.can_request_refund}
       refundWindowDays={view.refund_window_days}
+      prep={prepStates ? { experienceId: id, states: prepStates } : undefined}
     />
     </PageContainer>
   );

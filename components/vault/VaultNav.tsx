@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClipboardList, LayoutDashboard, MessageCircleQuestion, PlusCircle, Store } from "lucide-react";
+import { BookOpenCheck, ClipboardList, LayoutDashboard, MessageCircleQuestion, PlusCircle, Store } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import { WorkGraphLogo } from "@/components/brand/WorkGraphLogo";
 import { Button } from "@/components/ui/button";
@@ -17,9 +17,16 @@ const NAV_LINKS = [
 
 const QUESTIONS_LINK = { href: "/interview-vault/questions", label: "Questions", icon: MessageCircleQuestion } as const;
 
-export default function VaultNav({ showQuestions = false }: { showQuestions?: boolean }) {
+const PREPARATION_LINK = { href: "/interview-vault/preparation", label: "My preparation", icon: BookOpenCheck } as const;
+
+export default function VaultNav({ showQuestions = false, showPrep = false }: { showQuestions?: boolean; showPrep?: boolean }) {
   const pathname = usePathname();
-  const links = showQuestions ? [NAV_LINKS[0], QUESTIONS_LINK, ...NAV_LINKS.slice(1)] : NAV_LINKS;
+  const links = [
+    NAV_LINKS[0],
+    ...(showPrep ? [PREPARATION_LINK] : []),
+    ...(showQuestions ? [QUESTIONS_LINK] : []),
+    ...NAV_LINKS.slice(1),
+  ];
 
   return (
     <header className="sticky top-0 z-modal border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
