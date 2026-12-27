@@ -78,7 +78,7 @@ export function QuestionBrowser({
     <div className="space-y-4">
       {/* The key resets the fields when a link changes the address. */}
       <form key={filterQuery(filters, { page: 1 })} action={path} method="get" className="space-y-3 rounded-card border border-hairline bg-surface-raised p-4">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {companyNames ? (
             <Select name="company" label="Company" value={filters.company ?? ""} options={[...companyNames]} />
           ) : null}

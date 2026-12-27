@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { useState } from "react";
 import { Copy, Trash2 } from "lucide-react";
 import { apiErrorMessage, readApiJson, withSupabaseAuthHeaders } from "@/lib/api-fetch";
@@ -133,7 +134,7 @@ export default function SavedCoverLetterCard({
         <CardHeader className="pb-3">
           <CardTitle className="text-base">{jobTitle}</CardTitle>
           <CardDescription>
-            {company} · {dateLabel}
+            <span className="flex items-center gap-2"><CompanyLogo company={company} size="sm" />{company} · {dateLabel}</span>
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">

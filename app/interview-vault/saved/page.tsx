@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { EmptyState } from "@/components/states/EmptyState";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
@@ -30,6 +31,7 @@ export default async function SavedInterviewsPage() {
         <ul className="rounded-card border border-hairline bg-surface-raised">
           {saved.map((guide) => (
             <li key={guide.id} className="flex items-center gap-4 border-b border-hairline px-5 py-3 last:border-b-0">
+              <CompanyLogo company={guide.company} />
               <Link href={`/interview-vault/${guide.id}`} className="min-w-0 flex-1 text-ink">
                 <span className="block text-role-body font-semibold">{guide.company}</span>
                 <span className="block text-role-caption text-ink-muted">{guide.role}</span>

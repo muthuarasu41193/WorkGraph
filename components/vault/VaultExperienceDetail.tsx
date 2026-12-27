@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { chargeBreakdownFromRupees, formatChargeLine, formatInr } from "@/lib/billing/inr";
 import { CHECKOUT_CLOSED_MESSAGE } from "@/lib/billing/region";
 import { useState } from "react";
@@ -390,7 +391,10 @@ export default function VaultExperienceDetail({
       <header className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-role-title text-ink">{experience.company}</h1>
+            <div className="flex items-center gap-4">
+              <CompanyLogo company={experience.company} size="lg" />
+              <h1 className="text-role-title text-ink">{experience.company}</h1>
+            </div>
             <p className="text-lg text-muted-foreground">{experience.role}</p>
             {experience.level ? <p className="text-sm text-muted-foreground">{experience.level}</p> : null}
           </div>

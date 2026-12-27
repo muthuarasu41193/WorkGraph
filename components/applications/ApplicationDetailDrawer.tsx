@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { format, parseISO } from "date-fns";
 import { Copy, ExternalLink, Trash2 } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
 import { FollowUpBadge, FollowUpSuggestion } from "@/components/applications/FollowUpBadge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,7 +27,6 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   APPLICATION_COLUMNS,
   APPLICATION_STATUS_LABELS,
-  companyLogoUrl,
   type Application,
   type ApplicationStatus,
   type ApplicationUpdate,
@@ -98,7 +97,6 @@ function DrawerBody({
   const [markingFollowUp, setMarkingFollowUp] = useState(false);
 
   const draftText = useMemo(() => draftFollowUpMessage(application), [application]);
-  const logo = companyLogoUrl(application.company, application.job_url);
   const canMarkFollowUp = canScheduleAnotherFollowUp(application.timeline);
 
   async function saveDetails() {
@@ -174,12 +172,7 @@ function DrawerBody({
     <>
       <SheetHeader className="border-b border-border pb-4">
         <div className="flex items-start gap-3 pr-8">
-          <Avatar className="h-12 w-12 rounded-lg">
-            {logo ? <AvatarImage src={logo} alt="" /> : null}
-            <AvatarFallback className="rounded-lg bg-[var(--dash-accent-soft)] font-semibold text-[var(--dash-accent)]">
-              {application.company.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <CompanyLogo company={application.company} size="md" />
           <div className="min-w-0">
             <SheetTitle className="text-left leading-snug">{application.role}</SheetTitle>
             <SheetDescription className="text-left">{application.company}</SheetDescription>

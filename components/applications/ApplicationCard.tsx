@@ -1,15 +1,15 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { CSS } from "@dnd-kit/utilities";
 import { format, parseISO } from "date-fns";
 import { GripVertical } from "lucide-react";
 import { iconClass } from "@/lib/icon-styles";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { FollowUpBadge, FollowUpSuggestion } from "@/components/applications/FollowUpBadge";
-import { companyLogoUrl, type Application } from "@/lib/applications";
+import type { Application } from "@/lib/applications";
 import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink";
 
 type Props = {
@@ -30,8 +30,6 @@ export default function ApplicationCard({ application, onOpen }: Props) {
     id: application.id,
     data: { type: "application", application },
   });
-
-  const logo = companyLogoUrl(application.company, application.job_url);
 
   return (
     <Card
@@ -57,12 +55,7 @@ export default function ApplicationCard({ application, onOpen }: Props) {
           >
             <GripVertical className={iconClass()} />
           </button>
-          <Avatar className="h-9 w-9 shrink-0 rounded-md">
-            {logo ? <AvatarImage src={logo} alt="" /> : null}
-            <AvatarFallback className="rounded-md bg-[var(--dash-accent-soft)] text-xs font-semibold text-[var(--dash-accent)]">
-              {application.company.slice(0, 2).toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
+          <CompanyLogo company={application.company} size="sm" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-snug">{application.role}</p>
             <p className="truncate text-xs text-muted-foreground">{application.company}</p>

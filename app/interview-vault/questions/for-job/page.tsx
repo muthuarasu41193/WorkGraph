@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackLink } from "@/components/vault/BackLink";
@@ -55,7 +56,8 @@ export default async function QuestionsForJobPage({ searchParams }: Props) {
         <BackLink href="/interview-vault/questions">All questions</BackLink>
         <PageHeader title="Questions for your job description" />
         {subject ? (
-          <p className="text-sm text-muted-foreground">
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            {subject.target.company ? <CompanyLogo company={subject.target.company} size="sm" /> : null}
             Filled in from {subject.target.title}
             {subject.target.company ? ` at ${subject.target.company}` : ""}.
             {plainText(subject.target.description) ? "" : " The posting text is not available, so add what you know of it."}

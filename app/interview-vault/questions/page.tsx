@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
 import { PageContainer } from "@/components/ui/page-container";
@@ -13,7 +14,7 @@ import { getSessionUser } from "@/lib/auth/session-server";
 import { isFilteredView } from "@/lib/growth/seo";
 import { openQuestion } from "@/lib/questions/open-source/data";
 import { isImportedSource } from "@/lib/questions/open-source/sources";
-import { parseFilters } from "@/lib/questions/filters";
+import { filterQuestions, parseFilters } from "@/lib/questions/filters";
 import { contributionsEnabled } from "@/lib/questions/flags";
 import { loadQuestionBank } from "@/lib/questions/server";
 
@@ -46,26 +47,38 @@ export default async function QuestionsPage({ searchParams }: Props) {
       <div className="space-y-2">
         <PageHeader title="Interview questions" />
         <p className="text-sm text-muted-foreground">
-          Every title is free to browse. A free account opens 5 full questions with answer checklists each month; a
-          Pass opens all of them. Open-source questions under CC BY are always free to read.{" "}
-          <Link href="/pricing" className="underline">See prices</Link>
-        </p>
-        <p className="text-sm">
+          Practise by company, role and round. Or{" "}
           <Link href="/interview-vault/questions/for-job" className="underline">
-            Paste a job description
+            paste a job description
           </Link>{" "}
           to get questions for that job.
         </p>
         <p className="text-sm text-muted-foreground">
-          Technical rounds are shown first. Choose a round to see aptitude, managerial or HR questions.
+          Practice questions are written by WorkGraph, not asked by the company. Logos belong to their owners;
+          WorkGraph is not affiliated with these companies.
         </p>
-        <LabelKey
-          hasReported={bank.questions.some((question) => question.label === "reported")}
-          hasOpenSource={bank.questions.some((question) => {
-            const meta = openQuestion(question.id);
-            return meta !== null && isImportedSource(meta.source);
-          })}
-        />
+        <details className="text-sm">
+          <summary className={cn("flex min-h-11 cursor-pointer items-center", FOCUS_RING)}>
+            What is free, and what the labels mean
+          </summary>
+          <div className="space-y-2 pb-2">
+            <p className="text-muted-foreground">
+              Every title is free to browse. A free account opens 5 full questions with answer checklists each month;
+              a Pass opens all of them. Open-source questions under CC BY are always free to read.{" "}
+              <Link href="/pricing" className="underline">See prices</Link>
+            </p>
+            <p className="text-muted-foreground">
+              Technical rounds are shown first. Choose a round to see aptitude, managerial or HR questions.
+            </p>
+            <LabelKey
+              hasReported={bank.questions.some((question) => question.label === "reported")}
+              hasOpenSource={bank.questions.some((question) => {
+                const meta = openQuestion(question.id);
+                return meta !== null && isImportedSource(meta.source);
+              })}
+            />
+          </div>
+        </details>
         {contributionsEnabled() ? (
           <p className="text-sm">
             Interviewed lately?{" "}
@@ -77,16 +90,26 @@ export default async function QuestionsPage({ searchParams }: Props) {
         ) : null}
       </div>
 
-      <nav aria-label="Companies" className="flex flex-wrap gap-2">
-        {bank.companies.map((company) => (
-          <Link
-            key={company.slug}
-            href={`/interview-vault/companies/${company.slug}`}
-            className={cn("inline-flex min-h-11 items-center rounded-full border border-hairline px-4 text-sm hover:bg-muted", FOCUS_RING)}
-          >
-            {company.name}
-          </Link>
-        ))}
+      <nav aria-label="Companies" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {bank.companies.map((company) => {
+          // The number the company page lists when it opens.
+          const count = filterQuestions(bank.questions, { company: company.slug, page: 1 }).length;
+          return (
+            <Link
+              key={company.slug}
+              href={`/interview-vault/companies/${company.slug}`}
+              className={cn("flex min-w-0 items-center gap-3 rounded-control border border-hairline bg-surface-raised p-3 hover:border-accent", FOCUS_RING)}
+            >
+              <CompanyLogo company={company.name} />
+              <span className="min-w-0">
+                <span className="line-clamp-2 break-words text-sm font-semibold">{company.name}</span>
+                <span className="block text-role-caption text-ink-muted">
+                  {count === 1 ? "1 question" : `${count} questions`}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
       </nav>
 
       <QuestionBrowser

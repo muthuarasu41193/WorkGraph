@@ -2,62 +2,59 @@
 
 import { useState } from "react"
 
+import { companyMark } from "@/lib/companies/marks"
 import { initials } from "@/lib/jobs-search/format"
 import { cn } from "@/lib/utils"
 
-const BRANDFETCH_CLIENT_ID = process.env.NEXT_PUBLIC_BRANDFETCH_CLIENT_ID
-
 const SIZES = {
-  md: "size-12 text-role-body",
-  lg: "size-16 text-role-subheading",
+  sm: { tile: "size-8 text-role-caption", mark: "size-5", wide: "size-7" },
+  md: { tile: "size-12 text-role-body", mark: "size-7", wide: "size-11" },
+  lg: { tile: "size-16 text-role-subheading", mark: "size-9", wide: "size-14" },
 } as const
 
 /**
- * The logo the job feed sent, else the logo service's logo for the company's website, else initials.
- * A logo is never guessed from the company name.
+ * The mark that ships with the app, else the logo the job feed sent, else initials.
+ * A logo is never guessed from part of a company name.
  */
 export function CompanyLogo({
   company,
   logoUrl,
-  domain,
   size = "md",
 }: {
   company: string
   logoUrl?: string | null
-  domain?: string | null
   size?: keyof typeof SIZES
 }) {
-  const [failed, setFailed] = useState<string[]>([])
-  const sources = [
-    logoUrl?.startsWith("https://") ? logoUrl : null,
-    domain && BRANDFETCH_CLIENT_ID
-      ? `https://cdn.brandfetch.io/domain/${encodeURIComponent(domain)}/w/128/h/128/fallback/404/icon?c=${BRANDFETCH_CLIENT_ID}`
-      : null,
-  ].filter((src): src is string => Boolean(src))
-  const src = sources.find((item) => !failed.includes(item))
-  const drop = (item: string) => setFailed((current) => (current.includes(item) ? current : [...current, item]))
+  const [failed, setFailed] = useState<string | null>(null)
+  const mark = companyMark(company)
+  const src = !mark && logoUrl?.startsWith("https://") && logoUrl !== failed ? logoUrl : null
 
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center overflow-hidden rounded-control border border-hairline bg-surface-sunken font-medium text-ink-muted",
-        SIZES[size],
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-control border border-hairline font-medium text-ink-muted",
+        mark || src ? "bg-[var(--logo-tile)]" : "bg-surface-sunken",
+        SIZES[size].tile,
       )}
       aria-hidden
     >
-      {src ? (
-        // The logo service requires its images to be loaded straight from its own address.
+      {mark ? (
+        <span className="flex" style={{ color: mark.color }}>
+          <mark.Icon className={SIZES[size][mark.wide ? "wide" : "mark"]} color="currentColor" title="" />
+        </span>
+      ) : src ? (
+        // The feed's logo is shown straight from the address the feed sent.
         // eslint-disable-next-line @next/next/no-img-element
         <img
           key={src}
           src={src}
           alt=""
-          referrerPolicy="origin"
-          className="size-full bg-surface-raised object-contain"
-          onError={() => drop(src)}
+          referrerPolicy="no-referrer"
+          className="size-full object-contain"
+          onError={() => setFailed(src)}
           ref={(node) => {
             // An image that failed before the page became interactive fires no error event.
-            if (node?.complete && node.naturalWidth === 0) drop(src)
+            if (node?.complete && node.naturalWidth === 0) setFailed(src)
           }}
         />
       ) : (

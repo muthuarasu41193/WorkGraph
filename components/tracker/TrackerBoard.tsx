@@ -1,5 +1,6 @@
 "use client"
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
 import { Upload } from "lucide-react"
@@ -347,7 +348,7 @@ export function TrackerBoard({
                 <input type="checkbox" aria-label={`Select ${row.role}`} checked={selected.includes(row.id)} onChange={() => setSelected((current) => current.includes(row.id) ? current.filter((id) => id !== row.id) : [...current, row.id])} />
               </td>
               <td className="p-2"><button type="button" className="min-h-11 text-left" onClick={() => setDetailId(row.id)}>{row.role}</button>{canPrep(row) ? <PrepForThisLink applicationId={row.id} className="flex" /> : null}</td>
-              <td className="p-2">{row.company}</td>
+              <td className="p-2"><span className="flex items-center gap-2"><CompanyLogo company={row.company} size="sm" />{row.company}</span></td>
               <td className="p-2">
                 <select className="min-h-11 bg-surface" aria-label={`Stage for ${row.role}`} value={row.status} onChange={(event) => void move(row.id, event.target.value as ApplicationStatus)}>
                   {APPLICATION_STATUSES.map((status) => <option key={status} value={status}>{APPLICATION_STATUS_LABELS[status]}</option>)}
@@ -532,7 +533,7 @@ export function TrackerBoard({
           <div className="flex items-start justify-between gap-2">
             <div>
               <Text as="h2" role="subheading">{detail.role}</Text>
-              <Text role="body-small" className="text-ink-muted">{detail.company}</Text>
+              <Text role="body-small" className="text-ink-muted"><span className="flex items-center gap-2"><CompanyLogo company={detail.company} size="sm" />{detail.company}</span></Text>
               <FollowUpBadge application={detail} today={today} />
               <FollowUpSuggestion application={detail} today={today} className="mt-1" />
             </div>
@@ -664,7 +665,7 @@ function TrackerCard({
         <input type="checkbox" className="wg-touch-target mt-1 size-5 shrink-0 accent-accent" aria-label={`Select ${application.role}`} checked={selected} onChange={onToggle} />
         <button type="button" className="min-h-11 min-w-0 flex-1 text-left" onClick={onOpen}>
           <span className="block text-role-body-small font-medium">{application.role}</span>
-          <span className="block text-role-caption text-ink-muted">{application.company}</span>
+          <span className="mt-1 flex items-center gap-2 text-role-caption text-ink-muted"><CompanyLogo company={application.company} size="sm" />{application.company}</span>
         </button>
         <button type="button" className="min-h-11 min-w-11 text-role-caption text-ink-muted" aria-label={`Drag ${application.role}`} {...listeners} {...attributes}>Move</button>
       </div>

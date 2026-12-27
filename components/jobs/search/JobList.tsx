@@ -43,7 +43,7 @@ function Row({
         data-job={job.id}
         className="flex gap-3 px-4 pt-4 pb-1"
       >
-        <CompanyLogo company={job.company} logoUrl={job.logoUrl} domain={job.companyDomain} />
+        <CompanyLogo company={job.company} logoUrl={job.logoUrl} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-role-card-title text-ink">{job.title}</span>
           <span className="mt-0.5 block truncate text-role-body-small text-ink-muted">{job.company}</span>

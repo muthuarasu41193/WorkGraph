@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { ArrowRight, BookOpen, Bookmark, Briefcase, Coins, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 
@@ -9,7 +10,6 @@ import { browseLabel } from "@/lib/home-view";
 
 import { NotesBoard } from "@/components/notes/NotesBoard";
 
-import { CompanyMark } from "./CompanyMark";
 import { PipelineStrip, type PipelineSummary } from "./PipelineStrip";
 import { PlanCard, type PlanSummary } from "./PlanCard";
 import { JobSaveButton } from "./JobSaveButton";
@@ -80,7 +80,7 @@ function GuideRow({ guide }: { guide: DashboardGuide }) {
   const href = `/interview-vault/${guide.id}`;
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-hairline px-4 py-2 last:border-b-0 md:px-6">
-      <CompanyMark company={guide.company} />
+      <CompanyLogo company={guide.company} />
       <Link href={href} className="min-w-0 flex-1 text-ink lg:w-52 lg:flex-none">
         <span className="block truncate text-role-body font-semibold">{guide.company}</span>
         <span className="block truncate text-role-caption text-ink-muted">{guide.role}</span>
@@ -192,7 +192,7 @@ export function DashboardView({ greeting, firstName, experienceCount, contributi
           <ul className="mt-3 grid gap-4 lg:grid-cols-3">
             {jobs.map((job) => (
               <li key={job.id} className="relative flex items-center gap-4 rounded-card border border-hairline bg-surface-raised px-5 py-2.5 hover:border-accent">
-                <CompanyMark company={job.company} jobUrl={job.url} />
+                <CompanyLogo company={job.company} />
                 <span className="min-w-0 flex-1">
                   <Link href={`/jobs/${encodeURIComponent(job.id)}`} className="block truncate text-role-body font-semibold text-ink after:absolute after:inset-0">
                     {job.title}

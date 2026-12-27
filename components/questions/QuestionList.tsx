@@ -1,3 +1,4 @@
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -66,6 +67,40 @@ export function questionFacts(question: QuestionSummary): string {
     .join(" · ");
 }
 
+function QuestionRow({ question }: { question: QuestionSummary }) {
+  const open = openQuestion(question.id);
+  const ours = open !== null && !isImportedSource(open.source);
+  return (
+    <li>
+      <Link
+        href={`/interview-vault/questions/${question.id}`}
+        prefetch={false}
+        className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
+      >
+        <span className="flex flex-wrap items-center gap-2">
+          {isOpenBank(question) && !ours ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
+          <span className="font-medium">{question.title}</span>
+        </span>
+        <span className="text-sm text-muted-foreground">
+          {questionFacts(question)}
+          {open ? ` · Source: ${sourceLabel(open.source)}` : ""}
+          {open && isFreeToRead(open) ? " · Free to read" : ""}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/** Consecutive questions of one company sit under one heading, so its logo is shown once. */
+function byCompany(questions: readonly QuestionSummary[]) {
+  return questions.reduce<{ slug: string; questions: QuestionSummary[] }[]>((groups, question) => {
+    const last = groups.at(-1);
+    return last?.slug === question.companySlug
+      ? [...groups.slice(0, -1), { slug: last.slug, questions: [...last.questions, question] }]
+      : [...groups, { slug: question.companySlug, questions: [question] }];
+  }, []);
+}
+
 export function QuestionList({
   questions,
   companyNames,
@@ -81,33 +116,40 @@ export function QuestionList({
       </p>
     );
   }
+  if (!companyNames) {
+    return (
+      <ul className="divide-y rounded-xl border bg-card">
+        {questions.map((question) => (
+          <QuestionRow key={question.id} question={question} />
+        ))}
+      </ul>
+    );
+  }
   return (
-    <ul className="divide-y rounded-xl border bg-card">
-      {questions.map((question) => {
-        const open = openQuestion(question.id);
-        const ours = open !== null && !isImportedSource(open.source);
-        const company = isOpenBank(question) ? OPEN_BANK.name : companyNames?.get(question.companySlug);
+    <div className="space-y-6">
+      {byCompany(questions).map((group) => {
+        const openBank = isOpenBank(group.questions[0]);
+        const name = openBank ? OPEN_BANK.name : (companyNames.get(group.slug) ?? group.slug);
         return (
-        <li key={question.id}>
-          <Link
-            href={`/interview-vault/questions/${question.id}`}
-            prefetch={false}
-            className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
-          >
-            <span className="flex flex-wrap items-center gap-2">
-              {isOpenBank(question) && !ours ? <OpenSourceBadge /> : <LabelBadge label={question.label} />}
-              <span className="font-medium">{question.title}</span>
-            </span>
-            <span className="text-sm text-muted-foreground">
-              {companyNames ? `${company ?? question.companySlug} · ` : ""}
-              {questionFacts(question)}
-              {open ? ` · Source: ${sourceLabel(open.source)}` : ""}
-              {open && isFreeToRead(open) ? " · Free to read" : ""}
-            </span>
-          </Link>
-        </li>
+          <section key={group.questions[0].id} className="overflow-hidden rounded-xl border bg-card">
+            <h2 className="flex items-center gap-3 border-b bg-surface-sunken px-4 py-2 text-base font-semibold">
+              {openBank ? null : <CompanyLogo company={name} size="sm" />}
+              {openBank || !companyNames.has(group.slug) ? (
+                name
+              ) : (
+                <Link href={`/interview-vault/companies/${group.slug}`} className="inline-flex min-h-11 items-center hover:underline">
+                  {name}
+                </Link>
+              )}
+            </h2>
+            <ul className="divide-y">
+              {group.questions.map((question) => (
+                <QuestionRow key={question.id} question={question} />
+              ))}
+            </ul>
+          </section>
         );
       })}
-    </ul>
+    </div>
   );
 }

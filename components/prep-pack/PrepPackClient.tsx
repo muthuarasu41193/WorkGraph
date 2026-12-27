@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { PageHeader } from "@/components/ui/page-header";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -356,7 +357,10 @@ export default function PrepPackClient({ isSignedIn, initialSaved }: Props) {
                 {pack.guides.map((guide) => (
                   <li key={guide.id}>
                     <article className="flex h-full flex-col rounded-lg border border-border-default bg-surface p-4">
-                      <h3 className="font-semibold text-fg-primary">{guide.company}</h3>
+                      <div className="flex items-center gap-2">
+                        <CompanyLogo company={guide.company} size="sm" />
+                        <h3 className="font-semibold text-fg-primary">{guide.company}</h3>
+                      </div>
                       <p className="text-role-body text-fg-secondary">{guide.role}</p>
                       {guide.level ? (
                         <p className="mt-0.5 text-role-caption text-fg-tertiary">{guide.level}</p>

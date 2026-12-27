@@ -1,5 +1,6 @@
 "use client";
 
+import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import { formatInr } from "@/lib/billing/inr";
 import Link from "next/link";
 import { Lock, Star } from "lucide-react";
@@ -37,7 +38,8 @@ export default function VaultExperienceCard({ experience, className }: Props) {
       <Card className="h-full transition-shadow hover:shadow-md">
         <CardContent className="flex h-full flex-col p-4">
           <div className="flex items-start justify-between gap-2">
-            <div className="min-w-0">
+            <CompanyLogo company={experience.company} />
+            <div className="min-w-0 flex-1">
               <h2 className="truncate font-semibold group-hover:text-primary">{experience.company}</h2>
               <p className="truncate text-sm text-muted-foreground">{experience.role}</p>
               {experience.level ? (
