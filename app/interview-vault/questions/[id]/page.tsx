@@ -14,6 +14,7 @@ import { PracticeForm } from "@/components/questions/PracticeForm";
 import { LabelBadge, OpenSourceBadge, questionFacts } from "@/components/questions/QuestionList";
 import { QuestionText } from "@/components/questions/QuestionText";
 import { UnlockButton } from "@/components/questions/UnlockButton";
+import { PrepControls } from "@/components/vault/prep/PrepControls";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { paywallActive } from "@/lib/billing/sprint-store";
 import { breadcrumbJsonLd, jsonLdString, questionDescription, questionPageTitle } from "@/lib/growth/seo";
@@ -25,6 +26,7 @@ import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
 import { logRouteError } from "@/lib/security/log";
+import { loadPrepStates } from "@/lib/vault/prep-server";
 
 export const dynamic = "force-dynamic";
 
@@ -197,6 +199,9 @@ export default async function QuestionPage({ params }: Props) {
   // Answer feedback marks against a WorkGraph checklist, which imported questions do not have.
   const practise = !isOpenBank(question) && view?.state === "open" && (await practiceAvailable());
 
+  // Marks are offered only on a question this person can read.
+  const prep = user && (shownFree || view?.state === "open") ? await loadPrepStates(user.id, { questionId: question.id }) : null;
+
   const breadcrumbs = breadcrumbJsonLd([
     { name: "Interview Vault", path: "/interview-vault" },
     { name: back.name, path: back.path },
@@ -243,6 +248,9 @@ export default async function QuestionPage({ params }: Props) {
       ) : (
         <Body view={view} questionId={question.id} offer={offer} imported={imported} />
       )}
+      {prep ? (
+        <PrepControls key={question.id} target={{ kind: "bank", questionId: question.id }} initial={prep[question.id]} />
+      ) : null}
       {practise ? <PracticeForm questionId={question.id} /> : null}
       {user && question.label === "reported" && contributionsEnabled() ? (
         <SightingButton questionId={question.id} />

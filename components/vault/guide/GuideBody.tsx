@@ -1,7 +1,9 @@
 import { GuideResources } from "@/components/vault/GuideResources";
-import { GuideRound, roundAnchor, roundTitle } from "@/components/vault/guide/GuideRound";
+import { GuideRound, roundAnchor, roundTitle, type GuidePrep } from "@/components/vault/guide/GuideRound";
 import { GuideRoundNav, type GuideSection } from "@/components/vault/guide/GuideRoundNav";
 import { GuideHtml } from "@/components/vault/guide/GuideText";
+import { FOCUS_RING } from "@/lib/focus-ring";
+import { cn } from "@/lib/utils";
 import type { GuideContent } from "@/lib/vault/guide-content";
 import type { ResourceLink } from "@/lib/vault/resources";
 
@@ -16,8 +18,31 @@ function HtmlSection({ id, title, html }: { id: string; title: string; html: str
   );
 }
 
+/** A link to the question the reader opened last. */
+function ResumeLink({ content, prep }: { content: GuideContent; prep: GuidePrep }) {
+  const last = content.rounds
+    .flatMap((round) => round.questions ?? [])
+    .filter((question) => prep.states[question.id]?.lastSeenAt)
+    .sort((a, b) => Date.parse(prep.states[b.id].lastSeenAt ?? "") - Date.parse(prep.states[a.id].lastSeenAt ?? ""))[0];
+  if (!last) return null;
+  return (
+    <a href={`#${last.id}`} className={cn("flex min-h-11 flex-col justify-center rounded-card border border-hairline bg-surface-raised px-4 py-3", FOCUS_RING)}>
+      <span className="text-role-caption font-semibold text-accent">Continue where you left off</span>
+      <span className="text-role-body text-ink [overflow-wrap:anywhere]">{last.question}</span>
+    </a>
+  );
+}
+
 /** The open guide. */
-export function GuideBody({ content, resources }: { content: GuideContent; resources: ResourceLink[] }) {
+export function GuideBody({
+  content,
+  resources,
+  prep,
+}: {
+  content: GuideContent;
+  resources: ResourceLink[];
+  prep?: GuidePrep;
+}) {
   const html = [
     { id: "questions-asked", label: "Questions asked", html: content.questionsHtml },
     { id: "preparation", label: "Tips and preparation", html: content.tipsHtml },
@@ -31,9 +56,10 @@ export function GuideBody({ content, resources }: { content: GuideContent; resou
     <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
       {sections.length > 1 ? <GuideRoundNav sections={sections} /> : <div />}
       <div className="min-w-0 space-y-8">
+        {prep ? <ResumeLink content={content} prep={prep} /> : null}
         <p className="text-role-caption font-medium text-accent">Reported by the contributor</p>
         {content.rounds.map((round, index) => (
-          <GuideRound key={roundAnchor(index)} round={round} index={index} />
+          <GuideRound key={roundAnchor(index)} round={round} index={index} prep={prep} />
         ))}
         {html.map((part) => (
           <HtmlSection key={part.id} id={part.id} title={part.label} html={part.html} />

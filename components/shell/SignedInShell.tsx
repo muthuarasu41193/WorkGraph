@@ -6,13 +6,14 @@ import { getSessionUser } from "@/lib/auth/session-server"
 import { ambassadorsEnabled } from "@/lib/growth/flags"
 import { loadUserProfile } from "@/lib/load-profile"
 import { questionBankAvailable } from "@/lib/questions/server"
+import { prepAvailable } from "@/lib/vault/prep-server"
 
 /** AppShell with the signed-in person's name and headline. */
 export async function SignedInShell({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser()
   // The shell still works without a profile row; it falls back to the email.
   const profile = user ? await loadUserProfile(user.id).catch(() => null) : null
-  const showQuestions = await questionBankAvailable()
+  const [showQuestions, showPrep] = await Promise.all([questionBankAvailable(), prepAvailable()])
   return (
     <Suspense>
       <AppShell
@@ -21,6 +22,7 @@ export async function SignedInShell({ children }: { children: React.ReactNode })
         name={profile?.full_name ?? null}
         headline={profile?.headline ?? null}
         showQuestions={showQuestions}
+        showPrep={showPrep}
       >
         {ambassadorsEnabled() ? <RefClaim /> : null}
         {children}

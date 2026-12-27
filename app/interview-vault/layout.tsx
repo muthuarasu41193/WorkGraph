@@ -8,6 +8,7 @@ import { SignedInShell } from "@/components/shell/SignedInShell";
 import { syncOpenQuestions } from "@/lib/questions/open-source/sync-server";
 import { questionBankAvailable } from "@/lib/questions/server";
 import { getSessionUser } from "@/lib/auth/session-server";
+import { prepAvailable } from "@/lib/vault/prep-server";
 import { routeShareMetadata } from "@/lib/seo";
 
 const VAULT_TITLE = "Interview Vault | WorkGraph";
@@ -49,7 +50,7 @@ export default async function InterviewVaultLayout({ children }: { children: Rea
     <WorkGraphProviders>
       <div className="min-h-dvh bg-background">
         <SkipLink />
-        <VaultNav showQuestions={await questionBankAvailable()} />
+        <VaultNav showQuestions={await questionBankAvailable()} showPrep={await prepAvailable()} />
         <main id="main-content" tabIndex={-1} className="w-full py-8 outline-none">{children}</main>
         <Footer />
       </div>

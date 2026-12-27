@@ -40,10 +40,12 @@ export function ShellCommandPalette({
   open,
   onOpenChange,
   showQuestions,
+  showPrep = false,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
   showQuestions: boolean
+  showPrep?: boolean
 }) {
   const router = useRouter()
   const [query, setQuery] = useState("")
@@ -53,7 +55,7 @@ export function ShellCommandPalette({
   const saved = useSyncExternalStore(subscribeSavedSearches, readSavedSearches, serverSaved)
   const recent = useMemo(() => (open ? readRecent() : []), [open])
 
-  const nav: Item[] = shellDestinations(showQuestions).map((dest) => ({
+  const nav: Item[] = shellDestinations(showQuestions, showPrep).map((dest) => ({
     id: dest.href,
     label: dest.label,
     hint: "Go to",

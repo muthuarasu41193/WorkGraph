@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
-import { Bookmark, ChevronDown, CircleHelp, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
+import { BookOpenCheck, Bookmark, ChevronDown, CircleHelp, FilePenLine, Layers, LayoutGrid, MoreHorizontal, Search, FileSearch, Kanban, NotebookPen, type LucideIcon } from "lucide-react"
 import { SkipLink } from "@/components/a11y/SkipLink"
 import { ShellCommandPalette } from "@/components/shell/ShellCommandPalette"
 import { Button } from "@/components/ui/button"
@@ -24,6 +24,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/home": LayoutGrid,
   "/jobs": Search,
   "/interview-vault": Bookmark,
+  "/interview-vault/preparation": BookOpenCheck,
   "/interview-vault/questions": CircleHelp,
   "/profile?view=cover-letters": FilePenLine,
   "/interview-vault/dashboard": Layers,
@@ -40,6 +41,7 @@ export function AppShell({
   name,
   headline,
   showQuestions,
+  showPrep = false,
   children,
 }: {
   userId: string | null
@@ -47,6 +49,7 @@ export function AppShell({
   name: string | null
   headline: string | null
   showQuestions: boolean
+  showPrep?: boolean
   children: React.ReactNode
 }) {
   const pathname = usePathname()
@@ -58,7 +61,7 @@ export function AppShell({
   const [chord, setChord] = useState<"g" | null>(null)
   const helpCloseRef = useRef<HTMLButtonElement>(null)
   const theme = useTheme()
-  const destinations = shellDestinations(showQuestions)
+  const destinations = shellDestinations(showQuestions, showPrep)
   const primary = destinations.filter((dest) => dest.group === "primary")
   const account = destinations.filter((dest) => dest.group === "account")
   const tabs = destinations.filter((dest) => dest.tab)
@@ -273,7 +276,7 @@ export function AppShell({
             <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" side="top" align="end">{accountItems(more)}</DropdownMenuContent>
           </DropdownMenu>
         </nav>
-        <ShellCommandPalette open={palette} onOpenChange={setPalette} showQuestions={showQuestions} />
+        <ShellCommandPalette open={palette} onOpenChange={setPalette} showQuestions={showQuestions} showPrep={showPrep} />
         {help ? (
           <div
             className="fixed inset-0 z-modal flex items-end justify-center bg-scrim/40 p-4 md:items-center"

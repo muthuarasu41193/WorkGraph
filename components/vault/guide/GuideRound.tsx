@@ -1,15 +1,27 @@
 import { ChevronDown } from "lucide-react";
 
 import { CodeBlock, GuideHtml, GuideText } from "@/components/vault/guide/GuideText";
+import { PrepControls } from "@/components/vault/prep/PrepControls";
 import { Badge } from "@/components/ui/badge";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
 import { VAULT_DIFFICULTY_LABELS } from "@/lib/vault";
 import type { GuideRoundContent } from "@/lib/vault/guide-content";
+import type { PrepState } from "@/lib/vault/prep";
 import { QUESTION_CATEGORY_LABELS, QUESTION_FIELDS, type VaultQuestion } from "@/lib/vault/rounds";
 
 export const roundAnchor = (index: number) => `round-${index + 1}`;
 export const roundTitle = (name: string, index: number) => name.trim() || `Round ${index + 1}`;
+
+/** The signed-in reader's marks on this guide. Absent hides the preparation controls. */
+export type GuidePrep = { experienceId: string; states: Record<string, PrepState> };
+
+/** Shown in the folded row once the controls inside it carry the mark. */
+const MARKS = [
+  ["Done", "group-has-[[data-prep-status=done]]/question:inline"],
+  ["To revise", "group-has-[[data-prep-status=revise]]/question:inline"],
+  ["Bookmarked", "group-has-[[data-prep-bookmarked]]/question:inline"],
+] as const;
 
 function Block({ title, text }: { title: string; text: string | undefined }) {
   if (!text?.trim()) return null;
@@ -36,7 +48,7 @@ function Tags({ title, values }: { title: string; values: string[] | undefined }
 }
 
 /** One question, folded until it is opened. */
-function Question({ question }: { question: VaultQuestion }) {
+function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePrep }) {
   const meta = [
     QUESTION_CATEGORY_LABELS[question.category],
     question.difficulty ? VAULT_DIFFICULTY_LABELS[question.difficulty] : "",
@@ -46,11 +58,21 @@ function Question({ question }: { question: VaultQuestion }) {
   const heading = (
     <span className="min-w-0 flex-1">
       <span className="block text-role-body text-ink [overflow-wrap:anywhere]">{question.question}</span>
-      <span className="block text-role-caption text-ink-muted">{meta.join(" · ")}</span>
+      <span className="block text-role-caption text-ink-muted">
+        {meta.join(" · ")}
+        {prep
+          ? MARKS.map(([label, shown]) => (
+              <span key={label} className={cn("hidden font-semibold text-accent", shown)}>
+                {" · "}
+                {label}
+              </span>
+            ))
+          : null}
+      </span>
     </span>
   );
 
-  if (filled.length === 0) {
+  if (filled.length === 0 && !prep) {
     return (
       <li id={question.id} className="flex scroll-mt-24 border-b border-hairline py-3 last:border-b-0">
         {heading}
@@ -58,7 +80,7 @@ function Question({ question }: { question: VaultQuestion }) {
     );
   }
   return (
-    <li id={question.id} className="scroll-mt-24 border-b border-hairline last:border-b-0">
+    <li id={question.id} className="group/question scroll-mt-24 border-b border-hairline last:border-b-0">
       <details className="group">
         <summary className={cn("flex min-h-11 cursor-pointer list-none items-start gap-3 py-3", FOCUS_RING)}>
           {heading}
@@ -75,13 +97,19 @@ function Question({ question }: { question: VaultQuestion }) {
               <Block key={key} title={label} text={question[key]} />
             ),
           )}
+          {prep ? (
+            <PrepControls
+              target={{ kind: "guide", experienceId: prep.experienceId, questionId: question.id }}
+              initial={prep.states[question.id]}
+            />
+          ) : null}
         </div>
       </details>
     </li>
   );
 }
 
-export function GuideRound({ round, index }: { round: GuideRoundContent; index: number }) {
+export function GuideRound({ round, index, prep }: { round: GuideRoundContent; index: number; prep?: GuidePrep }) {
   const id = roundAnchor(index);
   const meta = [
     round.when,
@@ -113,7 +141,7 @@ export function GuideRound({ round, index }: { round: GuideRoundContent; index: 
           </h3>
           <ul>
             {questions.map((question) => (
-              <Question key={question.id} question={question} />
+              <Question key={question.id} question={question} prep={prep} />
             ))}
           </ul>
         </div>

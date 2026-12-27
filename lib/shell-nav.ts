@@ -10,12 +10,15 @@ export type ShellDest = {
   group: "primary" | "account"
   /** Listed only once the question bank has published questions. */
   needsQuestions?: boolean
+  /** Listed only once the My preparation table exists. */
+  needsPrep?: boolean
 }
 
 /** The sidebar items, then the account menu. */
 export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/home", label: "Dashboard", short: "Home", tab: true, group: "primary" },
   { href: "/interview-vault", label: "Interview vault", short: "Vault", tab: true, group: "primary" },
+  { href: "/interview-vault/preparation", label: "My preparation", short: "Prepare", tab: false, group: "primary", needsPrep: true },
   { href: "/interview-vault/questions", label: "Interview questions", short: "Questions", tab: false, group: "primary", needsQuestions: true },
   { href: "/jobs", label: "Find jobs", short: "Jobs", tab: true, group: "primary" },
   { href: "/tracker", label: messages.shellTracker, short: messages.shellTracker, tab: true, group: "primary" },
@@ -30,8 +33,10 @@ export const SHELL_DESTINATIONS: ShellDest[] = [
   { href: "/profile?view=settings", label: messages.shellSettings, short: messages.shellSettings, tab: false, group: "account" },
 ]
 
-export function shellDestinations(showQuestions: boolean): ShellDest[] {
-  return SHELL_DESTINATIONS.filter((dest) => showQuestions || !dest.needsQuestions)
+export function shellDestinations(showQuestions: boolean, showPrep = false): ShellDest[] {
+  return SHELL_DESTINATIONS.filter(
+    (dest) => (showQuestions || !dest.needsQuestions) && (showPrep || !dest.needsPrep),
+  )
 }
 
 /** Two-letter avatar text from the name, else the email. */

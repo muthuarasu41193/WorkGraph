@@ -15,6 +15,13 @@ describe("sidebar", () => {
     assert.deepEqual(activeAt("/interview-vault/questions/abc"), ["Interview questions"]);
   });
 
+  it("adds My preparation only once its table exists", () => {
+    const labels = (showPrep: boolean) => shellDestinations(false, showPrep).map((dest) => dest.label);
+    assert.equal(labels(false).includes("My preparation"), false);
+    assert.deepEqual(labels(true).slice(0, 3), ["Dashboard", "Interview vault", "My preparation"]);
+    assert.deepEqual(activeAt("/interview-vault/preparation"), ["My preparation"]);
+  });
+
   it("puts the Interview Vault first after the dashboard", () => {
     assert.deepEqual(
       shellDestinations(false).filter((dest) => dest.group === "primary").map((dest) => dest.label),
