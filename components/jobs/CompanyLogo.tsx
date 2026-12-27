@@ -39,9 +39,8 @@ export function CompanyLogo({
       aria-hidden
     >
       {mark ? (
-        <span className="flex" style={{ color: mark.color }}>
-          <mark.Icon className={SIZES[size][mark.wide ? "wide" : "mark"]} color="currentColor" title="" />
-        </span>
+        // "default" is the brand's own colour, which the icon set carries.
+        <mark.Icon className={SIZES[size][mark.wide ? "wide" : "mark"]} color="default" title="" />
       ) : src ? (
         // The feed's logo is shown straight from the address the feed sent.
         // eslint-disable-next-line @next/next/no-img-element
