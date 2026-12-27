@@ -7,6 +7,7 @@ import { aiBurstGuard } from "@/lib/ai/limit-response";
 import { getSessionUser, type SessionUser } from "@/lib/auth/session-server";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
+import { recordEvent } from "@/lib/metrics/record";
 
 import { answerField, coach, coachSchema, feedback, targetSchema, type Limited } from "./ai";
 import { answerMock, mockSettingsSchema, startMock, type MockDeps } from "./ai-mock";
@@ -21,6 +22,7 @@ export type AiRouteDeps = {
   ai?: MockDeps;
   /** False when the use is not this person's. */
   rate?: (userId: string, useId: string, useful: boolean) => Promise<boolean>;
+  track?: typeof recordEvent;
 };
 
 const NOT_SET_UP = "AI practice is not switched on yet.";
@@ -39,6 +41,11 @@ function limited({ limit, free }: Limited) {
     : `You have reached the fair-use limit of ${limit} AI practice uses for this month.`;
   return reply({ ok: false, error, upgrade: free }, 402);
 }
+
+const DAILY = "You have reached today's AI limit. It resets at midnight UTC.";
+const UNCOUNTED = "Could not check your account just now. Try again shortly.";
+
+const capped = (state: "daily" | "unavailable") => (state === "daily" ? fail(DAILY, 429) : fail(UNCOUNTED, 503));
 
 const CLOSED: Record<"locked" | "refused" | "not_found", [error: string, status: number]> = {
   locked: ["Open this question first.", 403],
@@ -82,8 +89,12 @@ export function handleAiFeedback(request: Request, deps: AiRouteDeps = {}) {
   const schema = z.object({ target: targetSchema, answer: answerField });
   return handle(request, schema, ANSWER_HELP, deps, async (userId, body, ai) => {
     const result = await feedback(userId, body.target as PrepTarget, body.answer, await ai());
-    if (result.state === "ok") return reply({ ok: true, feedback: result.feedback, useId: result.useId }, 200);
+    if (result.state === "ok") {
+      await (deps.track ?? recordEvent)("vault_question_practised", userId, { kind: body.target.kind, via: "feedback" });
+      return reply({ ok: true, feedback: result.feedback, useId: result.useId }, 200);
+    }
     if (result.state === "limit") return limited(result);
+    if (result.state === "daily" || result.state === "unavailable") return capped(result.state);
     if (result.state === "failed") return fail(FAILED, 502);
     return fail(...CLOSED[result.state]);
   });
@@ -95,6 +106,7 @@ export function handleAiCoach(request: Request, deps: AiRouteDeps = {}) {
     const result = await coach(userId, target as PrepTarget, { action, ask }, await ai());
     if (result.state === "ok") return reply({ ok: true, text: result.text, useId: result.useId }, 200);
     if (result.state === "limit") return limited(result);
+    if (result.state === "daily" || result.state === "unavailable") return capped(result.state);
     if (result.state === "failed") return fail(FAILED, 502);
     return fail(...CLOSED[result.state]);
   });
@@ -105,6 +117,7 @@ export function handleMockStart(request: Request, deps: AiRouteDeps = {}) {
     const result = await startMock(userId, settings, await ai());
     if (result.state === "ok") return reply({ ok: true, id: result.id }, 200);
     if (result.state === "limit") return limited(result);
+    if (result.state === "daily" || result.state === "unavailable") return capped(result.state);
     if (result.state === "refused") return fail(...CLOSED.refused);
     return fail("No question you can open matches those choices. Widen them, or open more questions first.", 422);
   });
@@ -122,11 +135,17 @@ export function handleMockAnswer(request: Request, sessionId: string, deps: AiRo
     const result = await answerMock(userId, sessionId, body.position, answer, await ai());
     switch (result.state) {
       case "ok":
+        {
+          const track = deps.track ?? recordEvent;
+          if (result.feedback) await track("vault_question_practised", userId, { via: "mock" });
+          if (result.finished) await track("vault_mock_completed", userId, { total: result.finished.total });
+        }
         return reply({ ok: true, feedback: result.feedback }, 200);
       case "not_found":
         return fail("Interview not found.", 404);
       case "unavailable":
-        return fail("Could not check your account just now. Try again shortly.", 503);
+      case "daily":
+        return capped(result.state);
       case "out_of_turn":
         return fail("This question is already being answered. Reload the page.", 409);
       case "locked":
@@ -143,6 +162,8 @@ export function handleAiRating(request: Request, deps: AiRouteDeps = {}) {
   const schema = z.object({ useId: z.string().uuid(), useful: z.boolean() });
   return handle(request, schema, BAD_REQUEST, deps, async (userId, { useId, useful }) => {
     const rate = deps.rate ?? (await import("./ai-server")).rateAiUse;
-    return (await rate(userId, useId, useful)) ? reply({ ok: true }, 200) : fail("Not found.", 404);
+    if (!(await rate(userId, useId, useful))) return fail("Not found.", 404);
+    await (deps.track ?? recordEvent)("vault_rating", userId, { subject: "ai", useful });
+    return reply({ ok: true }, 200);
   }, "vault_ai_rating");
 }

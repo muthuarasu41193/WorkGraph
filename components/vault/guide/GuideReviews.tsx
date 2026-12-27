@@ -1,5 +1,6 @@
 "use client";
 
+import { LocalDate } from "@/components/vault/LocalDate";
 import { useState } from "react";
 import { Star } from "lucide-react";
 
@@ -235,10 +236,13 @@ export function GuideReviews({ experienceId, initialReviews, storedRating, canRe
                     </div>
                     {review.comment ? <p className="text-sm text-muted-foreground">{review.comment}</p> : null}
                     <p className="text-xs text-muted-foreground">
-                      {new Date(review.created_at).toLocaleDateString()}
-                      {review.updated_at && review.updated_at !== review.created_at
-                        ? ` · Updated ${new Date(review.updated_at).toLocaleDateString()}`
-                        : ""}
+                      <LocalDate iso={review.created_at} />
+                      {review.updated_at && review.updated_at !== review.created_at ? (
+                        <>
+                          {" · Updated "}
+                          <LocalDate iso={review.updated_at} />
+                        </>
+                      ) : null}
                     </p>
                     <div className="flex flex-wrap gap-2">
                       {review.is_own ? (

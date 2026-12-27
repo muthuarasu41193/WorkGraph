@@ -46,6 +46,7 @@ import {
   todayDateOnly,
 } from "@/lib/applications-followup"
 import { cn } from "@/lib/utils"
+import { InterviewPrompt } from "@/components/prep-pack/InterviewPrompt"
 import { PrepForThisLink } from "@/components/prep-pack/PrepForThisLink"
 
 const VIEW_KEY = "wg-tracker-view"
@@ -418,6 +419,7 @@ export function TrackerBoard({
         }} />
         <p className="min-h-5 w-full text-role-caption text-danger" role="status">{errorSummary}</p>
       </form>
+      <InterviewPrompt applications={rows} />
       <div className="flex flex-wrap gap-2">
         {followUpCount > 0 ? (
           <Button

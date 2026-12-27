@@ -21,6 +21,11 @@ export const MAX_FOLLOW_UPS = 2;
 
 export const DEFAULT_FOLLOWUP_NEXT_STEP = "Follow up";
 
+/** Today in India, where the people using this are. */
+export function indiaToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 export type FollowUpState = "none" | "due" | "overdue" | "likely_no_response";
 
 export type FollowUpAppInput = Pick<

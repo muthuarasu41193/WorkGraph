@@ -5,12 +5,14 @@
 import { z } from "zod";
 
 import {
+  dailyStop,
   evaluate,
   isRefused,
   providerFailed,
   storablePoints,
   takeUse,
   type AiDeps,
+  type Capped,
   type Feedback,
   type Limited,
 } from "./ai";
@@ -106,7 +108,12 @@ export function pickQuestions(pool: PoolQuestion[], settings: MockSettings, rand
   return matches.slice(0, settings.count);
 }
 
-export type StartReply = { state: "ok"; id: string } | { state: "empty" } | { state: "refused" } | Limited;
+export type StartReply =
+  | { state: "ok"; id: string }
+  | { state: "empty" }
+  | { state: "refused" }
+  | Limited
+  | Capped;
 
 export async function startMock(
   userId: string,
@@ -206,12 +213,13 @@ export async function mockView(userId: string, id: string, deps: MockDeps): Prom
 }
 
 export type AnswerReply =
-  | { state: "ok"; feedback: Feedback | null }
+  /** `finished` is set on the reply that closes the interview. */
+  | { state: "ok"; feedback: Feedback | null; finished?: { total: number } }
   | { state: "not_found" }
   | { state: "locked" }
   | { state: "refused" }
   | { state: "out_of_turn" }
-  | { state: "unavailable" }
+  | Capped
   | { state: "failed" };
 
 const NOTHING = { covered: [], missed: [] };
@@ -230,10 +238,13 @@ export async function answerMock(
   const question = session.questions[position];
   if (!question || position !== nextPosition(session, rows)) return { state: "out_of_turn" };
 
+  const total = session.questions.length;
+  const last = position === total - 1 ? { finished: { total } } : {};
+
   if (answer === null) {
     if (!(await deps.claim(userId, id, position, question))) return { state: "out_of_turn" };
     await deps.finish(userId, id, position, { state: "skipped", ...NOTHING });
-    return { state: "ok", feedback: null };
+    return { state: "ok", feedback: null, ...last };
   }
 
   const source = await deps.source(userId, question.target);
@@ -242,6 +253,9 @@ export async function answerMock(
   // A failed check is temporary; "refused" would invite a skip, which cannot be undone.
   if (entitlement.reason === "unavailable") return { state: "unavailable" };
   if (isRefused(entitlement)) return { state: "refused" };
+  // A mock is up to ten calls on one use, so each answer is checked against the day's ceiling.
+  const stopped = await dailyStop(userId, entitlement, deps);
+  if (stopped) return stopped;
   if (!(await deps.claim(userId, id, position, question))) return { state: "out_of_turn" };
 
   let result: Feedback | null = null;
@@ -263,5 +277,5 @@ export async function answerMock(
     covered: storablePoints(result.covered, answer),
     missed: storablePoints(result.missed, answer),
   });
-  return { state: "ok", feedback: result };
+  return { state: "ok", feedback: result, ...last };
 }

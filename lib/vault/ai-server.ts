@@ -6,6 +6,7 @@
 import { cache } from "react";
 
 import { runWithAiContext } from "@/lib/ai/context";
+import { dailyAiCalls } from "@/lib/ai/gate";
 import { trackedChatCompletion } from "@/lib/ai/track";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { groqCompletionSettings } from "@/lib/groq";
@@ -127,7 +128,8 @@ async function guidePool(userId: string, experienceId: string): Promise<PoolQues
       target: { kind: "guide" as const, experienceId, questionId: question.id },
       role: guide.role,
       level: guideLevel(guide.level),
-      category: question.category,
+      // Draft questions may not have a category yet.
+      category: question.category || "other",
       difficulty: question.difficulty ?? round.difficulty ?? null,
       topic: guideGrounding(question).topic,
     })),
@@ -196,6 +198,7 @@ export function productionAiDeps(): MockDeps {
         ? guideSource(userId, target.experienceId, target.questionId)
         : bankSource(userId, target.questionId),
     entitlement: (userId) => canUse(userId, "practice_feedback"),
+    dailyCalls: (userId) => dailyAiCalls(userId),
     async reserve(userId, kind, limit) {
       const { data, error } = await requireAdmin().rpc("reserve_vault_ai_use", {
         p_user: userId,

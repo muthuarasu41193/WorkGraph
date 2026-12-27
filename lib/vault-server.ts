@@ -85,7 +85,8 @@ import {
   decideVaultEntitlementGrant,
   isIdempotentVerifiedReplay,
 } from "@/lib/vault/entitlement-grant";
-import { recordEvent } from "@/lib/metrics/record";
+import { after } from "next/server";
+import { recordEvent, recordGuideEventOnce } from "@/lib/metrics/record";
 import { hasVaultEntitlement } from "@/lib/security/vault-entitlement";
 import { logRouteError } from "@/lib/security/log";
 import { createServerSupabaseClient } from "@/lib/supabase";
@@ -395,6 +396,8 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
       guide_id: guideId,
       age_bucket: ageBucket,
     });
+    // The first time someone reads a guide that is open to them and not their own.
+    if (user && unlocked && !is_owner) after(() => recordGuideEventOnce("vault_guide_first_use", user.id, guideId));
     // Return visit: authenticated viewer with a prior purchase intent/unlock, or guide already viewed.
     if (user && (purchase != null || priorViews > 0)) {
       await recordEvent("vault_return_visit", user.id, {
@@ -954,6 +957,7 @@ export async function submitReview(
     }
     throw new VaultApiError(error.message, 500);
   }
+  await recordEvent("vault_rating", user.id, { subject: "guide", rating });
   return mapVaultReviewRow(data as Record<string, unknown>, { isOwn: true });
 }
 

@@ -8,24 +8,20 @@ const activeAt = (pathname: string, search = "") =>
   primary.filter((dest) => shellActive(pathname, dest.href, search)).map((dest) => dest.label);
 
 describe("sidebar", () => {
-  it("adds Interview questions under the vault only when there are questions", () => {
-    const labels = (show: boolean) => shellDestinations(show).map((dest) => dest.label);
-    assert.equal(labels(false).includes("Interview questions"), false);
-    assert.deepEqual(labels(true).slice(0, 3), ["Dashboard", "Interview vault", "Interview questions"]);
-    assert.deepEqual(activeAt("/interview-vault/questions/abc"), ["Interview questions"]);
-  });
-
-  it("adds My preparation only once its table exists", () => {
-    const labels = (showPrep: boolean) => shellDestinations(false, showPrep).map((dest) => dest.label);
-    assert.equal(labels(false).includes("My preparation"), false);
-    assert.deepEqual(labels(true).slice(0, 3), ["Dashboard", "Interview vault", "My preparation"]);
-    assert.deepEqual(activeAt("/interview-vault/preparation"), ["My preparation"]);
+  it("keeps the vault's sections out of the sidebar, listed for search only", () => {
+    const vault = (questions: boolean, prep: boolean) =>
+      shellDestinations(questions, prep).filter((dest) => dest.group === "vault").map((dest) => dest.label);
+    assert.deepEqual(vault(false, false), ["My contributions"]);
+    assert.deepEqual(vault(true, true), ["My preparation", "Interview questions", "My contributions"]);
+    for (const path of ["/questions/abc", "/preparation", "/dashboard"]) {
+      assert.deepEqual(activeAt(`/interview-vault${path}`), ["Interview vault"]);
+    }
   });
 
   it("puts the Interview Vault first after the dashboard", () => {
     assert.deepEqual(
       shellDestinations(false).filter((dest) => dest.group === "primary").map((dest) => dest.label),
-      ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume check", "Notes & to-dos", "Cover Letter Builder", "My contributions"],
+      ["Dashboard", "Interview vault", "Find jobs", "Tracker", "Resume check", "Notes & to-dos", "Cover Letter Builder"],
     );
   });
 
@@ -42,7 +38,7 @@ describe("sidebar", () => {
     assert.deepEqual(activeAt("/profile", "view=cover-letters"), ["Cover Letter Builder"]);
     assert.deepEqual(activeAt("/jobs/42"), ["Find jobs"]);
     assert.deepEqual(activeAt("/interview-vault/abc"), ["Interview vault"]);
-    assert.deepEqual(activeAt("/interview-vault/dashboard"), ["My contributions"]);
+    assert.deepEqual(activeAt("/interview-vault/dashboard"), ["Interview vault"]);
     assert.deepEqual(activeAt("/profile", "view=settings"), []);
   });
 

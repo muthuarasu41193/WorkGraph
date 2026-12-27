@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { EmptyState } from "@/components/states/EmptyState";
 import { PageHeader } from "@/components/ui/page-header";
@@ -28,6 +29,10 @@ type Props = {
   saved: { total: number; guides: PurchasedGuide[] } | null;
   /** Null while AI practice is off; the revise tab then lists marked topics only. */
   topicStrengths: TopicStrength[] | null;
+  /** Today's preparation, above the lists. */
+  today?: ReactNode;
+  /** Suggestions from the tracker and resume, below them. */
+  suggestions?: ReactNode;
 };
 
 function Topics({ topics }: { topics: TopicStrength[] }) {
@@ -71,7 +76,7 @@ function Topics({ topics }: { topics: TopicStrength[] }) {
   );
 }
 
-export function PreparationView({ tab, prep, purchased, saved, topicStrengths }: Props) {
+export function PreparationView({ tab, prep, purchased, saved, topicStrengths, today, suggestions }: Props) {
   // A count is shown only when it was read.
   const counts: Record<TabKey, number | undefined> = {
     revise: prep?.revise.length,
@@ -98,6 +103,8 @@ export function PreparationView({ tab, prep, purchased, saved, topicStrengths }:
             </Link>
           </p>
         ) : null}
+
+        {today}
 
         {next?.entry ? (
           <Link
@@ -224,6 +231,8 @@ export function PreparationView({ tab, prep, purchased, saved, topicStrengths }:
         ) : null}
 
         {topicStrengths ? <Topics topics={topicStrengths} /> : null}
+
+        {suggestions}
     </div>
   );
 }

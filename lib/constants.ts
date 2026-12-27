@@ -122,6 +122,7 @@ export const FOOTER_LINKS = {
   ],
   resources: [
     { label: "Interview Vault", href: "/interview-vault" },
+    { label: "Free interview prep", href: "/prep-pack" },
     { label: "Create profile", href: "/create-profile" },
   ],
   company: [

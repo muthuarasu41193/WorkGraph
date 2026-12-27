@@ -8,6 +8,7 @@ import { isMissingRelationError } from "@/lib/db/missing-relation";
 import { logRouteError } from "@/lib/security/log";
 
 import { ANSWER_MAX, ANSWER_MIN, answerSchema, practiceFeedback, type FeedbackResult, type PracticeDeps } from "./practice";
+import { recordEvent } from "@/lib/metrics/record";
 import { productionPracticeDeps } from "./practice-server";
 
 /** Comfortably above the longest allowed answer in any script. */
@@ -16,6 +17,7 @@ const MAX_BODY_BYTES = 32_000;
 export type PracticeRouteDeps = {
   getUser?: () => Promise<Pick<SessionUser, "id"> | null>;
   practice?: PracticeDeps;
+  track?: typeof recordEvent;
 };
 
 function answer(body: Record<string, unknown>, status: number) {
@@ -68,7 +70,11 @@ export async function handlePracticeFeedback(
     if (!body.success) {
       return answer({ ok: false, error: `Write between ${ANSWER_MIN} and ${ANSWER_MAX} characters.` }, 400);
     }
-    return reply(await practiceFeedback(user.id, questionId, body.data.answer, deps.practice ?? productionPracticeDeps()));
+    const result = await practiceFeedback(user.id, questionId, body.data.answer, deps.practice ?? productionPracticeDeps());
+    if (result.state === "ok") {
+      await (deps.track ?? recordEvent)("vault_question_practised", user.id, { kind: "bank", via: "feedback" });
+    }
+    return reply(result);
   } catch (error) {
     if (isMissingRelationError(error)) return answer({ ok: false, error: "Feedback is not set up yet." }, 503);
     logRouteError("questions/feedback", error);
