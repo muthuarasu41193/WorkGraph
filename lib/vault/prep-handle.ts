@@ -4,12 +4,15 @@ import { NextResponse } from "next/server";
 import { isSameOrigin } from "@/lib/admin/route-helpers";
 import { getSessionUser, type SessionUser } from "@/lib/auth/session-server";
 import { isMissingRelationError } from "@/lib/db/missing-relation";
+import { checkRateLimit } from "@/lib/hidden-opportunities/rate-limit";
 import { logRouteError } from "@/lib/security/log";
 
 import { prepSchema, savePrep, type SavePrepDeps } from "./prep";
 
 /** Comfortably above the longest note in any script. */
 const MAX_BODY_BYTES = 20_000;
+/** Far above what reading a guide sends; stops a script before it reaches the database. */
+const BURST = { limit: 60, windowMs: 60_000 };
 
 export type PrepRouteDeps = Partial<SavePrepDeps> & {
   getUser?: () => Promise<Pick<SessionUser, "id"> | null>;
@@ -31,6 +34,9 @@ export async function handlePrep(request: Request, deps: PrepRouteDeps = {}): Pr
   try {
     const user = await (deps.getUser ?? getSessionUser)();
     if (!user) return answer({ ok: false, error: "Sign in to save your preparation." }, 401);
+    if (!checkRateLimit(`vault-prep:${user.id}`, BURST).allowed) {
+      return answer({ ok: false, error: "Too many changes. Please wait a moment." }, 429);
+    }
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
       return answer({ ok: false, error: "That note is too long." }, 413);
     }

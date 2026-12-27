@@ -96,6 +96,12 @@ export async function savePrep(
   return { state: "ok" };
 }
 
+/** Undoes one failed save on screen without undoing what was saved since. */
+export function revertPrep(current: PrepState, before: PrepState, failed: Partial<PrepState>): PrepState {
+  const restored = Object.fromEntries(Object.keys(failed).map((key) => [key, before[key as keyof PrepState]]));
+  return { ...current, ...restored };
+}
+
 /** What the page knows about a marked question today. */
 export type PrepCatalogEntry = {
   /** Null while the person cannot open the question, so paid text never travels. */

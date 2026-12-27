@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Bookmark, Check, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { cn } from "@/lib/utils";
 import {
   EMPTY_PREP_STATE,
   PREP_NOTE_MAX,
+  revertPrep,
   type PrepInput,
   type PrepState,
   type PrepStatus,
@@ -74,11 +76,11 @@ export function PrepControls({ target, initial }: { target: PrepTarget; initial?
 
   async function change(next: Partial<PrepState>, payload: Change): Promise<boolean> {
     const before = state;
-    setState({ ...before, ...next });
+    setState((current) => ({ ...current, ...next }));
     setError("");
     const problem = await send(target, payload);
     if (problem) {
-      setState(before);
+      setState((current) => revertPrep(current, before, next));
       setError(problem);
     }
     return !problem;
@@ -96,13 +98,14 @@ export function PrepControls({ target, initial }: { target: PrepTarget; initial?
 
   const toggles = [
     {
+      id: "bookmark",
       label: state.bookmarked ? "Bookmarked" : "Bookmark",
       on: state.bookmarked,
       icon: Bookmark,
       click: () => void change({ bookmarked: !state.bookmarked }, { bookmarked: !state.bookmarked }),
     },
-    { label: "Done", on: state.status === "done", icon: Check, click: () => mark("done") },
-    { label: "Revise", on: state.status === "revise", icon: RotateCcw, click: () => mark("revise") },
+    { id: "done", label: "Done", on: state.status === "done", icon: Check, click: () => mark("done") },
+    { id: "revise", label: "Revise", on: state.status === "revise", icon: RotateCcw, click: () => mark("revise") },
   ];
 
   return (
@@ -113,9 +116,9 @@ export function PrepControls({ target, initial }: { target: PrepTarget; initial?
       className="space-y-2"
     >
       <div className="flex flex-wrap gap-2" role="group" aria-label="Your preparation">
-        {toggles.map(({ label, on, icon: Icon, click }) => (
+        {toggles.map(({ id, label, on, icon: Icon, click }) => (
           <Button
-            key={label}
+            key={id}
             type="button"
             variant={on ? "secondary" : "outline"}
             aria-pressed={on}
@@ -157,6 +160,34 @@ export function PrepControls({ target, initial }: { target: PrepTarget; initial?
           </div>
         </div>
       </details>
+      {error ? (
+        <p role="alert" className="text-role-caption text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Takes every mark off a question the person can no longer open. Removing needs no access. */
+export function RemovePrepButton({ target }: { target: PrepTarget }) {
+  const router = useRouter();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function remove() {
+    setBusy(true);
+    const problem = await send(target, { bookmarked: false, status: null, note: "" });
+    setError(problem ?? "");
+    setBusy(false);
+    if (!problem) router.refresh();
+  }
+
+  return (
+    <div className="px-5 pb-3">
+      <Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={() => void remove()}>
+        Remove
+      </Button>
       {error ? (
         <p role="alert" className="text-role-caption text-destructive">
           {error}

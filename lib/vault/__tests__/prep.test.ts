@@ -8,6 +8,7 @@ import {
   PREP_NOTE_MAX,
   prepKey,
   prepSchema,
+  revertPrep,
   savePrep,
   type PrepAccessDeps,
   type PrepCatalogEntry,
@@ -173,6 +174,14 @@ describe("the route", () => {
     assert.equal((await handlePrep(request({ ...guideTarget, note: "mine" }), deps(BOB))).status, 403);
   });
 
+  it("stops a script that saves over and over", async () => {
+    const body = { ...guideTarget, bookmarked: true };
+    const spam = { ...deps(SELLER), getUser: async () => ({ id: "66666666-6666-4666-8666-666666666666" }), canOpen: async () => true, store: memoryStore().store };
+    let status = 200;
+    for (let call = 0; call < 61; call += 1) status = (await handlePrep(request(body), spam)).status;
+    assert.equal(status, 429);
+  });
+
   it("says so when the table is not there yet", async () => {
     const missing = async () => {
       throw Object.assign(new Error("missing"), { code: "42P01" });
@@ -238,5 +247,13 @@ describe("the My preparation page", () => {
 
   it("counts topics marked for revision and nothing else", () => {
     assert.deepEqual(page.topics, [{ topic: "SQL", toRevise: 2 }]);
+  });
+});
+
+describe("a save that failed", () => {
+  it("puts back only what it changed", () => {
+    const before = { bookmarked: false, status: null, note: "", lastSeenAt: null };
+    const current = { ...before, bookmarked: true, status: "done" as const };
+    assert.deepEqual(revertPrep(current, before, { bookmarked: true }), { ...before, status: "done" });
   });
 });

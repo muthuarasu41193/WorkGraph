@@ -1,9 +1,10 @@
 import Link from "next/link";
 
 import { CompanyLogo } from "@/components/jobs/CompanyLogo";
+import { RemovePrepButton } from "@/components/vault/prep/PrepControls";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
-import type { PrepRow } from "@/lib/vault/prep";
+import type { PrepRow, PrepTarget } from "@/lib/vault/prep";
 import type { PurchasedGuide } from "@/lib/vault/prep-server";
 
 const LIST = "rounded-card border border-hairline bg-surface-raised";
@@ -14,6 +15,11 @@ function title(row: PrepRow): string {
   if (row.entry.locked) return "Question in a guide you cannot open now";
   return row.entry.title ?? "";
 }
+
+const targetOf = (row: PrepRow): PrepTarget =>
+  row.kind === "guide"
+    ? { kind: "guide", experienceId: row.experienceId, questionId: row.questionId }
+    : { kind: "bank", questionId: row.questionId };
 
 function Row({ row }: { row: PrepRow }) {
   const body = (
@@ -38,6 +44,7 @@ function Row({ row }: { row: PrepRow }) {
       ) : (
         <div className="px-5 py-3">{body}</div>
       )}
+      {!row.entry || row.entry.locked ? <RemovePrepButton target={targetOf(row)} /> : null}
     </li>
   );
 }

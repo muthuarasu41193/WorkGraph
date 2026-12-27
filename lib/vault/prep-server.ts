@@ -122,11 +122,15 @@ function toItem(row: Row): PrepItem {
 }
 
 /** `userId` must be the signed-in user. */
-async function listItems(userId: string, experienceId?: string): Promise<PrepItem[]> {
+async function listItems(
+  userId: string,
+  only: { experienceId?: string; questionId?: string } = {},
+): Promise<PrepItem[]> {
   const admin = createSupabaseAdminClient();
   if (!admin) return [];
   let query = admin.from(TABLE).select(COLUMNS).eq("user_id", userId);
-  if (experienceId) query = query.eq("experience_id", experienceId);
+  if (only.experienceId) query = query.eq("experience_id", only.experienceId);
+  if (only.questionId) query = query.eq("kind", "bank").eq("question_id", only.questionId);
   const { data, error } = await query.order("updated_at", { ascending: false }).limit(MAX_ITEMS);
   if (error) throw error;
   return (data as unknown as Row[]).map(toItem);
@@ -142,10 +146,7 @@ export async function loadPrepStates(
 ): Promise<Record<string, PrepState> | null> {
   if (!(await prepAvailable())) return null;
   try {
-    const items =
-      "experienceId" in where
-        ? await listItems(userId, where.experienceId)
-        : (await listItems(userId)).filter((item) => item.kind === "bank" && item.questionId === where.questionId);
+    const items = await listItems(userId, where);
     return Object.fromEntries(
       items.map(({ questionId, bookmarked, status, note, lastSeenAt }) => [
         questionId,
