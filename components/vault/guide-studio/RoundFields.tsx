@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { iconClass } from "@/lib/icon-styles";
 import type { VaultRound } from "@/lib/vault";
 import { roundHasContent } from "@/lib/vault/form-controls";
-import { plainText, ROUND_FIELDS, ROUND_TEXT_MAX } from "@/lib/vault/studio";
+import { ROUND_FIELDS, ROUND_TEXT_MAX, roundIsFilled } from "@/lib/vault/studio";
 
 type Props = {
   index: number;
@@ -27,9 +27,7 @@ export function RoundFields({ index, round, proofread, onChange, onRemove, showP
   const id = (key: string) => `round-${index}-${key}`;
   const nameProblem = showProblems && !round.name.trim() ? "Give this round a name." : null;
   const emptyProblem =
-    showProblems && !plainText(`${round.description ?? ""} ${round.asked ?? ""}`)
-      ? "Say what happened, or what was asked."
-      : null;
+    showProblems && !roundIsFilled(round) ? "Say what happened, or what was asked." : null;
   function remove() {
     // Auto-save makes a removal permanent, so typed text is not dropped on one click.
     if (roundHasContent(round) && !window.confirm(`Remove round ${index + 1} and what you wrote in it?`)) return;

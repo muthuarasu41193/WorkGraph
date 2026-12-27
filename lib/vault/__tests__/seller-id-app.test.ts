@@ -48,7 +48,10 @@ describe("seller account id", () => {
   it("is filtered on only with the server's rights", () => {
     // One per seller-only read: public seller page, publish, draft, dashboard.
     const filters = [...server.matchAll(/\.eq\("seller_id"/g)].length;
-    assert.equal(filters, 4);
+    assert.equal(filters, 3);
+    // The list filters on it too, and is only handed the server's reader when asked for one seller.
+    assert.equal([...source("../browse.ts").matchAll(/\.eq\("seller_id"/g)].length, 1);
+    assert.match(server, /queryGuidePage\(sellerId \? sellerReader\(supabase\) : supabase/);
     assert.equal([...server.matchAll(/sellerReader\(supabase\)/g)].length, 3);
   });
 

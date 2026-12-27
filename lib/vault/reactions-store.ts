@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 
+import { logRouteError } from "@/lib/security/log";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import type { ReactionKind, ReactionStore } from "./reactions";
@@ -8,6 +9,22 @@ const TABLE: Record<ReactionKind, string> = {
   bookmark: "vault_guide_bookmarks",
   helpful: "vault_guide_helpful",
 };
+
+/** The signed-in user's saved guides, newest first. Row-level security limits the rows. */
+export async function listBookmarkedGuideIds(userId: string): Promise<string[]> {
+  if (!supabaseConfigured()) return [];
+  const supabase = createServerSupabaseClient(await cookies());
+  const { data, error } = await supabase
+    .from(TABLE.bookmark)
+    .select("experience_id")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+  if (error) {
+    logRouteError("vault/bookmarks", error);
+    return [];
+  }
+  return (data ?? []).map((row) => String(row.experience_id));
+}
 
 /** Row-level security limits every read and write to the signed-in user. */
 export async function reactionStore(): Promise<ReactionStore | null> {

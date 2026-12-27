@@ -1,0 +1,45 @@
+import { GuideResources } from "@/components/vault/GuideResources";
+import { GuideRound, roundAnchor, roundTitle } from "@/components/vault/guide/GuideRound";
+import { GuideRoundNav, type GuideSection } from "@/components/vault/guide/GuideRoundNav";
+import { GuideHtml } from "@/components/vault/guide/GuideText";
+import type { GuideContent } from "@/lib/vault/guide-content";
+import type { ResourceLink } from "@/lib/vault/resources";
+
+function HtmlSection({ id, title, html }: { id: string; title: string; html: string }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 space-y-3 border-t border-hairline pt-6">
+      <h2 id={`${id}-title`} className="text-role-subheading text-ink">
+        {title}
+      </h2>
+      <GuideHtml html={html} />
+    </section>
+  );
+}
+
+/** The open guide. */
+export function GuideBody({ content, resources }: { content: GuideContent; resources: ResourceLink[] }) {
+  const html = [
+    { id: "questions-asked", label: "Questions asked", html: content.questionsHtml },
+    { id: "preparation", label: "Tips and preparation", html: content.tipsHtml },
+  ].filter((part) => part.html.replace(/<[^>]*>/g, "").trim());
+  const sections: GuideSection[] = [
+    ...content.rounds.map((round, index) => ({ id: roundAnchor(index), label: roundTitle(round.name, index) })),
+    ...html.map(({ id, label }) => ({ id, label })),
+  ];
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
+      {sections.length > 1 ? <GuideRoundNav sections={sections} /> : <div />}
+      <div className="min-w-0 space-y-8">
+        <p className="text-role-caption font-medium text-accent">Reported by the contributor</p>
+        {content.rounds.map((round, index) => (
+          <GuideRound key={roundAnchor(index)} round={round} index={index} />
+        ))}
+        {html.map((part) => (
+          <HtmlSection key={part.id} id={part.id} title={part.label} html={part.html} />
+        ))}
+        <GuideResources links={resources} />
+      </div>
+    </div>
+  );
+}

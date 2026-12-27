@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { createElement } from "react";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
 
 import { countActiveFilters, NO_GUIDE_FILTERS } from "@/components/vault/VaultGuideFilters";
@@ -32,8 +33,21 @@ const guide = {
 
 const intro = (feeRate = 0.25, studio = true) =>
   renderToStaticMarkup(createElement(VaultFrontIntro, { feeRate, studio }));
-const market = (props: Parameters<typeof VaultMarketplace>[0]) =>
-  renderToStaticMarkup(createElement(VaultMarketplace, props));
+type MarketProps = Parameters<typeof VaultMarketplace>[0];
+const market = (experiences: VaultExperienceListItem[], extra: Partial<MarketProps> = {}) => {
+  const props: MarketProps = {
+    experiences,
+    total: experiences.length,
+    page: 1,
+    pageSize: 24,
+    filters: {},
+    facets: { total: experiences.length, interviewRounds: [], roundCounts: [] },
+    ...extra,
+  };
+  return renderToStaticMarkup(
+    createElement(AppRouterContext.Provider, { value: {} as never }, createElement(VaultMarketplace, props)),
+  );
+};
 
 describe("vaultEarningsTable", () => {
   it("takes its prices from the price bands and splits each one at the fee rate", () => {
@@ -107,7 +121,7 @@ describe("countActiveFilters", () => {
 
 describe("VaultMarketplace", () => {
   it("hides search and filters and invites the first sellers when there are no guides", () => {
-    const html = market({ initialExperiences: [] });
+    const html = market([]);
     assert.doesNotMatch(html, /Search guides|More filters/);
     assert.match(html, /No guides have been published yet/);
     assert.match(html, /href="\/interview-vault\/sell"/);
@@ -115,7 +129,7 @@ describe("VaultMarketplace", () => {
   });
 
   it("shows search first and keeps the other filters closed", () => {
-    const html = market({ initialExperiences: [guide] });
+    const html = market([guide]);
     assert.match(html, /Search guides/);
     assert.match(html, /More filters/);
     assert.doesNotMatch(html, /filter-company/);
@@ -123,8 +137,20 @@ describe("VaultMarketplace", () => {
     assert.doesNotMatch(html, /No guides have been published yet/);
   });
 
+  it("offers the next page only when there is one", () => {
+    assert.match(market([guide], { total: 30 }), /href="\/interview-vault\?page=2#guides"/);
+    assert.doesNotMatch(market([guide]), /aria-label="Pages"/);
+  });
+
+  it("keeps the search box when nothing matches a filter", () => {
+    const html = market([], { filters: { price: "free" }, facets: { total: 3, interviewRounds: [], roundCounts: [] } });
+    assert.match(html, /Search guides/);
+    assert.match(html, /More filters \(1\)/);
+    assert.match(html, /No guides match/);
+  });
+
   it("does not claim the Vault is empty when guides failed to load", () => {
-    const html = market({ initialExperiences: [], loadError: "Could not load guides." });
+    const html = market([], { loadError: "Could not load guides." });
     assert.match(html, /Could not load guides\./);
     assert.doesNotMatch(html, /No guides have been published yet|Search guides/);
   });

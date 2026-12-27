@@ -14,7 +14,7 @@ import { supabaseConfigured } from "@/lib/supabase-enabled";
 import type { Profile } from "@/lib/types";
 import { loadReactionState } from "@/lib/vault/reactions";
 import { reactionStore } from "@/lib/vault/reactions-store";
-import { getSellerDashboard, listPublishedExperiences } from "@/lib/vault-server";
+import { getSellerDashboard, searchPublishedExperiences } from "@/lib/vault-server";
 
 import { DashboardView } from "./DashboardView";
 
@@ -22,13 +22,15 @@ import { DashboardView } from "./DashboardView";
 export default async function VaultHome({ profile, recommendedJobs }: { profile: Profile; recommendedJobs: RecommendedJobCard[] }) {
   const configured = supabaseConfigured();
   const [published, seller, account, pricing, applications] = await Promise.all([
-    configured ? listPublishedExperiences().catch(() => []) : [],
+    configured
+      ? searchPublishedExperiences({ sort: "newest" }, { pageSize: 3, preview: false }).catch(() => null)
+      : null,
     configured ? getSellerDashboard(profile.id).catch(() => null) : null,
     configured ? loadAccountView(profile.id).catch(() => null) : null,
     getPricingView(),
     configured ? listApplicationsForUser().catch(() => null) : null,
   ]);
-  const recent = recentGuides(published);
+  const recent = recentGuides(published?.experiences ?? []);
   const store = await reactionStore();
   const reactions = store ? await loadReactionState(store, profile.id, recent.map((guide) => guide.id)) : {};
   // Bookmarks show as empty rather than failing the page if saved jobs cannot be read.
@@ -44,7 +46,7 @@ export default async function VaultHome({ profile, recommendedJobs }: { profile:
     <DashboardView
       greeting={getTimeGreeting()}
       firstName={getProfileFirstName(profile)}
-      experienceCount={published.length}
+      experienceCount={published?.total ?? 0}
       contributions={impact.contributions}
       sales={impact.sales}
       guides={recent.map((guide) => ({

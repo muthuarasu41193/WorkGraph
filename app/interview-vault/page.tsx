@@ -4,7 +4,8 @@ import Link from "next/link";
 import VaultFrontIntro from "@/components/vault/VaultFrontIntro";
 import VaultMarketplace from "@/components/vault/VaultMarketplace";
 import { questionBankAvailable } from "@/lib/questions/server";
-import { listPublishedExperiences } from "@/lib/vault-server";
+import { getGuideFacets, searchPublishedExperiences, type VaultExperiencePage } from "@/lib/vault-server";
+import { PAGE_SIZE, parseBrowseParams, type GuideFacets } from "@/lib/vault/browse";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { studioReady } from "@/lib/vault/studio-store";
@@ -15,17 +16,20 @@ import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-export default async function InterviewVaultPage() {
-  let experiences: Awaited<ReturnType<typeof listPublishedExperiences>> = [];
+type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function InterviewVaultPage({ searchParams }: PageProps) {
+  const { filters, page } = parseBrowseParams(await searchParams);
+  let list: VaultExperiencePage = { experiences: [], total: 0, page, page_size: PAGE_SIZE };
+  let facets: GuideFacets = { total: 0, interviewRounds: [], roundCounts: [] };
   let loadError: string | null = null;
 
   if (!supabaseConfigured()) {
     loadError = "Interview Vault requires Supabase. Configure your environment to browse guides.";
   } else {
     try {
-      experiences = await listPublishedExperiences();
+      [list, facets] = await Promise.all([searchPublishedExperiences(filters, { page }), getGuideFacets()]);
     } catch {
-      experiences = [];
       loadError = "Could not load Interview Vault guides. Try again shortly.";
     }
   }
@@ -38,7 +42,12 @@ export default async function InterviewVaultPage() {
     <PageContainer>
       <VaultFrontIntro feeRate={getVaultPlatformFeeRate()} studio={studio} />
       <VaultMarketplace
-        initialExperiences={experiences}
+        experiences={list.experiences}
+        total={list.total}
+        page={list.page}
+        pageSize={list.page_size}
+        filters={filters}
+        facets={facets}
         loadError={loadError}
         promo={
           showQuestions ? (

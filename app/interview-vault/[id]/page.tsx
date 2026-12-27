@@ -36,24 +36,24 @@ export default async function VaultExperiencePage({ params }: PageProps) {
   ]);
 
   return (
-    <PageContainer width="reading">
+    <PageContainer width={view.content ? "default" : "reading"}>
     <VaultExperienceDetail
       buyingOpen={await requestBuyingOpen()}
-      experience={view.experience}
+      // The guide text travels once, in `content`.
+      experience={{ ...view.experience, rounds_data: [], questions_html: "", tips_html: "" }}
       preview={view.preview}
       previewOpening={view.preview_opening}
       guideType={view.guide_type}
       facts={view.facts}
       resources={resources}
       resourceCount={resourceCount}
-      fullContent={view.full_content}
-      unlocked={view.unlocked}
+      content={view.content}
+      contents={view.contents}
       isOwner={view.is_owner}
       initialReviews={reviews}
       related={related}
       isLoggedIn={Boolean(user)}
       evidenceLabels={view.evidence_labels}
-      outline={view.outline}
       freshness={view.freshness}
       canReview={view.can_review}
       canRequestRefund={view.can_request_refund}
