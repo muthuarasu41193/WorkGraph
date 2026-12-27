@@ -59,7 +59,8 @@ describe("guide content", () => {
   });
 
   it("is cleaned before the server sends it to a reader", () => {
-    const server = readFileSync(join(import.meta.dirname, "../../vault-server.ts"), "utf8");
-    assert.match(server, /full_content = unlocked \? sanitizeGuideHtml\(rawFull\) : ""/);
+    const read = (path: string) => readFileSync(join(import.meta.dirname, path), "utf8");
+    assert.match(read("../guide-content.ts"), /full_content: unlocked \? sanitizeGuideHtml\(buildFullContent\(experience\)\) : ""/);
+    assert.match(read("../../vault-server.ts"), /full_content: access\.full_content/);
   });
 });

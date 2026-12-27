@@ -104,11 +104,10 @@ describe("seller page listing", () => {
   const read = (path: string) => readFileSync(join(root, path), "utf8");
 
   it("lists only published guides that were not removed", () => {
-    const body = read("lib/vault-server.ts").match(/export async function listPublishedExperiences[\s\S]*?\n}/);
-    assert.ok(body);
-    assert.match(body[0], /\.eq\("status", "published"\)/);
-    assert.match(body[0], /\.is\("removed_at", null\)/);
-    assert.match(body[0], /\.eq\("seller_id", sellerId\)/);
+    const query = read("lib/vault/browse.ts");
+    assert.match(query, /\.eq\("status", "published"\)\.is\("removed_at", null\)/);
+    assert.match(query, /let query = liveGuides\(/);
+    assert.match(query, /\.eq\("seller_id", sellerId\)/);
   });
 
   it("checks the opt-in before listing, and reads nothing from the profile", () => {

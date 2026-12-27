@@ -6,7 +6,9 @@ import { isBillingError } from "@/lib/billing/errors";
 import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
-import { attachGuideBodies, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
+import { buildGuideAccess, type GuideContent } from "@/lib/vault/guide-content";
+import type { LockedContents } from "@/lib/vault/reading";
+import { attachGuideBodies, VAULT_BODY_COLUMNS, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import { ownReviewIds } from "@/lib/vault/own-reviews";
 import { checkGuidePrice, type GuideType } from "@/lib/vault/price-bands";
 import { buildFreePreview, normalizeRounds } from "@/lib/vault/studio";
@@ -19,18 +21,13 @@ import {
   readStudioFields,
   sellerIsProven,
 } from "@/lib/vault/studio-store";
-import { sanitizeGuideHtml } from "@/lib/vault/safe-html";
 import { buyerKeepsAccess, editRefusal, listingState, rulesStatus } from "@/lib/vault/listing";
 import {
-  buildFullContent,
   buildAutoPreview,
-  isVaultDifficulty,
-  isVaultResult,
   mapVaultExperienceRow,
   mapVaultReviewRow,
   parseVaultPaymentStatus,
   publicVaultListItem,
-  redactVaultExperience,
   sellerIdFor,
   VAULT_LIST_SELECT,
   type VaultDashboardStats,
@@ -49,10 +46,13 @@ import {
 } from "@/lib/vault-evidence-labels";
 import { requireAttestationForPublish, VAULT_ATTESTATION_VERSION } from "@/lib/vault/attestation";
 import {
-  filterAndSortVaultBrowse,
-  type VaultBrowseItem,
-} from "@/lib/vault/filters";
-import { buildVaultGuideOutline, type VaultGuideOutlineSection } from "@/lib/vault/outline";
+  PAGE_SIZE,
+  queryGuideFacets,
+  queryGuidePage,
+  type GuideFacets,
+  type GuidePageOptions,
+} from "@/lib/vault/browse";
+import type { VaultGuideOutlineSection } from "@/lib/vault/outline";
 import {
   eventSafeId,
   vaultFreshnessDisplay,
@@ -189,26 +189,6 @@ function mapListItem(
   return summary.trim() ? { ...item, preview: buildFreePreview(summary, []).summary } : item;
 }
 
-function toBrowseItem(item: VaultExperienceListItem): VaultBrowseItem {
-  return {
-    id: item.id,
-    company: item.company,
-    role: item.role,
-    level: item.level,
-    interview_round: item.interview_round,
-    skills: item.skills,
-    difficulty: item.difficulty,
-    rounds: item.rounds,
-    result: item.result,
-    interview_date: item.interview_date,
-    published_at: item.published_at,
-    updated_at: item.updated_at,
-    content_confirmed_at: item.content_confirmed_at,
-    avg_rating: item.avg_rating,
-    sales_count: item.sales_count,
-  };
-}
-
 /**
  * For queries that filter on seller_id, which viewers cannot read. It skips
  * row-level security, so each caller must limit the rows itself.
@@ -227,82 +207,58 @@ async function toExperience(viewer: SupabaseClient, row: unknown): Promise<Vault
   return mapVaultExperienceRow(full);
 }
 
-export async function listPublishedExperiences(
+export type VaultExperiencePage = {
+  experiences: VaultExperienceListItem[];
+  total: number;
+  page: number;
+  page_size: number;
+};
+
+/** One page of guides on sale. Paid text is read only to preview a guide with no free summary. */
+export async function searchPublishedExperiences(
   filters: VaultListFilters = {},
-  /** Only this seller's guides, for their public page. */
-  sellerId?: string,
-): Promise<VaultExperienceListItem[]> {
+  options: GuidePageOptions & { preview?: boolean } = {},
+): Promise<VaultExperiencePage> {
   const { user, supabase } = await optionalUser();
+  const { page = 1, pageSize = PAGE_SIZE, sellerId, preview = true } = options;
+  const reader = createSupabaseAdminClient() ?? supabase;
 
-  // The seller page filters on seller_id. Only published, live rows are asked for below.
-  let query = (sellerId ? sellerReader(supabase) : supabase)
-    .from("vault_experiences")
-    .select(VAULT_LIST_SELECT)
-    .eq("status", "published")
-    .is("removed_at", null)
-    .order("published_at", { ascending: false });
-
-  if (sellerId) {
-    query = query.eq("seller_id", sellerId);
-  }
-  if (filters.difficulty && isVaultDifficulty(filters.difficulty)) {
-    query = query.eq("difficulty", filters.difficulty);
-  }
-  if (filters.rounds != null) {
-    query = query.eq("rounds", filters.rounds);
-  }
-  if (filters.result && isVaultResult(filters.result)) {
-    query = query.eq("result", filters.result);
-  }
-  if (filters.date_from) {
-    query = query.gte("interview_date", filters.date_from);
-  }
-  if (filters.date_to) {
-    query = query.lte("interview_date", filters.date_to);
-  }
-
-  const { data, error } = await query;
-  if (error) {
+  try {
+    // The seller page filters on seller_id. Only published, live rows are asked for.
+    const found = await queryGuidePage(sellerId ? sellerReader(supabase) : supabase, filters, {
+      ...options,
+      page,
+      pageSize,
+    });
+    const ids = found.rows.map((row) => String(row.id));
+    const [withSellers, studio, facts] = await Promise.all([
+      attachGuideBodies(reader, found.rows, ["seller_id"]),
+      readStudioFields(reader, ids),
+      readFactFields(reader, ids),
+    ]);
+    const needBody = preview ? withSellers.filter((row) => !studio.byId.get(String(row.id))?.summary.trim()) : [];
+    const bodies = new Map(
+      (await attachGuideBodies(reader, needBody, VAULT_BODY_COLUMNS)).map((row) => [String(row.id), row]),
+    );
+    const rows = withSellers.map((row) => bodies.get(String(row.id)) ?? row);
+    const records = await loadContributorVerifications(
+      [...new Set(rows.map((row) => String(row.seller_id)))],
+      ids,
+    );
+    const experiences = rows.map((row): VaultExperienceListItem => {
+      const item = mapListItem(row, records, studio.byId.get(String(row.id))?.summary);
+      return { ...item, facts: facts.byId.get(item.id), seller_id: sellerIdFor(user?.id, item.seller_id) };
+    });
+    return { experiences, total: found.total, page, page_size: pageSize };
+  } catch (error) {
     logRouteError("vault/list", error);
     throw new VaultApiError("Could not load experiences.", 500);
   }
+}
 
-  const rows = await withBodies(supabase, (data ?? []) as Record<string, unknown>[]);
-  const experiences = rows.map((row) => mapVaultExperienceRow(row));
-  const contributorIds = [...new Set(experiences.map((e) => e.seller_id))];
-  const experienceIds = experiences.map((e) => e.id);
-  const records = await loadContributorVerifications(contributorIds, experienceIds);
-
-  const reader = createSupabaseAdminClient() ?? supabase;
-  const [studio, facts] = await Promise.all([
-    readStudioFields(reader, experienceIds),
-    readFactFields(reader, experienceIds),
-  ]);
-  const items = rows.map((row): VaultExperienceListItem => ({
-    ...mapListItem(row, records, studio.byId.get(String(row.id))?.summary),
-    facts: facts.byId.get(String(row.id)),
-  }));
-  const sortedIds = filterAndSortVaultBrowse(
-    items.map(toBrowseItem),
-    {
-      q: filters.q,
-      company: filters.company,
-      role: filters.role,
-      interview_round: filters.interview_round,
-      difficulty: filters.difficulty,
-      rounds: filters.rounds,
-      result: filters.result,
-      date_from: filters.date_from,
-      date_to: filters.date_to,
-      sort: filters.sort,
-    },
-  ).map((row) => row.id);
-
-  const byId = new Map(items.map((item) => [item.id, item]));
-  return sortedIds
-    .map((id) => byId.get(id))
-    .filter((item): item is VaultExperienceListItem => Boolean(item))
-    .map((item) => ({ ...item, seller_id: sellerIdFor(user?.id, item.seller_id) }));
+/** The choices for the guide filters. */
+export async function getGuideFacets(): Promise<GuideFacets> {
+  return queryGuideFacets(await requireSupabase());
 }
 
 export async function getExperienceById(id: string): Promise<VaultExperience | null> {
@@ -390,6 +346,10 @@ export type VaultExperienceView = {
   /** Null until the guide facts columns exist. */
   facts: GuideFacts | null;
   full_content: string;
+  /** The open guide, section by section. Null while locked. */
+  content: GuideContent | null;
+  /** Round names, question counts and filled sections, for anyone. */
+  contents: LockedContents;
   unlocked: boolean;
   is_owner: boolean;
   evidence_labels: VaultEvidenceLabelPublic[];
@@ -446,8 +406,6 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
   const records = await loadContributorVerifications([experience.seller_id], [experience.id]);
   const evidence_labels = labelsForGuide(experience, records);
 
-  // Outline from full metadata before redaction; titles only.
-  const outline = buildVaultGuideOutline(experience);
   const freshness = vaultFreshnessDisplay({
     updatedAt: experience.updated_at,
     contentConfirmedAt: experience.content_confirmed_at ?? experience.published_at,
@@ -477,7 +435,7 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
     can_request_refund = refundAuth.allowed;
   }
 
-  const rawFull = buildFullContent(experience);
+  const access = buildGuideAccess(experience, unlocked);
   const reader = createSupabaseAdminClient() ?? (await requireSupabase());
   const [studio, facts] = await Promise.all([
     readStudioFields(reader, [experience.id]),
@@ -486,9 +444,8 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
   const fields = studio.byId.get(experience.id);
   const free = fields?.summary.trim() ? buildFreePreview(fields.summary, experience.rounds_data) : null;
   const preview = free ? free.summary : buildAutoPreview(experience);
-  const full_content = unlocked ? sanitizeGuideHtml(rawFull) : "";
   const publicExperience = {
-    ...(unlocked ? experience : redactVaultExperience(experience)),
+    ...access.experience,
     seller_id: sellerIdFor(user?.id, experience.seller_id),
   };
 
@@ -498,11 +455,13 @@ export async function getExperienceView(id: string): Promise<VaultExperienceView
     preview_opening: free?.opening ?? "",
     guide_type: free && fields ? fields.guideType : null,
     facts: facts.byId.get(experience.id) ?? null,
-    full_content,
+    full_content: access.full_content,
+    content: access.content,
+    contents: access.contents,
     unlocked,
     is_owner,
     evidence_labels,
-    outline,
+    outline: access.outline,
     freshness,
     can_review: reviewAuth.allowed,
     can_request_refund,
@@ -1301,8 +1260,9 @@ export async function getRelatedExperiences(
   experience: VaultExperience,
   limit = 4,
 ): Promise<VaultExperienceListItem[]> {
-  const items = await listPublishedExperiences({ q: experience.company });
-  return items.filter((item) => item.id !== experience.id).slice(0, limit);
+  if (!experience.company.trim()) return [];
+  const { experiences } = await searchPublishedExperiences({ company: experience.company }, { pageSize: limit + 1 });
+  return experiences.filter((item) => item.id !== experience.id).slice(0, limit);
 }
 
 export async function getSellerDashboard(userId: string): Promise<VaultDashboardStats> {

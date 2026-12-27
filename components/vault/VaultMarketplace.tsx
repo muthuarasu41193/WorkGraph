@@ -1,88 +1,77 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Search } from "lucide-react";
 import { ReferenceGuides } from "@/components/vault/ReferenceGuides";
 import VaultExperienceCard from "@/components/vault/VaultExperienceCard";
 import { VaultEvidenceLabelsExplainer } from "@/components/vault/VaultEvidenceLabels";
-import VaultGuideFilters, { countActiveFilters, NO_GUIDE_FILTERS, type GuideFilters } from "@/components/vault/VaultGuideFilters";
+import VaultGuideFilters, {
+  countActiveFilters,
+  NO_GUIDE_FILTERS,
+  toBrowseFilters,
+  toGuideFilters,
+  type GuideFilters,
+} from "@/components/vault/VaultGuideFilters";
+import { VaultPager } from "@/components/vault/VaultPager";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { messages } from "@/lib/messages";
-import type { VaultExperienceListItem } from "@/lib/vault";
-import { filterAndSortVaultBrowse } from "@/lib/vault/filters";
+import type { VaultExperienceListItem, VaultListFilters } from "@/lib/vault";
+import { browseSearchParams, type GuideFacets } from "@/lib/vault/browse";
+
+/** Long enough that typing a word asks the server once. */
+const SEARCH_DELAY_MS = 350;
 
 type Props = {
-  initialExperiences: VaultExperienceListItem[];
+  experiences: VaultExperienceListItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+  /** The filters in the address, which the list was loaded with. */
+  filters: VaultListFilters;
+  facets: GuideFacets;
   loadError?: string | null;
   /** Shown between the guides heading and the search. */
   promo?: React.ReactNode;
 };
 
-/** The guide list on the Interview Vault front page. */
-export default function VaultMarketplace({ initialExperiences, loadError = null, promo }: Props) {
-  const [experiences] = useState(initialExperiences);
-  const [query, setQuery] = useState("");
-  const [filters, setFilters] = useState<GuideFilters>(NO_GUIDE_FILTERS);
+function listHref(filters: VaultListFilters, page = 1): string {
+  const query = browseSearchParams(filters, page).toString();
+  return `/interview-vault${query ? `?${query}` : ""}`;
+}
+
+/** The guide list on the Interview Vault front page. The server filters and pages it. */
+export default function VaultMarketplace({
+  experiences,
+  total,
+  page,
+  pageSize,
+  filters: applied,
+  facets,
+  loadError = null,
+  promo,
+}: Props) {
+  const router = useRouter();
+  const [pending, startTransition] = useTransition();
+  const [query, setQuery] = useState(applied.q ?? "");
+  const [filters, setFilters] = useState<GuideFilters>(() => toGuideFilters(applied));
   const [showFilters, setShowFilters] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  const filtered = useMemo(() => {
-    const { company, role, interviewRound, difficulty, rounds, result, dateFrom, dateTo, sort } = filters;
-    const browse = experiences.map((exp) => ({
-      id: exp.id,
-      company: exp.company,
-      role: exp.role,
-      level: exp.level,
-      interview_round: exp.interview_round,
-      skills: exp.skills,
-      difficulty: exp.difficulty,
-      rounds: exp.rounds,
-      result: exp.result,
-      interview_date: exp.interview_date,
-      published_at: exp.published_at,
-      updated_at: exp.updated_at,
-      content_confirmed_at: exp.content_confirmed_at,
-      avg_rating: exp.avg_rating,
-      sales_count: exp.sales_count,
-    }));
-    const ids = new Set(
-      filterAndSortVaultBrowse(browse, {
-        q: query,
-        company,
-        role,
-        interview_round: interviewRound,
-        difficulty:
-          difficulty !== "all" ? (difficulty as NonNullable<VaultExperienceListItem["difficulty"]>) : undefined,
-        rounds: rounds !== "all" ? Number(rounds) : undefined,
-        result: result !== "all" ? (result as NonNullable<VaultExperienceListItem["result"]>) : undefined,
-        date_from: dateFrom || undefined,
-        date_to: dateTo || undefined,
-        sort,
-      }).map((item) => item.id),
-    );
-    const byId = new Map(experiences.map((exp) => [exp.id, exp]));
-    return [...ids].map((id) => byId.get(id)).filter((exp): exp is VaultExperienceListItem => Boolean(exp));
-  }, [experiences, query, filters]);
+  const wanted = listHref(toBrowseFilters(query, filters));
+  const loaded = listHref(applied);
 
-  const roundOptions = useMemo(() => {
-    const set = new Set<string>();
-    for (const exp of experiences) {
-      if (exp.interview_round?.trim()) set.add(exp.interview_round.trim());
-    }
-    return [...set].sort((a, b) => a.localeCompare(b));
-  }, [experiences]);
-
-  const roundCountOptions = useMemo(() => {
-    const set = new Set<number>();
-    for (const exp of experiences) {
-      if (exp.rounds != null) set.add(exp.rounds);
-    }
-    return [...set].sort((a, b) => a - b);
-  }, [experiences]);
+  useEffect(() => {
+    if (wanted === loaded) return;
+    const timer = window.setTimeout(() => {
+      startTransition(() => router.replace(wanted, { scroll: false }));
+    }, SEARCH_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [wanted, loaded, router]);
 
   const activeFilters = countActiveFilters(filters);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   function clearAll() {
     setQuery("");
@@ -108,7 +97,7 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
           <p className="rounded-card border border-destructive/40 bg-destructive/5 p-4 text-sm text-destructive" role="alert">
             {loadError}
           </p>
-        ) : experiences.length === 0 ? (
+        ) : facets.total === 0 ? (
           <div className="border-l-2 border-accent pl-4">
             <h3 className="text-role-card-title text-ink">{messages.vaultFrontNoneTitle}</h3>
             <p className="mt-1 max-w-[60ch] text-role-body-small text-ink-muted">{messages.vaultFrontNoneBody}</p>
@@ -147,21 +136,32 @@ export default function VaultMarketplace({ initialExperiences, loadError = null,
                 id="vault-guide-filters"
                 filters={filters}
                 onChange={(patch) => setFilters((current) => ({ ...current, ...patch }))}
-                roundOptions={roundOptions}
-                roundCountOptions={roundCountOptions}
+                roundOptions={facets.interviewRounds}
+                roundCountOptions={facets.roundCounts}
               />
             ) : null}
 
-            {filtered.length > 0 ? (
-              <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {filtered.map((exp) => (
-                  <li key={exp.id}>
-                    <VaultExperienceCard experience={exp} />
-                  </li>
-                ))}
-              </ul>
+            <p className="text-role-caption text-ink-muted" role="status">
+              {pending ? "Searching…" : `${total} ${total === 1 ? "guide" : "guides"}`}
+            </p>
+
+            {experiences.length > 0 ? (
+              <>
+                <ul aria-busy={pending} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {experiences.map((exp) => (
+                    <li key={exp.id}>
+                      <VaultExperienceCard experience={exp} />
+                    </li>
+                  ))}
+                </ul>
+                <VaultPager
+                  page={page}
+                  pageCount={Math.ceil(total / pageSize)}
+                  hrefFor={(to) => `${listHref(applied, to)}#guides`}
+                />
+              </>
             ) : (
-              <div role="status">
+              <div>
                 <p className="text-role-body-small text-ink-muted">{messages.vaultFrontNoMatch}</p>
                 <Button type="button" variant="link" className="px-0" onClick={clearAll}>
                   {messages.vaultFrontClear}

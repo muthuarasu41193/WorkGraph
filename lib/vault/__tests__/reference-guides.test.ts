@@ -26,8 +26,16 @@ describe("reference guides", () => {
   it("gives every guide enough to learn from", () => {
     for (const guide of REFERENCE_GUIDES) {
       assert.ok(guide.rounds.length >= 3, guide.slug);
-      assert.ok(guide.rounds.every((round) => round.questions.length >= 2), guide.slug);
+      assert.ok(guide.rounds.every((round) => (round.questions?.length ?? 0) >= 2), guide.slug);
       assert.ok(guide.prepare.length >= 3 && guide.tip.length > 0, guide.slug);
+    }
+  });
+
+  it("uses the guide format, with no written answers", () => {
+    for (const guide of REFERENCE_GUIDES) {
+      for (const question of guide.rounds.flatMap((round) => round.questions ?? [])) {
+        assert.deepEqual(Object.keys(question).sort(), ["category", "id", "question"], guide.slug);
+      }
     }
   });
 

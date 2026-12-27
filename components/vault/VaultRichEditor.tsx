@@ -100,7 +100,7 @@ export default function VaultRichEditor({
           <ListOrdered className={iconClass()} />
         </Button>
       </div>
-      <EditorContent editor={editor} style={{ minHeight }} />
+      <EditorContent editor={editor} style={{ minHeight }} className="cursor-text [&>.ProseMirror]:min-h-[inherit]" />
     </div>
   );
 }

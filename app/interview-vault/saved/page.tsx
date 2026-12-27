@@ -7,22 +7,25 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ReactionButton } from "@/components/vault/ReactionButton";
+import { VaultPager } from "@/components/vault/VaultPager";
 import { getSessionUser } from "@/lib/auth/session-server";
-import { loadReactionState } from "@/lib/vault/reactions";
-import { reactionStore } from "@/lib/vault/reactions-store";
-import { listPublishedExperiences } from "@/lib/vault-server";
+import { parseBrowseParams } from "@/lib/vault/browse";
+import { listBookmarkedGuideIds } from "@/lib/vault/reactions-store";
+import { searchPublishedExperiences } from "@/lib/vault-server";
 
 export const metadata: Metadata = { title: "Saved interviews | WorkGraph", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
 
-export default async function SavedInterviewsPage() {
+type PageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+export default async function SavedInterviewsPage({ searchParams }: PageProps) {
   const user = await getSessionUser();
   if (!user) redirect("/login?next=/interview-vault/saved");
 
-  const published = await listPublishedExperiences().catch(() => []);
-  const store = await reactionStore();
-  const reactions = store ? await loadReactionState(store, user.id, published.map((guide) => guide.id)) : {};
-  const saved = published.filter((guide) => reactions[guide.id]?.bookmarked);
+  const { page } = parseBrowseParams(await searchParams);
+  const ids = await listBookmarkedGuideIds(user.id);
+  const list = await searchPublishedExperiences({ sort: "newest" }, { ids, page, preview: false }).catch(() => null);
+  const saved = list?.experiences ?? [];
 
   return (
     <PageContainer width="reading">
@@ -40,6 +43,10 @@ export default async function SavedInterviewsPage() {
             </li>
           ))}
         </ul>
+      ) : list === null ? (
+        <p role="alert" className="text-role-body text-ink-muted">
+          Could not load your saved guides. Try again shortly.
+        </p>
       ) : (
         <EmptyState
           title="Nothing saved yet"
@@ -48,6 +55,13 @@ export default async function SavedInterviewsPage() {
           actionHref="/interview-vault"
         />
       )}
+      {list ? (
+        <VaultPager
+          page={list.page}
+          pageCount={Math.ceil(list.total / list.page_size)}
+          hrefFor={(to) => `/interview-vault/saved?page=${to}`}
+        />
+      ) : null}
     </PageContainer>
   );
 }

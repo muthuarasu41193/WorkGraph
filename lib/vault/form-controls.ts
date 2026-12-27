@@ -15,6 +15,7 @@ export function roundHasContent(round: VaultRound): boolean {
   const name = round.name.trim();
   if (name && !DEFAULT_ROUND_NAME.test(name)) return true;
   if ((round.duration ?? "").trim()) return true;
+  if (round.questions?.length || round.advice || round.tips || round.format) return true;
   return ROUND_FIELDS.some(({ key }) => plainText(round[key] ?? "") !== "");
 }
 

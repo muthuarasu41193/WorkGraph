@@ -1,6 +1,8 @@
 import { PageContainer } from "@/components/ui/page-container";
 import { PageHeader } from "@/components/ui/page-header";
 import { BackLink } from "@/components/vault/BackLink";
+import { GuideRound, roundAnchor, roundTitle } from "@/components/vault/guide/GuideRound";
+import { GuideRoundNav } from "@/components/vault/guide/GuideRoundNav";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -36,17 +38,15 @@ export default async function ReferenceGuidePage({ params }: PageProps) {
       />
       <p className="mt-4 text-role-body-lg text-ink">{guide.summary}</p>
 
-      {guide.rounds.map((round) => (
-        <section key={round.name} className="mt-6">
-          <h2 className="text-role-subheading">{round.name}</h2>
-          <p className="mt-1 text-role-body text-ink-muted">{round.detail}</p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-role-body text-ink">
-            {round.questions.map((question) => (
-              <li key={question}>{question}</li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="mt-6 space-y-6">
+        <GuideRoundNav
+          sections={guide.rounds.map((round, index) => ({ id: roundAnchor(index), label: roundTitle(round.name, index) }))}
+        />
+        <p className="text-role-caption font-medium text-accent">Practice (WorkGraph)</p>
+        {guide.rounds.map((round, index) => (
+          <GuideRound key={round.name} round={round} index={index} />
+        ))}
+      </div>
 
       <section className="mt-6">
         <h2 className="text-role-subheading">How to prepare</h2>

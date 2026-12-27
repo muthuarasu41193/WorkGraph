@@ -6,12 +6,12 @@ import { redact } from "@/lib/questions/redact";
 import type { VaultRound } from "@/lib/vault";
 
 import type { GuideType } from "./price-bands";
+import { MAX_ROUNDS, readRoundExtras, ROUND_LABEL_MAX, ROUND_TEXT_MAX, roundProblem } from "./rounds";
+
+export { MAX_ROUNDS, ROUND_TEXT_MAX };
 
 export const SUMMARY_MIN = 80;
 export const SUMMARY_MAX = 600;
-export const MAX_ROUNDS = 20;
-export const ROUND_TEXT_MAX = 10_000;
-const ROUND_LABEL_MAX = 120;
 const OPENING_MAX = 300;
 const OPENING_SHARE = 0.3;
 
@@ -34,12 +34,8 @@ export function roundsProblem(value: unknown): string | null {
   if (value.length > MAX_ROUNDS) return `A guide holds up to ${MAX_ROUNDS} rounds.`;
   for (const [index, round] of value.entries()) {
     if (!round || typeof round !== "object") return `Round ${index + 1} is not readable.`;
-    for (const [key, field] of Object.entries(round as Record<string, unknown>)) {
-      const max = key === "name" || key === "duration" || key === "when" ? ROUND_LABEL_MAX : ROUND_TEXT_MAX;
-      if (typeof field === "string" && field.length > max) {
-        return `Round ${index + 1} has a field over ${max} characters. Shorten it to save.`;
-      }
-    }
+    const problem = roundProblem(round as Record<string, unknown>, index + 1);
+    if (problem) return problem;
   }
   return null;
 }
@@ -47,10 +43,11 @@ export function roundsProblem(value: unknown): string | null {
 /** Keeps the known fields of each round, whatever the request body held. */
 export function normalizeRounds(value: unknown): VaultRound[] {
   if (!Array.isArray(value)) return [];
-  return value
+  const rounds = value
     .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-    .slice(0, MAX_ROUNDS)
-    .map((round) => ({
+    .slice(0, MAX_ROUNDS);
+  const extras = readRoundExtras(rounds);
+  return rounds.map((round, index) => ({
       name: text(round.name, ROUND_LABEL_MAX),
       description: text(round.description),
       duration: text(round.duration, ROUND_LABEL_MAX),
@@ -58,7 +55,8 @@ export function normalizeRounds(value: unknown): VaultRound[] {
       asked: text(round.asked),
       answered: text(round.answered),
       mistakes: text(round.mistakes),
-    }));
+      ...extras[index],
+  }));
 }
 
 /** Older drafts hold editor HTML in round fields. */
@@ -89,6 +87,11 @@ export function freeSummaryProblem(value: string): string | null {
   return summaryProblem(summary);
 }
 
+/** A round says what happened, what was asked, or lists its questions. */
+export function roundIsFilled(round: VaultRound): boolean {
+  return Boolean(round.questions?.length) || Boolean(plainText(`${round.description ?? ""} ${round.asked ?? ""}`));
+}
+
 /** `guideType` is null while the database has no guide types, so any number of rounds passes. */
 export function roundsContentProblem(guideType: GuideType | null, rounds: VaultRound[]): string | null {
   if (rounds.length === 0) return "Add at least one round.";
@@ -99,7 +102,7 @@ export function roundsContentProblem(guideType: GuideType | null, rounds: VaultR
     return "A full guide has at least two rounds. Choose the single round note for one.";
   }
   const empty = rounds.findIndex(
-    (round) => !round.name?.trim() || !plainText(`${round.description ?? ""} ${round.asked ?? ""}`),
+    (round) => !round.name?.trim() || !roundIsFilled(round),
   );
   return empty === -1 ? null : `Round ${empty + 1} needs a name, and what happened or what was asked.`;
 }
