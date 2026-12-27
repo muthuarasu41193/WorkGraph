@@ -199,15 +199,6 @@ export const VAULT_RESULT_LABELS: Record<VaultResult, string> = {
   prefer_not_to_say: "Prefer not to say",
 };
 
-export const VAULT_SELL_STEPS = [
-  { id: 0, label: "Company" },
-  { id: 1, label: "Role" },
-  { id: 2, label: "Rounds" },
-  { id: 3, label: "Questions" },
-  { id: 4, label: "Prep plan" },
-  { id: 5, label: "Preview and price" },
-] as const;
-
 export function isVaultDifficulty(value: string): value is VaultDifficulty {
   return (VAULT_DIFFICULTIES as readonly string[]).includes(value);
 }

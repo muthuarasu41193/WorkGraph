@@ -50,7 +50,7 @@ function Tags({ title, values }: { title: string; values: string[] | undefined }
 /** One question, folded until it is opened. */
 function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePrep }) {
   const meta = [
-    QUESTION_CATEGORY_LABELS[question.category],
+    question.category ? QUESTION_CATEGORY_LABELS[question.category] : "",
     question.difficulty ? VAULT_DIFFICULTY_LABELS[question.difficulty] : "",
     question.skill ?? "",
   ].filter(Boolean);

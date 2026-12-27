@@ -7,6 +7,7 @@ import { createVaultCheckoutSession } from "@/lib/billing/handlers";
 import { productionOrderDeps } from "@/lib/billing/server";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { buildGuideAccess, type GuideContent } from "@/lib/vault/guide-content";
+import { isDraftStep } from "@/lib/vault/wizard";
 import type { LockedContents } from "@/lib/vault/reading";
 import { attachGuideBodies, VAULT_BODY_COLUMNS, VAULT_ROW_SELECT } from "@/lib/vault/guide-body";
 import { ownReviewIds } from "@/lib/vault/own-reviews";
@@ -518,7 +519,7 @@ export async function createDraftExperience(input: VaultExperienceInsert = {}): 
       tips_html: input.tips_html ?? "",
       price_inr: input.price_inr ?? DEFAULT_GUIDE_PRICE_INR,
       status: "draft",
-      draft_step: input.draft_step ?? 0,
+      draft_step: isDraftStep(input.draft_step) ? input.draft_step : 0,
     })
     .select(VAULT_ROW_SELECT)
     .single();
@@ -591,7 +592,7 @@ export async function updateExperienceForSeller(
   if (input.questions_html !== undefined) patch.questions_html = input.questions_html;
   if (input.tips_html !== undefined) patch.tips_html = input.tips_html;
   if (input.price_inr !== undefined) patch.price_inr = input.price_inr;
-  if (input.draft_step !== undefined) patch.draft_step = input.draft_step;
+  if (isDraftStep(input.draft_step)) patch.draft_step = input.draft_step;
   Object.assign(patch, rules.columns, facts.columns);
   if (input.status !== undefined) {
     if (input.status === "published") {

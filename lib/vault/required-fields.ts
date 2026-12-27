@@ -5,7 +5,7 @@
 import type { VaultRound } from "@/lib/vault";
 
 import type { GuideType } from "./price-bands";
-import { freeSummaryProblem, roundsContentProblem } from "./studio";
+import { freeSummaryProblem, roundsGaps } from "./studio";
 
 export const INTERVIEW_MODES = ["online", "in_person", "both"] as const;
 export type InterviewMode = (typeof INTERVIEW_MODES)[number];
@@ -127,7 +127,13 @@ export type PublishField =
   | "price"
   | "agreement";
 
-export type PublishProblem = { field: PublishField; message: string };
+export type PublishProblem = {
+  field: PublishField;
+  message: string;
+  /** For rounds: the round, from 0, and the field on the form. */
+  round?: number;
+  at?: string;
+};
 
 export type PublishGuide = {
   guideType: GuideType;
@@ -191,12 +197,23 @@ export function publishProblems(
         ? null
         : `Enter whole weeks, from 0 to ${PROCESS_WEEKS_MAX}, or leave it blank.`,
     ],
-    ["rounds", roundsContentProblem(studioReady ? guide.guideType : null, guide.rounds)],
+    ["rounds", null],
     ["summary", studioReady ? freeSummaryProblem(guide.summary) : null],
     ["price", guide.priceProblem],
     ["agreement", guide.agreed ? null : "Accept the seller agreement."],
   ];
-  return checks.flatMap(([field, message]) => (message ? [{ field, message }] : []));
+  return checks.flatMap(([field, message]): PublishProblem[] => {
+    // One line for each round and question, so each can be opened.
+    if (field === "rounds") {
+      return roundsGaps(studioReady ? guide.guideType : null, guide.rounds).map(({ message, round, at }) => ({
+        field,
+        message,
+        round,
+        at,
+      }));
+    }
+    return message ? [{ field, message }] : [];
+  });
 }
 
 const APPLIED_VIA_SENTENCE: Record<AppliedVia, string> = {

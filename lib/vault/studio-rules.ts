@@ -6,7 +6,7 @@
 import type { VaultExperienceInsert } from "@/lib/vault";
 
 import { checkGuidePrice, isGuideType, PRICE_BANDS } from "./price-bands";
-import { normalizeRounds, roundsProblem, summaryProblem, templateProblem } from "./studio";
+import { normalizeRounds, questionsProblem, roundsProblem, summaryProblem, templateProblem } from "./studio";
 import { DEFAULT_STUDIO_FIELDS, type StudioFields } from "./studio-store";
 
 export type StoredGuide = { price_inr: number; company: string; role: string; status: string };
@@ -35,6 +35,11 @@ export async function checkStudioRules(
     if (problem) return refuse(problem);
   }
   const published = stored.status === "published";
+  // Buyers read a guide on sale, so its questions stay complete.
+  if (published && input.rounds_data !== undefined) {
+    const problem = questionsProblem(normalizeRounds(input.rounds_data));
+    if (problem) return refuse(problem);
+  }
   const touched =
     publishing ||
     (published && input.rounds_data !== undefined) ||

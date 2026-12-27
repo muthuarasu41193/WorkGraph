@@ -1,4 +1,5 @@
 import type { VaultRound } from "@/lib/vault";
+import { questionHasContent } from "@/lib/vault/rounds";
 import { plainText, ROUND_FIELDS } from "@/lib/vault/studio";
 
 const DEFAULT_ROUND_NAME = /^Round \d+$/;
@@ -15,7 +16,8 @@ export function roundHasContent(round: VaultRound): boolean {
   const name = round.name.trim();
   if (name && !DEFAULT_ROUND_NAME.test(name)) return true;
   if ((round.duration ?? "").trim()) return true;
-  if (round.questions?.length || round.advice || round.tips || round.format) return true;
+  if (round.questions?.some(questionHasContent) || round.advice || round.tips || round.format) return true;
+  if (round.difficulty || round.topics?.length || round.skills?.length) return true;
   return ROUND_FIELDS.some(({ key }) => plainText(round[key] ?? "") !== "");
 }
 

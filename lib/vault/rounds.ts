@@ -54,7 +54,8 @@ export type VaultQuestion = {
   /** Stable for the life of the guide. Bookmarks and notes hang on it. */
   id: string;
   question: string;
-  category: QuestionCategory;
+  /** Blank in a draft until the contributor chooses one. */
+  category: QuestionCategory | "";
   difficulty?: VaultDifficulty;
   /** The skill the question evaluates. */
   skill?: string;
@@ -93,15 +94,23 @@ function hashId(value: string): string {
   return `q-${(hash >>> 0).toString(36)}`;
 }
 
+const QUESTION_INPUT_KEYS = ["question", "category", "difficulty", "skill", ...QUESTION_FIELDS.map(({ key }) => key)];
+
+/** Anything typed or chosen. A half written question is kept, so a draft resumes as it was left. */
+export function questionHasContent(question: object): boolean {
+  return QUESTION_INPUT_KEYS.some((key) => Boolean(text((question as Raw)[key]).trim()));
+}
+
 function rawQuestions(round: Raw): Raw[] {
   if (!Array.isArray(round.questions)) return [];
   return round.questions
-    .filter((item): item is Raw => isRecord(item) && Boolean(text(item.question).trim()))
+    .filter((item): item is Raw => isRecord(item) && questionHasContent(item))
     .slice(0, MAX_QUESTIONS_PER_ROUND);
 }
 
 function readQuestion(raw: Raw, id: string): VaultQuestion {
-  const category = QUESTION_CATEGORIES.find((value) => value === raw.category) ?? "other";
+  // Not chosen stays not chosen; a value that is no category reads as "other".
+  const category = raw.category ? (QUESTION_CATEGORIES.find((value) => value === raw.category) ?? "other") : "";
   const question: VaultQuestion = { id, question: text(raw.question), category };
   if (isDifficulty(raw.difficulty)) question.difficulty = raw.difficulty;
   const skill = text(raw.skill, ROUND_LABEL_MAX);
