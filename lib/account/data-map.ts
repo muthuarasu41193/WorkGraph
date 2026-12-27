@@ -277,6 +277,27 @@ export const ACCOUNT_TABLES: readonly AccountTable[] = [
     label: "Your My preparation marks: bookmarks, done and revise, private notes, and when you last opened a question",
   },
   {
+    table: "vault_ai_uses",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "When you used Interview Vault AI practice, and whether you found the reply useful",
+  },
+  {
+    table: "vault_mock_sessions",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Mock interviews you started: the choices you made and which questions were asked",
+  },
+  {
+    table: "vault_ai_results",
+    ownerColumn: "user_id",
+    export: true,
+    deleteStrategy: "delete",
+    label: "Points covered and missed in your practice answers (the answers themselves are not saved)",
+  },
+  {
     table: "vault_guide_helpful",
     ownerColumn: "user_id",
     export: true,

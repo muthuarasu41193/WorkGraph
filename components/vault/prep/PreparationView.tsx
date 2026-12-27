@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { GuideList, PrepList } from "@/components/vault/prep/PrepList";
 import { FOCUS_RING } from "@/lib/focus-ring";
 import { cn } from "@/lib/utils";
+import type { TopicStrength } from "@/lib/vault/ai-topics";
 import type { Preparation } from "@/lib/vault/prep";
 import type { PurchasedGuide } from "@/lib/vault/prep-server";
 
@@ -25,9 +26,52 @@ type Props = {
   prep: Preparation | null;
   purchased: PurchasedGuide[] | null;
   saved: { total: number; guides: PurchasedGuide[] } | null;
+  /** Null while AI practice is off; the revise tab then lists marked topics only. */
+  topicStrengths: TopicStrength[] | null;
 };
 
-export function PreparationView({ tab, prep, purchased, saved }: Props) {
+function Topics({ topics }: { topics: TopicStrength[] }) {
+  return (
+    <section aria-labelledby="strength-heading" className="space-y-2">
+      <h2 id="strength-heading" className="text-role-subheading text-ink">
+        How you are doing by topic
+      </h2>
+      {topics.length ? (
+        <ul>
+          {topics.map(({ topic, rating, answers, covered, points, toRevise }) => (
+            <li key={topic} className="flex flex-wrap items-center justify-between gap-x-4 border-b border-hairline py-2">
+              <span className="min-w-0">
+                <span className="block text-role-body text-ink [overflow-wrap:anywhere]">{topic}</span>
+                <span className="block text-role-caption text-ink-muted">
+                  {[
+                    rating,
+                    points ? `${covered} of ${points} points in your last ${Math.min(answers, 3)} answers` : "",
+                    toRevise ? `${toRevise} marked to revise` : "",
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+              <Link
+                href={`/interview-vault/mock?topic=${encodeURIComponent(topic)}`}
+                className={cn("inline-flex min-h-11 items-center text-role-caption underline", FOCUS_RING)}
+              >
+                Practise<span className="sr-only"> {topic}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-role-body text-ink-muted">Not enough practice yet.</p>
+      )}
+      <p className="text-role-caption text-ink-muted">
+        Based on your evaluated answers and the questions you marked to revise. A topic is rated after three answers.
+      </p>
+    </section>
+  );
+}
+
+export function PreparationView({ tab, prep, purchased, saved, topicStrengths }: Props) {
   // A count is shown only when it was read.
   const counts: Record<TabKey, number | undefined> = {
     revise: prep?.revise.length,
@@ -46,6 +90,14 @@ export function PreparationView({ tab, prep, purchased, saved }: Props) {
   return (
     <div className="space-y-8">
         <PageHeader title="My preparation" description="Only you can see this page and your notes." />
+
+        {topicStrengths ? (
+          <p>
+            <Link href="/interview-vault/mock" className={cn("inline-flex min-h-11 items-center font-semibold text-accent underline", FOCUS_RING)}>
+              Start a mock interview
+            </Link>
+          </p>
+        ) : null}
 
         {next?.entry ? (
           <Link
@@ -82,7 +134,7 @@ export function PreparationView({ tab, prep, purchased, saved }: Props) {
           ) : prep.revise.length ? (
             <div className="space-y-6">
               <PrepList rows={prep.revise} />
-              {prep.topics.length ? (
+              {!topicStrengths && prep.topics.length ? (
                 <section aria-labelledby="topics-heading" className="space-y-2">
                   <h2 id="topics-heading" className="text-role-subheading text-ink">
                     Topics you marked to revise
@@ -170,6 +222,8 @@ export function PreparationView({ tab, prep, purchased, saved }: Props) {
             />
           )
         ) : null}
+
+        {topicStrengths ? <Topics topics={topicStrengths} /> : null}
     </div>
   );
 }

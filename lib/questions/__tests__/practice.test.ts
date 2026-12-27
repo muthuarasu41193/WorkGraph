@@ -53,6 +53,19 @@ describe("practice feedback", () => {
     assert.deepEqual(log.reserved, [["free", 2]]);
   });
 
+  it("keeps the points, never the answer, for weak topics, and survives failing to", async () => {
+    const kept: unknown[] = [];
+    const { deps } = fake({ record: async (...args) => void kept.push(args) });
+    await ask(deps);
+    assert.deepEqual(kept, [[U1, U2, { covered: ["Names the approach"], missed: ["States the cost"] }]]);
+    const broken = fake({
+      record: async () => {
+        throw new Error("no table");
+      },
+    });
+    assert.equal((await ask(broken.deps)).state, "ok");
+  });
+
   it("gives nothing, and calls no AI, for a question that is not open", async () => {
     const { deps, log } = fake({ view: async () => ({ state: "locked", allowance: { used: 0, limit: 5, resetsAt: null } }) });
     assert.deepEqual(await ask(deps), { state: "locked" });

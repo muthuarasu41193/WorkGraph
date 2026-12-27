@@ -54,7 +54,17 @@ async function ledgerCount(userId: string, feature: PaidFeature, sinceIso: strin
     const result = await (feature === "practice_feedback" ? own.neq("source", "sprint") : own).limit(1);
     if (result.error && isMissingRelationError(result.error)) return 0;
     if (result.error || typeof result.count !== "number") throw new UsageError("usage_count_failed");
-    return result.count;
+    if (feature !== "practice_feedback") return result.count;
+    // Vault AI uses come off the same monthly number.
+    const vault = await admin
+      .from("vault_ai_uses")
+      .select("user_id", { count: "exact" })
+      .eq("user_id", userId)
+      .gte("created_at", sinceIso)
+      .limit(1);
+    if (vault.error && isMissingRelationError(vault.error)) return result.count;
+    if (vault.error || typeof vault.count !== "number") throw new UsageError("usage_count_failed");
+    return result.count + vault.count;
   }
 
   // Question unlocks are their own ledger. Before its migration runs, nothing has been used.

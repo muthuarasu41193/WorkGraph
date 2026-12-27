@@ -60,7 +60,7 @@ export function PracticeForm({ questionId }: { questionId: string }) {
       <form onSubmit={send} className="space-y-2">
         <label htmlFor="practice-answer" className="block text-sm text-muted-foreground">
           Type your answer as you would say it. It is sent to our AI provider (Groq) to write feedback, and WorkGraph
-          does not save it. Leave out names and anything confidential. A free account gets 2 feedbacks a month.
+          does not save it. Leave out names and anything confidential. A free account gets 2 AI practice uses a month.
         </label>
         <Textarea
           id="practice-answer"

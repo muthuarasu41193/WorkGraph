@@ -61,6 +61,20 @@ export function productionPracticeDeps(): PracticeDeps {
       const { error } = await requireAdmin().from("practice_attempts").delete().eq("id", attemptId).eq("user_id", userId);
       if (error) logRouteError("questions/practice-release", error);
     },
+    async record(userId, questionId, points) {
+      const admin = requireAdmin();
+      const { data } = await admin.from("questions").select("topic").eq("id", questionId).maybeSingle();
+      const { error } = await admin.from("vault_ai_results").insert({
+        user_id: userId,
+        kind: "bank",
+        question_id: questionId,
+        topic: String(data?.topic ?? "").slice(0, 200),
+        state: "done",
+        ...points,
+      });
+      // Before the Vault AI SQL is run there is nowhere to keep them.
+      if (error && !isMissingRelationError(error)) logRouteError("questions/practice-record", error);
+    },
     async complete(system, user, userId) {
       // Tokens and estimated cost are recorded against this person in ai_usage.
       const response = await runWithAiContext({ userId, feature: "practice_feedback" }, () =>

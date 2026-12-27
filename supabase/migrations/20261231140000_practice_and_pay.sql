@@ -98,6 +98,11 @@ begin
     -- Free and Pass use share one count a month.
     select count(*) into v_used from public.practice_attempts a
      where a.user_id = p_user and a.created_at >= v_month_start and a.source <> 'sprint';
+    -- Interview Vault AI practice, once installed, comes off the same monthly number.
+    if to_regclass('public.vault_ai_uses') is not null then
+      v_used := v_used + (select count(*) from public.vault_ai_uses u
+        where u.user_id = p_user and u.created_at >= v_month_start);
+    end if;
   end if;
   if p_limit >= 0 and v_used >= p_limit then
     return null;

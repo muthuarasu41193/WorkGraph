@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 
+import { AiPractice } from "@/components/vault/ai/AiPractice";
 import { CodeBlock, GuideHtml, GuideText } from "@/components/vault/guide/GuideText";
 import { PrepControls } from "@/components/vault/prep/PrepControls";
 import { Badge } from "@/components/ui/badge";
@@ -15,6 +16,9 @@ export const roundTitle = (name: string, index: number) => name.trim() || `Round
 
 /** The signed-in reader's marks on this guide. Absent hides the preparation controls. */
 export type GuidePrep = { experienceId: string; states: Record<string, PrepState> };
+
+/** Set when the reader may use AI practice on this open guide. */
+export type GuideAi = { experienceId: string };
 
 /** Shown in the folded row once the controls inside it carry the mark. */
 const MARKS = [
@@ -48,7 +52,7 @@ function Tags({ title, values }: { title: string; values: string[] | undefined }
 }
 
 /** One question, folded until it is opened. */
-function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePrep }) {
+function Question({ question, prep, ai }: { question: VaultQuestion; prep?: GuidePrep; ai?: GuideAi }) {
   const meta = [
     QUESTION_CATEGORY_LABELS[question.category],
     question.difficulty ? VAULT_DIFFICULTY_LABELS[question.difficulty] : "",
@@ -72,7 +76,7 @@ function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePre
     </span>
   );
 
-  if (filled.length === 0 && !prep) {
+  if (filled.length === 0 && !prep && !ai) {
     return (
       <li id={question.id} className="flex scroll-mt-24 border-b border-hairline py-3 last:border-b-0">
         {heading}
@@ -97,6 +101,9 @@ function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePre
               <Block key={key} title={label} text={question[key]} />
             ),
           )}
+          {ai ? (
+            <AiPractice target={{ kind: "guide", experienceId: ai.experienceId, questionId: question.id }} withFeedback />
+          ) : null}
           {prep ? (
             <PrepControls
               target={{ kind: "guide", experienceId: prep.experienceId, questionId: question.id }}
@@ -109,7 +116,9 @@ function Question({ question, prep }: { question: VaultQuestion; prep?: GuidePre
   );
 }
 
-export function GuideRound({ round, index, prep }: { round: GuideRoundContent; index: number; prep?: GuidePrep }) {
+type GuideRoundProps = { round: GuideRoundContent; index: number; prep?: GuidePrep; ai?: GuideAi };
+
+export function GuideRound({ round, index, prep, ai }: GuideRoundProps) {
   const id = roundAnchor(index);
   const meta = [
     round.when,
@@ -141,7 +150,7 @@ export function GuideRound({ round, index, prep }: { round: GuideRoundContent; i
           </h3>
           <ul>
             {questions.map((question) => (
-              <Question key={question.id} question={question} prep={prep} />
+              <Question key={question.id} question={question} prep={prep} ai={ai} />
             ))}
           </ul>
         </div>

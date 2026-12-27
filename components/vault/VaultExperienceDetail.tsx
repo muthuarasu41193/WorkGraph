@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CompanyLogo } from "@/components/jobs/CompanyLogo";
 import CopyShareLink from "@/components/vault/CopyShareLink";
 import { GuideBody } from "@/components/vault/guide/GuideBody";
-import type { GuidePrep } from "@/components/vault/guide/GuideRound";
+import type { GuideAi, GuidePrep } from "@/components/vault/guide/GuideRound";
 import { GuideLocked } from "@/components/vault/guide/GuideLocked";
 import { GuideFactList, GuidePreparation, type GuideFact } from "@/components/vault/guide/GuideOverview";
 import { GuideReviews } from "@/components/vault/guide/GuideReviews";
@@ -56,6 +56,8 @@ type Props = {
   refundWindowDays: number;
   /** The reader's preparation marks, for an open guide. */
   prep?: GuidePrep;
+  /** Set when the reader may use AI practice on this open guide. */
+  ai?: GuideAi;
 };
 
 function headlineFacts(experience: VaultExperience, facts: GuideFacts | null, guideType: GuideType | null): GuideFact[] {
@@ -94,6 +96,7 @@ export default function VaultExperienceDetail({
   canRequestRefund,
   refundWindowDays,
   prep,
+  ai,
 }: Props) {
   const lastConfirmed = freshness.lastConfirmedLabel ?? "Confirmation date not available";
   const live = experience.status === "published" && !experience.removed_at;
@@ -139,7 +142,7 @@ export default function VaultExperienceDetail({
       {content ? (
         <>
           <GuidePreparation overview={buildGuideOverview(content.rounds)} />
-          <GuideBody content={content} resources={resources} prep={prep} />
+          <GuideBody content={content} resources={resources} prep={prep} ai={ai} />
         </>
       ) : (
         <GuideLocked

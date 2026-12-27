@@ -1,5 +1,5 @@
 import { GuideResources } from "@/components/vault/GuideResources";
-import { GuideRound, roundAnchor, roundTitle, type GuidePrep } from "@/components/vault/guide/GuideRound";
+import { GuideRound, roundAnchor, roundTitle, type GuideAi, type GuidePrep } from "@/components/vault/guide/GuideRound";
 import { GuideRoundNav, type GuideSection } from "@/components/vault/guide/GuideRoundNav";
 import { GuideHtml } from "@/components/vault/guide/GuideText";
 import { FOCUS_RING } from "@/lib/focus-ring";
@@ -38,10 +38,12 @@ export function GuideBody({
   content,
   resources,
   prep,
+  ai,
 }: {
   content: GuideContent;
   resources: ResourceLink[];
   prep?: GuidePrep;
+  ai?: GuideAi;
 }) {
   const html = [
     { id: "questions-asked", label: "Questions asked", html: content.questionsHtml },
@@ -57,9 +59,17 @@ export function GuideBody({
       {sections.length > 1 ? <GuideRoundNav sections={sections} /> : <div />}
       <div className="min-w-0 space-y-8">
         {prep ? <ResumeLink content={content} prep={prep} /> : null}
+        {ai && content.rounds.some((round) => round.questions?.length) ? (
+          <a
+            href={`/interview-vault/mock?guide=${ai.experienceId}`}
+            className={cn("inline-flex min-h-11 items-center text-role-caption font-semibold text-accent underline", FOCUS_RING)}
+          >
+            Start a mock interview from this guide
+          </a>
+        ) : null}
         <p className="text-role-caption font-medium text-accent">Reported by the contributor</p>
         {content.rounds.map((round, index) => (
-          <GuideRound key={roundAnchor(index)} round={round} index={index} prep={prep} />
+          <GuideRound key={roundAnchor(index)} round={round} index={index} prep={prep} ai={ai} />
         ))}
         {html.map((part) => (
           <HtmlSection key={part.id} id={part.id} title={part.label} html={part.html} />
