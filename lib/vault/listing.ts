@@ -17,6 +17,15 @@ export function buyerKeepsAccess(row: ListingRow, paymentStatus: string | null):
   return listingState(row) === "hidden" && paymentStatus === "verified";
 }
 
+/** A guide an admin removed stays open only to its seller and to people who paid for it. */
+export function closedByRemoval(
+  row: { seller_id: string; removed_at: string | null },
+  viewerId: string | null,
+  paymentStatus: string | null,
+): boolean {
+  return Boolean(row.removed_at) && row.seller_id !== viewerId && paymentStatus !== "verified";
+}
+
 /** A payment started while the guide was on sale is settled after it is hidden. */
 export function settlesPayments(row: ListingRow): boolean {
   const state = listingState(row);
