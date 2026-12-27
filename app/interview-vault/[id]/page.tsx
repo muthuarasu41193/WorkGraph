@@ -10,6 +10,7 @@ import {
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { requestBuyingOpen } from "@/lib/billing/request-region";
 import { countResourceLinks, loadResourceLinks } from "@/lib/vault/resources-store";
+import { vaultAiAvailable } from "@/lib/vault/ai-server";
 import { loadPrepStates } from "@/lib/vault/prep-server";
 
 export const dynamic = "force-dynamic";
@@ -29,12 +30,13 @@ export default async function VaultExperiencePage({ params }: PageProps) {
     notFound();
   }
 
-  const [reviews, related, resources, resourceCount, prepStates] = await Promise.all([
+  const [reviews, related, resources, resourceCount, prepStates, aiOn] = await Promise.all([
     listReviewsForExperience(id),
     getRelatedExperiences(view.experience),
     view.unlocked ? loadResourceLinks(id) : [],
     view.unlocked ? 0 : countResourceLinks(id),
     user && view.unlocked ? loadPrepStates(user.id, { experienceId: id }) : null,
+    user && view.unlocked ? vaultAiAvailable() : false,
   ]);
 
   return (
@@ -61,6 +63,7 @@ export default async function VaultExperiencePage({ params }: PageProps) {
       canRequestRefund={view.can_request_refund}
       refundWindowDays={view.refund_window_days}
       prep={prepStates ? { experienceId: id, states: prepStates } : undefined}
+      ai={aiOn ? { experienceId: id } : undefined}
     />
     </PageContainer>
   );

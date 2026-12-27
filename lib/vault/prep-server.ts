@@ -163,7 +163,7 @@ const questionsOf = (guide: VaultExperience): VaultQuestion[] =>
   guide.rounds_data.flatMap((round) => round.questions ?? []);
 
 /** The guide as this person may see it. Reading it here does not count as a view. */
-async function guideFor(userId: string, experienceId: string) {
+export async function guideFor(userId: string, experienceId: string) {
   const guide = await getExperienceById(experienceId);
   if (!guide) return null;
   const unlocked = hasVaultEntitlement({

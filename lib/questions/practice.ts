@@ -35,6 +35,8 @@ export type PracticeDeps = {
   release: (userId: string, attemptId: string) => Promise<void>;
   /** Returns the model's raw reply. Cost is recorded per user by the caller's tracker. */
   complete: (system: string, user: string, userId: string) => Promise<string>;
+  /** Keeps the points covered and missed, for weak topics. Never the answer. */
+  record?: (userId: string, questionId: string, points: { covered: string[]; missed: string[] }) => Promise<void>;
 };
 
 export type FeedbackResult =
@@ -127,5 +129,10 @@ export async function practiceFeedback(
     throw error;
   }
   const feedback = parseFeedback(raw, view.content.checklist);
-  return feedback ? { state: "ok", feedback } : { state: "failed" };
+  if (!feedback) return { state: "failed" };
+  // The feedback is written; failing to keep its points must not lose it.
+  await deps
+    .record?.(userId, questionId, { covered: feedback.covered, missed: feedback.missing })
+    .catch(() => undefined);
+  return { state: "ok", feedback };
 }

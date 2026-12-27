@@ -11,6 +11,7 @@ import { DeviceReset } from "@/components/growth/DeviceReset";
 import { SightingButton } from "@/components/questions/ContributeActions";
 import { OpenSourceCredit, OpenSourceFallbackCredit } from "@/components/questions/OpenSourceCredit";
 import { PracticeForm } from "@/components/questions/PracticeForm";
+import { AiPractice } from "@/components/vault/ai/AiPractice";
 import { LabelBadge, OpenSourceBadge, questionFacts } from "@/components/questions/QuestionList";
 import { QuestionText } from "@/components/questions/QuestionText";
 import { UnlockButton } from "@/components/questions/UnlockButton";
@@ -26,6 +27,7 @@ import { practiceAvailable } from "@/lib/questions/practice-server";
 import { loadQuestionBank, supabaseQuestionAccessDb } from "@/lib/questions/server";
 import { LABEL_MEANINGS } from "@/lib/questions/taxonomy";
 import { logRouteError } from "@/lib/security/log";
+import { vaultAiAvailable } from "@/lib/vault/ai-server";
 import { loadPrepStates } from "@/lib/vault/prep-server";
 
 export const dynamic = "force-dynamic";
@@ -199,6 +201,9 @@ export default async function QuestionPage({ params }: Props) {
   // Answer feedback marks against a WorkGraph checklist, which imported questions do not have.
   const practise = !isOpenBank(question) && view?.state === "open" && (await practiceAvailable());
 
+  // The coach reads WorkGraph's own questions only, like answer feedback.
+  const coached = Boolean(user) && !isOpenBank(question) && view?.state === "open" && (await vaultAiAvailable());
+
   // Marks are offered only on a question this person can read.
   const prep = user && (shownFree || view?.state === "open") ? await loadPrepStates(user.id, { questionId: question.id }) : null;
 
@@ -252,6 +257,7 @@ export default async function QuestionPage({ params }: Props) {
         <PrepControls key={question.id} target={{ kind: "bank", questionId: question.id }} initial={prep[question.id]} />
       ) : null}
       {practise ? <PracticeForm questionId={question.id} /> : null}
+      {coached ? <AiPractice key={`ai-${question.id}`} target={{ kind: "bank", questionId: question.id }} /> : null}
       {user && question.label === "reported" && contributionsEnabled() ? (
         <SightingButton questionId={question.id} />
       ) : null}

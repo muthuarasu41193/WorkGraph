@@ -5,6 +5,8 @@ import { PageContainer } from "@/components/ui/page-container";
 import { PreparationView, preparationTab } from "@/components/vault/prep/PreparationView";
 import { getSessionUser } from "@/lib/auth/session-server";
 import { logRouteError } from "@/lib/security/log";
+import { loadTopicResults, vaultAiAvailable } from "@/lib/vault/ai-server";
+import { topicStrengths } from "@/lib/vault/ai-topics";
 import { searchPublishedExperiences } from "@/lib/vault-server";
 import { listPurchasedGuides, loadPreparation, prepAvailable } from "@/lib/vault/prep-server";
 import { listBookmarkedGuideIds } from "@/lib/vault/reactions-store";
@@ -41,10 +43,12 @@ export default async function PreparationPage({ searchParams }: PageProps) {
     orNull("vault/preparation-purchased", listPurchasedGuides(user.id)),
     orNull("vault/preparation-saved", savedGuides(user.id)),
   ]);
+  const results = (await vaultAiAvailable()) ? await orNull("vault/preparation-topics", loadTopicResults(user.id)) : null;
+  const strengths = results && topicStrengths(results, prep?.topics ?? []);
 
   return (
     <PageContainer width="reading">
-      <PreparationView tab={tab} prep={prep} purchased={purchased} saved={saved} />
+      <PreparationView tab={tab} prep={prep} purchased={purchased} saved={saved} topicStrengths={strengths} />
     </PageContainer>
   );
 }
