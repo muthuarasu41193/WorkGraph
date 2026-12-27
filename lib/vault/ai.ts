@@ -150,7 +150,7 @@ export const providerFailed = (error: unknown): boolean => (error as { status?: 
 export function guideGrounding(question: VaultQuestion): QuestionGrounding {
   return {
     question: question.question,
-    topic: question.skill ?? QUESTION_CATEGORY_LABELS[question.category],
+    topic: question.skill ?? QUESTION_CATEGORY_LABELS[question.category || "other"],
     sections: QUESTION_FIELDS.filter(({ key }) => key !== "resources" && question[key]?.trim()).map(({ key, label }) => ({
       label,
       text: String(question[key]),

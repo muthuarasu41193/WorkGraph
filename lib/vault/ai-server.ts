@@ -128,7 +128,8 @@ async function guidePool(userId: string, experienceId: string): Promise<PoolQues
       target: { kind: "guide" as const, experienceId, questionId: question.id },
       role: guide.role,
       level: guideLevel(guide.level),
-      category: question.category,
+      // Draft questions may not have a category yet.
+      category: question.category || "other",
       difficulty: question.difficulty ?? round.difficulty ?? null,
       topic: guideGrounding(question).topic,
     })),

@@ -234,7 +234,7 @@ async function guideEntries(userId: string, items: PrepItem[], catalog: Map<stri
           title: unlocked && question ? question.question : null,
           context,
           href: `/interview-vault/${experienceId}${unlocked ? `#${item.questionId}` : ""}`,
-          topic: unlocked && question ? (question.skill ?? QUESTION_CATEGORY_LABELS[question.category]) : "",
+          topic: unlocked && question ? (question.skill ?? QUESTION_CATEGORY_LABELS[question.category || "other"]) : "",
           locked: !unlocked,
         });
       }
