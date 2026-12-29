@@ -19,7 +19,7 @@ export default function ResumeImprovementsSection({ items }: Props) {
     >
       <ul className="space-y-4">
         {items.map((item, i) => (
-          <li key={i} className="rounded-lg border p-4">
+          <li key={i} className="border-b border-hairline py-3 last:border-0">
             <Badge variant="outline" className="capitalize">
               {item.section}
             </Badge>

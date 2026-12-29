@@ -35,7 +35,7 @@ export default function KeywordIntelligenceSection({ data }: Props) {
         {data.comparison.map((item, i) => {
           const style = STATUS_LABELS[item.status];
           return (
-            <li key={i} className="rounded-lg border p-3 text-sm">
+            <li key={i} className="border-b border-hairline py-3 text-sm last:border-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{item.keyword}</span>
                 <Badge className={cn("text-xs", style.className)}>{style.label}</Badge>

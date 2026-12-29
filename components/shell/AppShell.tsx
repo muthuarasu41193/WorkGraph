@@ -33,7 +33,7 @@ const ICONS: Record<string, LucideIcon> = {
   "/notes": NotebookPen,
 }
 
-const AVATAR = "inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-wash text-role-body font-semibold text-accent"
+const AVATAR = "inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-accent-wash text-role-caption font-semibold text-accent"
 
 export function AppShell({
   userId,
@@ -166,13 +166,12 @@ export function AppShell({
       <div data-app-shell className="min-h-screen bg-surface text-ink">
         <SkipLink />
         <div className="flex min-h-screen">
-          <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-hairline bg-surface md:flex lg:w-[250px]">
-            <Link href="/home" className="mx-8 mt-6 inline-flex items-center gap-3 hover:no-underline">
-              <WorkGraphMark className="size-7" />
-              <span className="text-[1.3125rem] font-semibold tracking-tight text-ink">WorkGraph</span>
+          <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-hairline bg-surface-nav md:flex lg:w-[232px]">
+            <Link href="/home" className="mx-3 flex h-[var(--layout-header-height)] items-center gap-2.5 px-2 hover:no-underline">
+              <WorkGraphMark className="size-6" />
+              <span className="text-base font-semibold tracking-tight text-ink">WorkGraph</span>
             </Link>
-            <span aria-hidden className="mx-8 mt-3 block h-px w-6 bg-hairline" />
-            <nav aria-label="Primary" className="mt-6 flex flex-1 flex-col gap-1 overflow-y-auto px-2.5">
+            <nav aria-label="Primary" className="mt-2 flex flex-1 flex-col gap-0.5 overflow-y-auto px-3">
               {primary.map((dest) => {
                 const active = shellActive(pathname, dest.href, search)
                 const Icon = ICONS[dest.href] ?? LayoutGrid
@@ -182,17 +181,17 @@ export function AppShell({
                     href={dest.href}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex min-h-11 items-center gap-4 rounded-control px-5 text-base hover:no-underline",
-                      active ? "bg-accent-wash font-medium text-accent" : "text-ink hover:bg-surface-sunken",
+                      "flex min-h-9 items-center gap-2.5 rounded-control px-2.5 text-role-body hover:no-underline pointer-coarse:min-h-11",
+                      active ? "bg-surface-sunken font-medium text-ink" : "text-ink-muted hover:bg-surface-sunken/60 hover:text-ink",
                     )}
                   >
-                    <Icon aria-hidden className="size-5 shrink-0" strokeWidth={1.75} />
+                    <Icon aria-hidden className={cn("size-4 shrink-0", active && "text-accent")} strokeWidth={1.75} />
                     {dest.label}
                   </Link>
                 )
               })}
             </nav>
-            <div className="mx-4 border-t border-hairline py-3">
+            <div className="mx-3 border-t border-hairline py-2">
               <DropdownMenu>
                 <DropdownMenuTrigger className="flex w-full items-center gap-3 rounded-control p-2 text-left hover:bg-surface-sunken">
                   <span className={AVATAR}>{initials}</span>
@@ -207,7 +206,7 @@ export function AppShell({
             </div>
           </aside>
           <div className="flex min-w-0 flex-1 flex-col">
-            <header className="sticky top-0 z-nav bg-surface">
+            <header className="sticky top-0 z-nav border-b border-hairline bg-surface">
               <div className="mx-auto flex min-h-[var(--layout-header-height)] w-full max-w-[var(--shell-content-max,none)] items-center gap-3 px-[var(--layout-gutter)]">
                 <Link href="/home" aria-label="WorkGraph home" className="shrink-0 md:hidden">
                   <WorkGraphMark className="size-7" />
@@ -217,8 +216,8 @@ export function AppShell({
                   type="button"
                   aria-label={compactSearch ? "Search everything" : undefined}
                   className={cn(
-                    "inline-flex min-h-11 items-center gap-3 rounded-control border border-hairline bg-surface-sunken px-3 text-left text-role-body text-ink-muted",
-                    compactSearch ? "ml-auto shrink-0" : "w-full min-w-0 max-w-[525px]",
+                    "wg-touch-target inline-flex h-9 items-center gap-2.5 rounded-control border border-hairline bg-surface-nav px-3 text-left text-role-body text-ink-subtle hover:border-field-border",
+                    compactSearch ? "ml-auto shrink-0" : "w-full min-w-0 max-w-md",
                   )}
                   onClick={() => setPalette(true)}
                 >
@@ -231,7 +230,7 @@ export function AppShell({
                 </button>
                 {userId ? (
                   <DropdownMenu>
-                    <DropdownMenuTrigger aria-label="Account menu" className={cn(AVATAR, "size-11", !compactSearch && "ml-auto")}>{initials}</DropdownMenuTrigger>
+                    <DropdownMenuTrigger aria-label="Account menu" className={cn(AVATAR, "wg-touch-target relative", !compactSearch && "ml-auto")}>{initials}</DropdownMenuTrigger>
                     <DropdownMenuContent className="max-h-[70vh] overflow-y-auto" align="end">{accountItems(account)}</DropdownMenuContent>
                   </DropdownMenu>
                 ) : (

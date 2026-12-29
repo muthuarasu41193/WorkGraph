@@ -8,7 +8,7 @@ export function JobTags({ job, className }: { job: JobItem; className?: string }
   return (
     <span className={cn("flex flex-wrap gap-1.5", className)}>
       {tags.map((tag) => (
-        <span key={tag.id} className={cn("rounded-full px-2 py-0.5 text-role-caption", tag.id === "new" ? "bg-accent-wash text-accent" : "bg-surface-sunken text-ink")}>
+        <span key={tag.id} className={cn("rounded-control px-2 py-0.5 text-role-caption", tag.id === "new" ? "bg-accent-wash text-accent" : "bg-surface-sunken text-ink")}>
           {tag.label}
         </span>
       ))}

@@ -37,7 +37,7 @@ export default function ATSAnalysisSection({ data }: Props) {
         </div>
         <ul className="space-y-2">
           {data.indicators.map((ind, i) => (
-            <li key={i} className="flex flex-col gap-1 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between">
+            <li key={i} className="flex flex-col gap-1 border-b border-hairline py-3 last:border-0 sm:flex-row sm:items-start sm:justify-between">
               <div>
                 <span className="font-medium">{ind.category}</span>
                 <p className="text-sm text-muted-foreground">{ind.observation}</p>

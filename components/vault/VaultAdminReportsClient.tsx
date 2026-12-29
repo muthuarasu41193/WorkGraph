@@ -82,9 +82,9 @@ export default function VaultAdminReportsClient({ initialReports }: Props) {
   }
 
   return (
-    <ul className="space-y-4">
+    <ul className="divide-y divide-hairline border-y border-hairline">
       {reports.map((report) => (
-        <li key={report.id} className="space-y-3 rounded-xl border p-4">
+        <li key={report.id} className="space-y-3 py-4">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <p className="font-medium">{report.reasonLabel}</p>

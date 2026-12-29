@@ -51,7 +51,7 @@ export default async function QuestionsForJobPage({ searchParams }: Props) {
     : "";
 
   return (
-    <PageContainer width="reading">
+    <PageContainer width={user ? "default" : "reading"}>
       <div className="space-y-2">
         <BackLink href="/interview-vault/questions">All questions</BackLink>
         <PageHeader title="Questions for your job description" />

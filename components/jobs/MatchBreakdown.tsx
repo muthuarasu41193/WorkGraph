@@ -19,7 +19,7 @@ function SkillList({ title, skills, className }: { title: string; skills: string
       <p className="text-role-caption text-ink-muted">{title}</p>
       <ul className="mt-1 flex flex-wrap gap-1.5">
         {skills.map((skill) => (
-          <li key={skill} className={cn("rounded-full px-2.5 py-1 text-role-caption", className)}>{skill}</li>
+          <li key={skill} className={cn("rounded-control px-2 py-1 text-role-caption", className)}>{skill}</li>
         ))}
       </ul>
     </div>

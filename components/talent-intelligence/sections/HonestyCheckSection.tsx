@@ -32,7 +32,7 @@ export default function HonestyCheckSection({ data }: Props) {
       {data.issues.length > 0 ? (
         <ul className="space-y-3">
           {data.issues.map((issue, i) => (
-            <li key={i} className="rounded-lg border p-3 text-sm">
+            <li key={i} className="border-b border-hairline py-3 text-sm last:border-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{issue.issue}</span>
                 <Badge className={cn("text-xs capitalize", SEVERITY_STYLES[issue.severity])}>

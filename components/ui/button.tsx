@@ -15,6 +15,8 @@ const buttonVariants = cva(
     BUTTON_PRESS,
     FOCUS_RING,
     "disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100",
+    // A switched-on toggle must not look like its neighbours.
+    "aria-pressed:border-accent! aria-pressed:bg-accent-wash! aria-pressed:text-accent!",
     "data-[preview=active]:scale-[0.98] data-[preview=focus]:ring-2 data-[preview=focus]:ring-accent data-[preview=focus]:ring-offset-2 data-[preview=focus]:ring-offset-surface",
     "aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20",
     WG_ICON.childInline,
@@ -24,12 +26,12 @@ const buttonVariants = cva(
       variant: {
         default: cn(
           "border-transparent bg-brand text-accent-ink shadow-brand",
-          "enabled:hover:bg-brand-700 enabled:hover:shadow-md data-[preview=hover]:bg-brand-700 data-[preview=hover]:shadow-md",
+          "enabled:hover:brightness-90 data-[preview=hover]:brightness-90",
         ),
         secondary:
-          "border-accent bg-transparent text-accent shadow-none enabled:hover:bg-accent-wash data-[preview=hover]:bg-accent-wash",
+          "border-ink-subtle/30 bg-surface-raised text-ink shadow-none enabled:hover:bg-surface-sunken data-[preview=hover]:bg-surface-sunken aria-expanded:bg-surface-sunken",
         outline:
-          "border-border-default bg-surface text-fg-secondary shadow-none enabled:hover:border-border-strong enabled:hover:bg-surface-hover enabled:hover:shadow-sm data-[preview=hover]:border-border-strong data-[preview=hover]:bg-surface-hover aria-expanded:bg-surface-active aria-expanded:text-fg-secondary  dark:bg-transparent  ",
+          "border-ink-subtle/30 bg-surface text-ink-muted shadow-none enabled:hover:bg-surface-hover enabled:hover:text-ink data-[preview=hover]:border-ink-subtle/30 data-[preview=hover]:bg-surface-hover aria-expanded:bg-surface-active aria-expanded:text-fg-secondary  dark:bg-transparent  ",
         ghost:
           "border-transparent bg-transparent text-fg-secondary enabled:hover:bg-surface-hover enabled:hover:shadow-xs data-[preview=hover]:bg-surface-hover aria-expanded:bg-surface-active  ",
         destructive:
@@ -38,11 +40,11 @@ const buttonVariants = cva(
       },
       size: {
         default:
-          "h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
+          "h-9 gap-2 px-3.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         premium: "h-auto gap-2 px-4 py-2.5 has-data-[icon=inline-end]:pr-3 has-data-[icon=inline-start]:pl-3",
         xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-role-caption in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
         sm: "h-8 gap-1.5 rounded-[min(var(--radius-md),12px)] px-2.5 text-role-button in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-11 gap-2 px-5 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
+        lg: "h-10 gap-2 px-4 has-data-[icon=inline-end]:pr-4 has-data-[icon=inline-start]:pl-4",
         icon: "size-8 wg-touch-target",
         "icon-xs":
           "wg-touch-target size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",

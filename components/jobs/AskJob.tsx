@@ -54,7 +54,7 @@ export function AskJob({ jobId, signedIn }: { jobId: string; signedIn: boolean }
       </Text>
       <div className="flex flex-wrap gap-1.5">
         {SUGGESTED.map((text) => (
-          <button key={text} type="button" className="min-h-9 rounded-full border border-hairline px-3 text-left text-role-caption text-ink hover:bg-surface-sunken" disabled={busy} onClick={() => void ask(text)}>
+          <button key={text} type="button" className="min-h-9 rounded-control border border-hairline px-3 text-left text-role-caption text-ink hover:bg-surface-sunken" disabled={busy} onClick={() => void ask(text)}>
             {text}
           </button>
         ))}

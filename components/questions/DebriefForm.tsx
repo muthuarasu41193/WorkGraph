@@ -49,7 +49,7 @@ function Chips<T extends string>(props: {
               type="button"
               aria-pressed={on}
               onClick={() => props.onToggle(option)}
-              className={`min-h-11 rounded-full border px-4 text-sm ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
+              className={`min-h-11 rounded-control border px-4 text-sm ${on ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               {props.names(option)}
             </button>

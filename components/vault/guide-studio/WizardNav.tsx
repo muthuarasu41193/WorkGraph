@@ -55,7 +55,7 @@ export function StepList(props: {
               onClick={() => props.onSelect(index)}
               aria-current={current ? "step" : undefined}
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-xs font-medium transition-colors",
+                "flex min-h-11 items-center gap-1.5 rounded-control border px-4 text-xs font-medium transition-colors",
                 FOCUS_RING,
                 current ? "border-primary bg-primary/10 text-primary" : "text-muted-foreground hover:bg-muted",
                 done && "border-positive/50 text-positive",

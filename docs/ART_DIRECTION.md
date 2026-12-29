@@ -5,6 +5,14 @@
 
 The audience this has to serve: people looking for work, many recently laid off or displaced by AI, many outside the US, often on a mid-range Android phone in daylight. They are stressed, they have been overpromised by AI tools, and they are leaving LinkedIn because it feels like performative work. The interface should feel like a well-made financial tool: calm, factual, fast, adult — colorful only where it earns trust, never carnival.
 
+## Update, 28 December 2026: quiet tool
+
+Where this section and the older text disagree, this section wins. See `docs/superpowers/specs/2026-12-28-quiet-tool-redesign-design.md`.
+
+- White page, `#FAFAFA` sidebar, neutral greys. The accent stays emerald `#0F5C2E`.
+- Inter only. The serif headings are gone.
+- 6px controls, 8px panels, no pill filters.
+
 ## Update, 14 December 2026: emerald replaces red
 
 The accent is now deep emerald. Where this section and the older text disagree, this section wins.

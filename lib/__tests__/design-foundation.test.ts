@@ -26,17 +26,18 @@ describe("type roles", () => {
     }
   });
 
-  it("loads a bold weight for serif headings", () => {
-    assert.match(read("app/layout.tsx"), /newsreader-latin\.woff2", weight: "600 700"/);
+  it("uses one typeface for headings and text", () => {
+    assert.doesNotMatch(css, /font-display-face/);
+    assert.doesNotMatch(read("app/layout.tsx"), /newsreader/i);
   });
 });
 
 describe("approved palette", () => {
   const tokens = lightTokens();
 
-  it("uses the paper canvas, navy ink and emerald accent", () => {
-    assert.equal(tokens.surface, "#f7f9f7");
-    assert.equal(tokens.ink, "#0d1020");
+  it("uses a white canvas, neutral ink and emerald accent", () => {
+    assert.equal(tokens.surface, "#ffffff");
+    assert.equal(tokens.ink, "#16181d");
     assert.equal(tokens.accent, "#0f5c2e");
   });
 

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
-import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { JD_MAX, JD_MIN } from "@/lib/questions/match/limits";
@@ -67,13 +67,10 @@ function parseSaved(value: string | null): Kept | null {
 
 function PredictedList({ items }: { items: readonly PredictedQuestion[] }) {
   return (
-    <ol className="space-y-3">
+    <ol className="divide-y divide-hairline border-y border-hairline">
       {items.map((item) => (
-        <li key={item.question} className="space-y-2 rounded-xl border bg-card p-4">
-          <p className="flex flex-wrap items-center gap-2">
-            <Badge variant="outline">Predicted from the job description</Badge>
-            {item.skill ? <span className="text-sm text-muted-foreground">{item.skill}</span> : null}
-          </p>
+        <li key={item.question} className="py-3">
+          {item.skill ? <p className="text-role-caption text-ink-subtle">{item.skill}</p> : null}
           <p className="break-words font-medium">{item.question}</p>
           <details>
             <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm underline">
@@ -133,7 +130,7 @@ function Results({ result }: { result: Kept }) {
           <p className="text-sm text-muted-foreground">
             Practice questions written by WorkGraph or taken from public projects, picked for the skills above. No company is known to have asked them.
           </p>
-          <ul className="divide-y rounded-xl border bg-card">
+          <ul className="divide-y divide-hairline border-y border-hairline">
             {result.matched.map((question) => (
               <li key={question.id}>
                 <Link
@@ -141,7 +138,7 @@ function Results({ result }: { result: Kept }) {
                   prefetch={false}
                   // A new tab keeps this list.
                   target="_blank"
-                  className="flex flex-col gap-1 p-4 hover:bg-muted focus-visible:outline-2"
+                  className="flex flex-col gap-1 px-2 py-3 hover:bg-surface-sunken focus-visible:outline-2"
                 >
                   <span className="break-words font-medium">{question.title}</span>
                   <span className="text-sm text-muted-foreground">
@@ -215,8 +212,13 @@ export function JobMatchForm({ userId, scope, initialText }: { userId: string; s
   }
 
   return (
-    <div className="space-y-6">
-      <form onSubmit={send} className="space-y-2">
+    <div
+      className={cn(
+        "grid items-start gap-6",
+        result ? "lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-8" : "max-w-2xl",
+      )}
+    >
+      <form onSubmit={send} className={cn("space-y-2", result && "lg:sticky lg:top-20")}>
         <label htmlFor="job-description" className="block font-medium">
           Job description
         </label>
@@ -229,6 +231,8 @@ export function JobMatchForm({ userId, scope, initialText }: { userId: string; s
           id="job-description"
           aria-describedby="job-description-help"
           rows={10}
+          // A long posting scrolls inside the box instead of pushing the questions off screen.
+          className="max-h-80 overflow-y-auto"
           maxLength={JD_MAX}
           value={text}
           onChange={(event) => setText(event.target.value)}
@@ -236,13 +240,13 @@ export function JobMatchForm({ userId, scope, initialText }: { userId: string; s
         <Button type="submit" className="min-h-11" disabled={busy || text.trim().length < JD_MIN}>
           {busy ? "Finding questions..." : "Find questions"}
         </Button>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
       </form>
-      {error ? (
-        <p role="alert" className="text-sm text-destructive">
-          {error}
-        </p>
-      ) : null}
-      <div role="status">{result ? <Results result={result} /> : null}</div>
+      <div role="status" className="min-w-0">{result ? <Results result={result} /> : null}</div>
     </div>
   );
 }
