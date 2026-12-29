@@ -124,7 +124,8 @@ export default function PrivacyPolicyPage() {
                 <li>
                   <strong>Device / analytics:</strong> cookie consent stored in your browser, IP and
                   user-agent on security-relevant requests, and coarse usage needed to keep the
-                  service running. We do not run a third-party advertising pixel.
+                  service running. We do not run a third-party advertising pixel. We count page
+                  views in total, by day and type of page, without a cookie or any identifier.
                 </li>
               </ul>
             </>

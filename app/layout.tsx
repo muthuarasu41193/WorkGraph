@@ -10,6 +10,7 @@ import { OfflineBanner } from "@/components/states/OfflineBanner";
 import { ServiceWorkerRegister } from "@/components/states/ServiceWorkerRegister";
 import { Toaster } from "@/components/ui/toaster";
 import JsonLd from "@/components/seo/JsonLd";
+import { VisitBeacon } from "@/components/analytics/VisitBeacon";
 import ThemeProvider from "@/components/theme/ThemeProvider";
 import { ThemeScript } from "@/components/theme/ThemeScript";
 
@@ -75,6 +76,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={cn(inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
       <body className={cn(inter.className, "min-h-dvh bg-background text-foreground antialiased")}>
         <ThemeScript />
+        <VisitBeacon />
         <ThemeProvider>
           <JsonLd />
           <PageTransition>

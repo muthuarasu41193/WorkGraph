@@ -149,11 +149,12 @@ export default async function AdminAnalyticsPage() {
           </Block>
         </Section>
 
-        <Section id="passes" title="Active Passes" intro="Paid means bought with a payment. Complimentary means granted by staff. A founder who also holds a paid tier is counted under paid.">
+        <Section id="passes" title="Active Passes" intro="Paid means bought with a payment. Set by hand means a paid tier with no payment. Staff accounts are not counted.">
           <Block result={view.passes} what="Pass counts">
             {(p) => (
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <Stat label="Paid Passes" value={int(p.paid)} />
+                <Stat label="Set by hand" value={int(p.manual)} note="No payment on record" />
                 <Stat label="Complimentary" value={int(p.complimentary)} />
                 <Stat label="Founders" value={int(p.founders)} />
                 <Stat label="Passes ending in 7 days" value={int(p.expiring7)} note="Paid Passes with an expiry date" />

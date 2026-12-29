@@ -159,6 +159,7 @@ async function createPassOrder(
     currency: plan.currency,
     providerOrderId: created.id,
   });
+  await recordEvent("pass_checkout_started", userId, { plan: plan.id });
 
   return NextResponse.json({
     kind: "pass",
