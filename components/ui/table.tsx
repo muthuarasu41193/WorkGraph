@@ -48,11 +48,11 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 function TableHead({ className, ...props }: React.ComponentProps<"th">) {
-  return <th className={lockClass(className, "h-11 px-3 text-left font-medium")} {...props} />
+  return <th className={lockClass(className, "h-9 px-3 text-left font-medium")} {...props} />
 }
 
 function TableCell({ className, ...props }: React.ComponentProps<"td">) {
-  return <td className={lockClass(className, "px-3 py-3 align-middle tabular-nums")} {...props} />
+  return <td className={lockClass(className, "px-3 py-2.5 align-middle tabular-nums")} {...props} />
 }
 
 function TableCaption({ className, ...props }: React.ComponentProps<"caption">) {

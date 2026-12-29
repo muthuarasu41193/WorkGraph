@@ -14,6 +14,8 @@ const semanticColors = {
   surface: token("surface"),
   "surface-raised": token("surface-raised"),
   "surface-sunken": token("surface-sunken"),
+  "surface-nav": token("surface-nav"),
+  "field-border": token("field-border"),
   ink: token("ink"),
   "ink-muted": token("ink-muted"),
   "ink-subtle": token("ink-subtle"),
@@ -58,7 +60,7 @@ const semanticColors = {
   },
   destructive: token("danger"),
   border: token("hairline"),
-  input: token("hairline"),
+  input: token("field-border"),
   ring: token("accent"),
   brand: {
     DEFAULT: token("accent"),

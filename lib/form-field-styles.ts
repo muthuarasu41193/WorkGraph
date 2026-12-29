@@ -3,13 +3,13 @@ import { FOCUS_RING } from "@/lib/focus-ring"
 
 /** Shared premium form control styles for inputs, textareas, and selects. */
 export const formFieldClasses = cn(
-  "w-full min-w-0 rounded-[var(--radius-input)] border border-hairline bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-sans text-role-body",
+  "w-full min-w-0 rounded-[var(--radius-input)] border border-field-border bg-surface-raised px-[var(--space-3)] py-[var(--space-2)] font-sans text-role-body",
   "transition-colors duration-base ease-standard",
   FOCUS_RING,
   "placeholder:text-ink-subtle",
   "disabled:cursor-not-allowed disabled:bg-surface-sunken disabled:opacity-50",
   "aria-invalid:border-danger aria-invalid:ring-2 aria-invalid:ring-danger",
-  "dark:border-border-default dark:bg-surface dark:disabled:bg-surface-active",
+  "dark:bg-surface dark:disabled:bg-surface-active",
 )
 
 export const formSelectTriggerClasses = cn(

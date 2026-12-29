@@ -11,7 +11,6 @@ import { hardNavigate } from "../../lib/client-auth";
 import { createBrowserSupabaseClient } from "../../lib/supabase";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -182,8 +181,7 @@ export default function LoginPage() {
           </Alert>
         ) : null}
 
-        <Card className="border-hairline bg-muted/30 shadow-none">
-          <CardContent className="px-4 py-1 pb-2 text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
             <button
               type="button"
               onClick={() => {
@@ -207,8 +205,7 @@ export default function LoginPage() {
                 ) : null}
               </form>
             ) : null}
-          </CardContent>
-        </Card>
+        </div>
 
         <p className="text-center text-base text-muted-foreground">
           New to WorkGraph?{" "}

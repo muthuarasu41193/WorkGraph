@@ -27,7 +27,7 @@ export function AmbassadorDecisions({ items }: { items: AmbassadorListItem[] }) 
       {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
       <ul className="space-y-2">
         {rows.map((row) => (
-          <li key={row.userId} className="flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          <li key={row.userId} className="flex flex-wrap items-center gap-3 border-b border-hairline py-3 text-sm last:border-0">
             <span className="font-medium">{row.college}</span>
             <span className="text-muted-foreground">{row.status}{row.status === "approved" ? ` · ${row.referrals} sign-ups · ${row.code}` : ""}</span>
             {row.status === "pending" ? (

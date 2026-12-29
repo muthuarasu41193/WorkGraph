@@ -26,14 +26,6 @@ const inter = localFont({
   preload: true,
 });
 
-const newsreader = localFont({
-  src: [{ path: "./fonts/newsreader/newsreader-latin.woff2", weight: "600 700", style: "normal" }],
-  variable: "--font-display-face",
-  display: "swap",
-  preload: false,
-  adjustFontFallback: "Times New Roman",
-});
-
 const jetbrainsMono = localFont({
   src: [
     { path: "./fonts/jetbrains-mono/jetbrains-mono-latin.woff2", weight: "400", style: "normal" },
@@ -80,7 +72,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn(inter.variable, newsreader.variable, jetbrainsMono.variable)} suppressHydrationWarning>
+    <html lang="en" className={cn(inter.variable, jetbrainsMono.variable)} suppressHydrationWarning>
       <body className={cn(inter.className, "min-h-dvh bg-background text-foreground antialiased")}>
         <ThemeScript />
         <ThemeProvider>

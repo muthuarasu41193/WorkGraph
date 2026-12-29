@@ -64,7 +64,7 @@ export function FilterBar({
     },
   ]
   const chips = activeChips(filters, companyNames)
-  const pill = "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3 text-role-body-small"
+  const pill = "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-control border px-3 pointer-coarse:min-h-11 text-role-body-small"
 
   return (
     <div className="space-y-2">
@@ -92,7 +92,7 @@ export function FilterBar({
             <button
               key={chip.id}
               type="button"
-              className="wg-touch-target inline-flex min-h-9 items-center gap-1.5 rounded-full bg-surface-sunken px-3 text-role-caption text-ink"
+              className="wg-touch-target inline-flex min-h-9 items-center gap-1.5 rounded-control bg-surface-sunken px-3 text-role-caption text-ink"
               onClick={() => onReplace(chip.without)}
               aria-label={`Remove filter ${chip.label}`}
             >

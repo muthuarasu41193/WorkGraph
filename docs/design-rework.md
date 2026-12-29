@@ -1,6 +1,6 @@
 # Design rework: shared rules
 
-Colours and fonts come from `app/tokens.css` and `docs/ART_DIRECTION.md` (emerald). Do not add colour literals.
+Colours and fonts come from `app/tokens.css` and `docs/ART_DIRECTION.md` (quiet tool). Do not add colour literals.
 
 ## Page layout
 
@@ -21,6 +21,10 @@ Every signed-in page wraps its content in `PageContainer` (`components/ui/page-c
 Use `PageHeader` (`components/ui/page-header.tsx`): one visible `h1`, an optional one-sentence description, optional actions. Sections below use `Section` (`h2`).
 
 When a page under `/jobs/[id]`, `/tracker`, `/notes` or `/onboarding` gets a `PageHeader`, also stop `AppShell` printing its screen-reader-only `h1` for that route, as done for `/jobs`.
+
+## Lists
+
+Rows divided by hairlines (`divide-y divide-hairline border-y`), not a card per item.
 
 ## Spacing
 

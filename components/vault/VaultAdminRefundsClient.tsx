@@ -93,9 +93,9 @@ export default function VaultAdminRefundsClient({ initialRefunds }: Props) {
   }
 
   return (
-    <ul className="space-y-4">
+    <ul className="divide-y divide-hairline border-y border-hairline">
       {refunds.map((refund) => (
-        <li key={refund.id} className="space-y-3 rounded-xl border p-4">
+        <li key={refund.id} className="space-y-3 py-4">
           <div>
             <p className="font-medium">{refund.reasonLabel}</p>
             <p className="text-xs text-muted-foreground">

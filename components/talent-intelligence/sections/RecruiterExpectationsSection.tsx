@@ -17,7 +17,7 @@ export default function RecruiterExpectationsSection({ items }: Props) {
     >
       <ul className="space-y-4">
         {items.map((item, i) => (
-          <li key={i} className="rounded-lg border p-4">
+          <li key={i} className="border-b border-hairline py-3 last:border-0">
             <h4 className="font-semibold">{item.expectation}</h4>
             <p className="mt-2 text-sm">
               <span className="font-medium text-muted-foreground">Why recruiters care: </span>

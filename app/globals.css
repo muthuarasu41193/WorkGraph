@@ -87,15 +87,6 @@
 html {
   scroll-behavior: smooth;
   background-color: var(--background);
-  transition: background-color var(--duration-base) ease;
-}
-
-html,
-body {
-  transition:
-    background-color var(--duration-base) ease,
-    color var(--duration-base) ease,
-    border-color var(--duration-base) ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -121,16 +112,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--wg-bg-secondary);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--wg-primary);
+  background: var(--field-border);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--wg-primary-hover);
+  background: var(--ink-subtle);
 }
 
 *:focus {
@@ -552,6 +543,8 @@ details[data-filter-dropdown="true"][open] > [data-filter-menu="true"] {
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
+  --color-surface-nav: var(--surface-nav);
+  --color-field-border: var(--field-border);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
@@ -592,7 +585,7 @@ details[data-filter-dropdown="true"][open] > [data-filter-menu="true"] {
   --color-accent-foreground: var(--accent-ink);
   --color-destructive: var(--danger);
   --color-border: var(--hairline);
-  --color-input: var(--hairline);
+  --color-input: var(--field-border);
   --color-ring: var(--accent);
   --color-sidebar: var(--surface-raised);
   --color-sidebar-foreground: var(--ink);
@@ -663,7 +656,7 @@ details[data-filter-dropdown="true"][open] > [data-filter-menu="true"] {
   --font-heading: var(--wg-font-heading);
   --font-sans: var(--wg-font-sans);
   --font-mono: var(--wg-font-mono);
-  --font-serif: var(--font-display-face), Georgia, "Times New Roman", serif;
+  --font-serif: var(--wg-font-heading);
   --font-numeric: var(--wg-font-sans);
 
   --text-xs: 12px;

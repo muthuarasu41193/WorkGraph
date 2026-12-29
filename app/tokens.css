@@ -6,26 +6,30 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  --surface: #f7f9f7;
-  --surface-raised: #fdfffd;
-  --surface-sunken: #eef2ef;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f4f4f5;
   /* Typography ink: primary / secondary / tertiary (min 4.5:1 on white) */
-  --ink: #0d1020;
-  --ink-muted: #3d4152;
+  /* Sidebar and other quiet chrome. */
+  --surface-nav: #fafafa;
+  /* Borders of fields: 3:1 against the page, unlike dividers. */
+  --field-border: #8b909a;
+  --ink: #16181d;
+  --ink-muted: #4b505a;
   /* Warm paper with navy-black ink. Tertiary still clears 4.5:1 on --surface. */
-  --ink-subtle: #5c5f6e;
+  --ink-subtle: #62666f;
   /* Soft hairline — 1px borders on white / raised surfaces */
-  --hairline: #e0e6e1;
+  --hairline: #e7e8eb;
   --accent: #0f5c2e;
   --accent-ink: #ffffff;
   --positive: #1b6b43;
   --caution: #8a5a10;
   --danger: #9b2c2c;
-  --accent-wash: #dff0e5;
+  --accent-wash: #e8f3ec;
   --positive-wash: #e4f2ea;
   --caution-wash: #f8eed9;
   --danger-wash: #f8e6e3;
-  --ink-wash: #eef2ef;
+  --ink-wash: #f4f4f5;
   --highlight: #c48a00;
   --highlight-ink: #14181f;
   --highlight-wash: #fff6dc;
@@ -44,7 +48,7 @@
   /* Used to switch motion off under prefers-reduced-motion. */
   --duration-none: 0.01ms;
   --duration-fast: 120ms;
-  --duration-base: 180ms;
+  --duration-base: 120ms;
   --duration-slow: 260ms;
   /* Component timings used by the --wg-* styles */
   --wg-time-100: 100ms;
@@ -62,7 +66,7 @@
   --radius-control: 6px;
   --radius-button: 6px;
   --radius-tag: 6px;
-  --radius-input: 8px;
+  --radius-input: 6px;
   --radius-card: 8px;
   --radius-overlay: 8px;
   --radius-full: 999px;
@@ -89,8 +93,8 @@
   --layout-wide-max: 1680px;
   /* Side padding shared by the top bar and every page container. */
   --layout-gutter: 16px;
-  --layout-header-height: 60px;
-  --layout-section-gap: 32px;
+  --layout-header-height: 56px;
+  --layout-section-gap: 24px;
   --layout-section-title-gap: 12px;
   --layout-card-pad: 20px;
   --layout-card-pad-mobile: 16px;
@@ -153,23 +157,25 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
 
-    --surface: #0f1411;
-    --surface-raised: #171e1a;
-    --surface-sunken: #0a0e0c;
-    --ink: #eef4f0;
-    --ink-muted: #c9d5cd;
-    --ink-subtle: #9daea3;
-    --hairline: #5e7065;
+    --surface: #111214;
+    --surface-raised: #17181b;
+    --surface-sunken: #202226;
+    --surface-nav: #151619;
+    --field-border: #6b717c;
+    --ink: #f0f1f3;
+    --ink-muted: #c6c9cf;
+    --ink-subtle: #979ba4;
+    --hairline: #2c2f35;
     --accent: #8ad3a4;
     --accent-ink: #0b1a11;
     --positive: #8fcbb0;
     --caution: #e2c48a;
     --danger: #f0b2aa;
-    --accent-wash: #1b3426;
+    --accent-wash: #17301f;
     --positive-wash: #1a2e24;
     --caution-wash: #332815;
     --danger-wash: #3a2220;
-    --ink-wash: #252e29;
+    --ink-wash: #24262b;
     --highlight: #e8c45a;
     --highlight-ink: #14181f;
     --highlight-wash: #2e2810;
@@ -185,23 +191,25 @@
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --surface: #0f1411;
-  --surface-raised: #171e1a;
-  --surface-sunken: #0a0e0c;
-  --ink: #eef4f0;
-  --ink-muted: #c9d5cd;
-  --ink-subtle: #9daea3;
-  --hairline: #5e7065;
+  --surface: #111214;
+  --surface-raised: #17181b;
+  --surface-sunken: #202226;
+  --surface-nav: #151619;
+  --field-border: #6b717c;
+  --ink: #f0f1f3;
+  --ink-muted: #c6c9cf;
+  --ink-subtle: #979ba4;
+  --hairline: #2c2f35;
   --accent: #8ad3a4;
   --accent-ink: #0b1a11;
   --positive: #8fcbb0;
   --caution: #e2c48a;
   --danger: #f0b2aa;
-  --accent-wash: #1b3426;
+  --accent-wash: #17301f;
   --positive-wash: #1a2e24;
   --caution-wash: #332815;
   --danger-wash: #3a2220;
-  --ink-wash: #252e29;
+  --ink-wash: #24262b;
   --highlight: #e8c45a;
   --highlight-ink: #14181f;
   --highlight-wash: #2e2810;
