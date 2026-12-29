@@ -12,6 +12,7 @@ import { toRupeePaise } from "@/lib/billing/inr";
 
 import { assumptionsFromRow, defaultsState, type AssumptionsState } from "./assumptions";
 import type { AiRow, EventRow, PaymentRow, UsageRow } from "./compute";
+import { countPasses } from "./daily";
 
 export const PAGE_SIZE = 1000;
 export const PAYMENT_WINDOW_DAYS = 365;
@@ -136,28 +137,64 @@ export const readAi = (now: Date) =>
     createdAt: String(r.created_at ?? ""),
   }));
 
-// ---------------------------------------------------------------- passes (head counts)
-export type PassCounts = { paid: number; complimentary: number | null; founders: number | null; expiring7: number };
+// ---------------------------------------------------------------- passes
+export type PassCounts = { paid: number; manual: number; complimentary: number | null; founders: number | null; expiring7: number };
 
 async function headCount(admin: Admin, table: string, build: (q: Query) => Query): Promise<{ n: number | null; error: unknown }> {
   const { count, error } = await build(admin.from(table).select("*", { count: "exact", head: true }));
   return { n: error ? null : (count ?? 0), error };
 }
 
+/** Every profile with a running paid tier, a page at a time: one request returns at most 1,000 rows. */
+async function activePaidTier(admin: Admin, nowIso: string): Promise<{ rows: Row[]; error: { code?: string } | null }> {
+  const rows: Row[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await admin
+      .from("profiles")
+      .select("id, subscription_expires_at")
+      .in("subscription_tier", ["premium", "pro"])
+      .or(`subscription_expires_at.is.null,subscription_expires_at.gt.${nowIso}`)
+      .order("id")
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) return { rows, error };
+    rows.push(...((data ?? []) as Row[]));
+    if ((data ?? []).length < PAGE_SIZE) return { rows, error: null };
+  }
+}
+
+/**
+ * "Paid" means an active Pass with a paid payment behind it. A tier set by hand is counted apart and
+ * staff accounts are left out, so test accounts never look like customers.
+ */
 export function readPassCounts(now: Date): Promise<Result<PassCounts>> {
   return run("analytics-passes", async (admin) => {
     const nowIso = now.toISOString();
     const weekIso = new Date(now.getTime() + 7 * DAY_MS).toISOString();
-    const [paid, expiring, comp, founders] = await Promise.all([
-      headCount(admin, "profiles", (q) => q.in("subscription_tier", ["premium", "pro"]).or(`subscription_expires_at.is.null,subscription_expires_at.gt.${nowIso}`)),
-      headCount(admin, "profiles", (q) => q.in("subscription_tier", ["premium", "pro"]).gt("subscription_expires_at", nowIso).lte("subscription_expires_at", weekIso)),
+    const [active, comp, staff] = await Promise.all([
+      activePaidTier(admin, nowIso),
       headCount(admin, "access_grants", (q) => q.eq("kind", "allow").eq("scope_type", "plan").is("revoked_at", null).or(`expires_at.is.null,expires_at.gt.${nowIso}`)),
-      headCount(admin, "staff_roles", (q) => q.eq("role", "founder")),
+      admin.from("staff_roles").select("user_id, role"),
     ]);
-    if (paid.error) return failureOf("analytics-passes", paid.error);
-    if (expiring.error) return failureOf("analytics-passes", expiring.error);
+    if (active.error) return failureOf("analytics-passes", active.error);
+    const rows = active.rows;
+    const ids = rows.map((r) => String(r.id));
+    const buyers = new Set<string>();
+    for (const part of chunks(ids, ID_CHUNK)) {
+      const { data, error } = await admin.from("payments").select("user_id, plan_id").eq("status", "paid").in("user_id", part);
+      if (error) return failureOf("analytics-passes", error);
+      for (const row of (data ?? []) as Row[]) if (!/^(vault:|sprint)/.test(String(row.plan_id))) buyers.add(String(row.user_id));
+    }
     // The access tables arrive with the SQL bundle: missing means "not counted yet", not a failure.
-    return { kind: "ok", value: { paid: paid.n ?? 0, expiring7: expiring.n ?? 0, complimentary: comp.n, founders: founders.n } };
+    const staffRows = staff.error ? [] : ((staff.data ?? []) as Row[]);
+    const counts = countPasses(ids, buyers, new Set(staffRows.map((r) => String(r.user_id))));
+    const expiring7 = rows.filter((r) => {
+      const end = str(r.subscription_expires_at);
+      return buyers.has(String(r.id)) && end !== null && new Date(end).getTime() <= new Date(weekIso).getTime();
+    }).length;
+    return {
+      kind: "ok",
+      value: { ...counts, expiring7, complimentary: comp.n, founders: staff.error ? null : staffRows.filter((r) => r.role === "founder").length },
+    };
   });
 }
 
