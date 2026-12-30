@@ -78,6 +78,7 @@ function shop(options: { selling?: boolean; alreadyOpen?: "pass" | "sprint" | "r
       {
         getSessionUser: async () => ({ id: options.user ?? USER }),
         keySecret: () => KEY_SECRET,
+        confirmCapture: async () => {},
         grant: (input) => grantSprint(input, grantDeps),
       },
     );

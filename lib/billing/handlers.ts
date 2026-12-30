@@ -82,6 +82,8 @@ export type CreateOrderDeps = {
 export type VerifyDeps = {
   getSessionUser: (request: Request) => Promise<SessionUser | null>;
   keySecret: () => string;
+  /** Resolves only when Razorpay has the money for this payment. */
+  confirmCapture: (input: { orderId: string; paymentId: string }) => Promise<void>;
   grant: (input: {
     providerOrderId: string;
     providerPaymentId: string;
@@ -342,6 +344,7 @@ export async function handleVerifyPayment(request: Request, deps: VerifyDeps): P
     if (!valid) {
       throw new BillingError("Payment could not be verified.", 400, "razorpay_signature_invalid");
     }
+    await deps.confirmCapture({ orderId: body.razorpay_order_id, paymentId: body.razorpay_payment_id });
     const result = await deps.grant({
       providerOrderId: body.razorpay_order_id,
       providerPaymentId: body.razorpay_payment_id,

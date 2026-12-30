@@ -282,6 +282,7 @@ describe("billing routes", () => {
       {
         getSessionUser: async () => ({ id: USER }),
         keySecret: () => KEY_SECRET,
+        confirmCapture: async () => {},
         grant: (input) =>
           grantPass(input, {
             ...store.deps,
@@ -308,6 +309,7 @@ describe("billing routes", () => {
       {
         getSessionUser: async () => ({ id: USER }),
         keySecret: () => KEY_SECRET,
+        confirmCapture: async () => {},
         grant: async () => {
           granted = true;
           return { grantedUntil: nowIso(), applied: true };

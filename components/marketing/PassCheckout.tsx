@@ -119,7 +119,11 @@ export function PassCheckout({
       description: option.label,
       order_id: order.orderId,
       handler: (response: RazorpaySuccess) => {
-        void verify(response).finally(() => setBusyId(null));
+        void verify(response)
+          .catch(() =>
+            setError("Your payment is still being confirmed. Please do not pay again; check back in a few minutes."),
+          )
+          .finally(() => setBusyId(null));
       },
       modal: {
         ondismiss: () => setBusyId(null),

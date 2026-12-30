@@ -8,7 +8,7 @@ import { grantPass, type GrantDeps } from "./grant";
 import { grantVault, type VaultGrantDeps } from "./grant-vault";
 import type { CreateOrderDeps, GrantPaymentResult, VerifyDeps, WebhookDeps } from "./handlers";
 import { resolvePassPlan } from "./plan-source";
-import { createRazorpayOrder } from "./razorpay-api";
+import { createRazorpayOrder, ensurePaymentCaptured } from "./razorpay-api";
 import {
   claimCreatedPayment,
   findPaymentByOrderId,
@@ -115,6 +115,8 @@ export function productionVerifyDeps(): VerifyDeps {
   return {
     getSessionUser: sessionId,
     keySecret: razorpayKeySecret,
+    confirmCapture: (input) =>
+      ensurePaymentCaptured({ ...input, keyId: razorpayKeyId(), keySecret: razorpayKeySecret() }),
     grant: grantPayment,
   };
 }

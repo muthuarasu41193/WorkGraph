@@ -5,6 +5,9 @@ import { useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import { chargeBreakdownFromRupees } from "@/lib/billing/inr";
 
+const STILL_CONFIRMING =
+  "Your payment is still being confirmed. Please do not pay again; check back in a few minutes.";
+
 export const CHECKOUT_SRC = "https://checkout.razorpay.com/v1/checkout.js";
 
 type CheckoutPayload = {
@@ -96,7 +99,18 @@ export function useVaultCheckout(experience: Guide, isLoggedIn: boolean) {
       description: `${experience.company} — ${experience.role}`,
       order_id: checkout.orderId,
       handler: (response: RazorpaySuccess) => {
-        void verifyPayment(response).finally(() => setPurchasing(false));
+        void verifyPayment(response)
+          .catch((err: unknown) => {
+            // Money may already have left the buyer, so a failure here must never be silent.
+            toast({
+              title: "Payment received, not yet confirmed",
+              // A network or unreadable reply carries no message meant for the buyer.
+              description:
+                err instanceof Error && err.name === "Error" ? err.message : STILL_CONFIRMING,
+              variant: "error",
+            });
+          })
+          .finally(() => setPurchasing(false));
       },
       modal: {
         ondismiss: () => setPurchasing(false),
