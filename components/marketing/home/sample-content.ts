@@ -17,51 +17,7 @@ export type SampleEntry = {
 
 export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
   {
-    trade: "Electrician",
-    title: "Maintenance electrician at a packaging plant",
-    where: "Fictional employer. Written two weeks after the interview.",
-    rounds: [
-      { name: "Site interview", detail: "How I isolate a panel before opening it. They wanted the order of steps." },
-      { name: "Practical test", detail: "Find the fault in a motor starter circuit, 30 minutes." },
-    ],
-    tip: "Bring your own tester and say out loud what you are checking.",
-    price: "₹299",
-  },
-  {
-    trade: "Welder",
-    title: "Pipe welder with a fabrication firm",
-    where: "Fictional employer. Practical test on the first day.",
-    rounds: [
-      { name: "Weld test", detail: "Fixed-position pipe joint, checked by eye and then X-ray." },
-      { name: "Foreman chat", detail: "Which procedures I had welded to, and for how long." },
-    ],
-    tip: "Ask which position and filler they test before you travel.",
-    price: "₹349",
-  },
-  {
-    trade: "Plumber",
-    title: "Service plumber for a property company",
-    where: "Fictional employer. Two visits.",
-    rounds: [
-      { name: "Phone call", detail: "Licence, own vehicle, and which hours I could cover." },
-      { name: "Trial job", detail: "Replaced a leaking trap while a supervisor watched." },
-    ],
-    tip: "They watched how I left the floor as closely as the joint.",
-    price: "₹249",
-  },
-  {
-    trade: "Nurse",
-    title: "Staff nurse on a medical ward",
-    where: "Fictional hospital. One panel.",
-    rounds: [
-      { name: "Scenario", detail: "Four patients, one getting worse. Who first, and why." },
-      { name: "Calculation test", detail: "Drug doses and drip rates, no phone allowed." },
-    ],
-    tip: "Say when you would escalate. They listen for it.",
-    price: "₹299",
-  },
-  {
-    trade: "Software engineer",
+    trade: "Software",
     title: "Backend engineer at a payments company",
     where: "Fictional employer. Three rounds.",
     rounds: [
@@ -70,6 +26,50 @@ export const SAMPLE_ENTRIES: readonly SampleEntry[] = [
     ],
     tip: "Talk about failure before they ask about it.",
     price: "₹499",
+  },
+  {
+    trade: "Networking",
+    title: "Network engineer at a managed services firm",
+    where: "Fictional employer. Two rounds.",
+    rounds: [
+      { name: "Technical call", detail: "How two routers become OSPF neighbours, and why they might not." },
+      { name: "Lab test", detail: "A VLAN that cannot reach its gateway, 30 minutes." },
+    ],
+    tip: "Check the physical link and VLAN first, and say so as you go.",
+    price: "₹349",
+  },
+  {
+    trade: "AI / ML",
+    title: "Machine learning engineer at a logistics company",
+    where: "Fictional employer. Three rounds.",
+    rounds: [
+      { name: "Coding", detail: "Clean a messy delivery dataset and explain each choice." },
+      { name: "System design", detail: "A document search assistant, and how to tell it is wrong." },
+    ],
+    tip: "Bring one model you shipped and how you measured it.",
+    price: "₹499",
+  },
+  {
+    trade: "DevOps",
+    title: "DevOps engineer at a software company",
+    where: "Fictional employer. Two rounds.",
+    rounds: [
+      { name: "Scenario", detail: "A release has broken production. What you do in the first ten minutes." },
+      { name: "Hands-on", detail: "Fix a failing container build and pipeline." },
+    ],
+    tip: "Say how you would roll back before how you would debug.",
+    price: "₹399",
+  },
+  {
+    trade: "Security",
+    title: "Security analyst at an insurance firm",
+    where: "Fictional employer. One panel and a task.",
+    rounds: [
+      { name: "Log review", detail: "Find the suspicious sign-ins and say what you would do next." },
+      { name: "Panel", detail: "A staff member clicked a phishing link. Walk us through it." },
+    ],
+    tip: "Say who you would tell, and when.",
+    price: "₹399",
   },
 ]
 
@@ -80,11 +80,11 @@ export type SampleRequirement = {
 }
 
 export const SAMPLE_REQUIREMENTS: readonly SampleRequirement[] = [
-  { label: "Fault finding on motor control panels", resumeLine: "Traced and fixed faults on conveyor motor panels" },
-  { label: "Reading wiring schematics", resumeLine: "Worked from site schematics" },
-  { label: "Planned maintenance", resumeLine: "Monthly maintenance rounds" },
-  { label: "PLC basics", resumeLine: null },
-  { label: "Lock-out, tag-out procedure", resumeLine: null },
+  { label: "Building REST APIs", resumeLine: "Built and ran REST APIs for order processing" },
+  { label: "SQL database design", resumeLine: "Designed PostgreSQL tables and indexes" },
+  { label: "Automated testing", resumeLine: "Wrote unit and integration tests" },
+  { label: "Container deployment", resumeLine: null },
+  { label: "Production monitoring", resumeLine: null },
 ]
 
 export type LetterSegment =
@@ -94,30 +94,30 @@ export type LetterSegment =
 export const SAMPLE_LETTER: readonly (readonly LetterSegment[])[] = [
   [{ kind: "text", text: "Dear hiring manager," }],
   [
-    { kind: "text", text: "I am applying for the industrial electrician role. " },
+    { kind: "text", text: "I am applying for the backend engineer role. " },
     {
       kind: "claim",
-      text: "I have spent six years keeping a packaging plant running.",
-      source: "Maintenance electrician, 6 years, packaging plant.",
+      text: "I have spent six years building services for online orders.",
+      source: "Backend developer, 6 years, online retail.",
     },
     { kind: "text", text: " " },
     {
       kind: "claim",
-      text: "Much of that work was finding and fixing faults on conveyor motor panels.",
-      source: "Traced and fixed faults on conveyor motor panels.",
+      text: "Much of that work was building and running the APIs behind order processing.",
+      source: "Built and ran REST APIs for order processing.",
     },
   ],
   [
-    { kind: "claim", text: "I hold a current wireman's licence", source: "Licensed wireman, current." },
-    { kind: "text", text: " and would welcome a practical test." },
+    { kind: "claim", text: "I hold a current cloud developer certification", source: "Certified cloud developer, current." },
+    { kind: "text", text: " and would welcome a coding exercise." },
   ],
 ]
 
 export const HOME_FAQ: readonly { readonly question: string; readonly answer: string }[] = [
   {
-    question: "Do I need to be in tech to use the Vault?",
+    question: "Which roles is the Vault for?",
     answer:
-      "No. A trade test, site interview or ward interview is as useful to the next person as a coding round.",
+      "Technical ones, such as software, networking, AI, DevOps and security. A lab test or system design round is as useful to write up as a coding round.",
   },
   {
     question: "What can't I put in an entry?",

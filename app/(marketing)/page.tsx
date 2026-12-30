@@ -80,7 +80,7 @@ export default async function HomePage({
           <div>
             <p className="max-w-[34ch] text-lg text-ink-muted">
               Write down how it went. Someone walking into the same room next week can pay to read it, whether you
-              weld, wire, nurse or code.
+              build software, run networks or train AI models.
             </p>
             <div className="my-7 flex flex-wrap gap-3">
               <Link href="/interview-vault/sell" className={buttonVariants({ variant: "default", size: "premium" })}>
