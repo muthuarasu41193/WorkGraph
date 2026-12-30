@@ -25,6 +25,13 @@ from app.ingest.base import (
 from app.utils import LOG, http_get_json
 
 
+def _plain(value: Any) -> str:
+    """Jobicy sends some fields as lists; write them as words, not as a Python list."""
+    if isinstance(value, list):
+        return ", ".join(str(item).strip() for item in value if str(item).strip())
+    return str(value or "").strip()
+
+
 def _salary_text(job: dict[str, Any]) -> str:
     low = job.get("annualSalaryMin")
     high = job.get("annualSalaryMax")
@@ -101,11 +108,11 @@ def fetch_jobicy_jobs() -> list[dict[str, Any]]:
 
         description = compact_text(
             _salary_text(job),
-            f"Industry: {job.get('jobIndustry')}" if job.get("jobIndustry") else "",
-            f"Type: {job.get('jobType')}" if job.get("jobType") else "",
-            f"Level: {job.get('jobLevel')}" if job.get("jobLevel") else "",
-            str(job.get("jobExcerpt") or "").strip(),
-            str(job.get("jobDescription") or "").strip(),
+            f"Industry: {_plain(job.get('jobIndustry'))}" if job.get("jobIndustry") else "",
+            f"Type: {_plain(job.get('jobType'))}" if job.get("jobType") else "",
+            f"Level: {_plain(job.get('jobLevel'))}" if job.get("jobLevel") else "",
+            # The excerpt is the start of the description, so it is only used when there is nothing else.
+            str(job.get("jobDescription") or job.get("jobExcerpt") or "").strip(),
         )
         row = normalize_job(
             source="jobicy",

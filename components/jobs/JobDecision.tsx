@@ -19,8 +19,6 @@ import { Text } from "@/components/ui/text"
 import { toast } from "@/hooks/use-toast"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
 import { jobCardView } from "@/lib/job-feed"
-import { AIProvenance } from "@/components/product/AIProvenance"
-import { buildJobSummary, jobSummaryLabel } from "@/lib/job-summary"
 import { useSavedJobs } from "@/hooks/use-saved-jobs"
 import { trackApplied } from "@/lib/track-applied"
 import { cn } from "@/lib/utils"
@@ -56,7 +54,6 @@ export function JobDecision({
   const router = useRouter()
   const collapsed = useSyncExternalStore(subscribeCollapse, () => window.localStorage.getItem("wg-shell-collapsed") === "1", () => false)
   const view = jobCardView(job)
-  const summary = buildJobSummary({ description: job.description, company: job.company })
   const { savedIds, toggle: toggleSaved } = useSavedJobs(userId)
   const saved = savedIds.has(job.id)
   const idsRaw = useSyncExternalStore(
@@ -169,18 +166,7 @@ export function JobDecision({
         </Link>
 
       <section className="mt-8 space-y-2">
-        <Text as="h3" role="subheading">Role text we stored</Text>
-        {summary ? (
-          <Text role="body-small">
-            <span className="font-medium text-ink">{jobSummaryLabel(summary.kind)}. </span>
-            {summary.text}
-          </Text>
-        ) : null}
-        {summary?.kind === "ai" ? (
-          <AIProvenance label="AI summary" summary="This sentence was generated and stored. It is not the original posting." href="/trust#match" hrefLabel="What generated text means" />
-        ) : (
-          <Text role="caption" className="text-ink-subtle">This is the listing text from the ingest, not a generated summary.</Text>
-        )}
+        <Text as="h3" role="subheading">About the job</Text>
         <JobDescription raw={job.description} empty="No description is stored for this listing." />
         {job.applyUrl ? (
           <a href={job.applyUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center text-role-body text-accent">

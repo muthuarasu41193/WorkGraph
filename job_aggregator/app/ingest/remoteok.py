@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from app.ingest.base import absolutize_url, compact_text, normalize_job, parse_datetime
-from app.utils import LOG, http_get_json, strip_html_to_text
+from app.utils import LOG, http_get_json, clean_description
 
 
 def _salary_text(job: dict[str, Any]) -> str:
@@ -57,7 +57,7 @@ def fetch_remoteok_jobs() -> list[dict[str, Any]]:
         description = compact_text(
             _salary_text(item),
             f"Tags: {', '.join(str(tag).strip() for tag in tags if str(tag).strip())}" if tags else "",
-            strip_html_to_text(str(item.get("description") or "").strip()),
+            clean_description(str(item.get("description") or "").strip()),
         )
         posted_at = parse_datetime(item.get("date")) or parse_datetime(item.get("epoch"))
 

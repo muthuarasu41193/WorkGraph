@@ -117,7 +117,7 @@ test("axe accepts the skip link and a job card", async () => {
           match: { score: 0, reason: "No profile to compare", unscored: true },
           freshness: { status: "unknown", label: "Posted date is not stored" },
           source: { source: "Example board" },
-          applyLabel: "Apply on the listing",
+          applyLabel: "Apply",
         }),
       ),
     ),

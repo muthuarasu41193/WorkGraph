@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { getApplyLabel, jobSourceName } from "../job-apply";
-import { buildJobSummary, sanitizeJobDescription } from "../job-summary";
+import { APPLY_LABEL, jobSourceName } from "../job-apply";
+import { buildJobSummary, textLines, sanitizeJobDescription } from "../job-summary";
 import { matchReason } from "../job-match-reason";
 
 const FIRSTWORK =
@@ -66,42 +66,15 @@ describe("buildJobSummary", () => {
   });
 });
 
-describe("getApplyLabel", () => {
-  it("uses the board name, the employer on their own site, or the apply host", () => {
-    assert.equal(getApplyLabel("greenhouse"), "Apply on Greenhouse");
-    assert.equal(getApplyLabel("lever", "Acme"), "Apply on Lever");
-    assert.equal(jobSourceName("lever", "Acme"), "Lever");
-    assert.equal(getApplyLabel("workgraph", "Firstwork"), "Apply on Firstwork");
-    assert.equal(getApplyLabel("company", "Firstwork"), "Apply on Firstwork");
-    assert.equal(
-      getApplyLabel("other", "Firstwork", "https://boards.greenhouse.io/firstwork/jobs/1"),
-      "Apply on greenhouse.io",
-    );
-    assert.equal(
-      getApplyLabel(null, "Firstwork", "https://www.greenhouse.io/job/1"),
-      "Apply on greenhouse.io",
-    );
-    assert.equal(jobSourceName("other", "Firstwork", "https://boards.greenhouse.io/firstwork/jobs/1"), "greenhouse.io");
+describe("apply button and source name", () => {
+  it("labels the button Apply whatever the source", () => {
+    assert.equal(APPLY_LABEL, "Apply");
   });
 
-  it("does not use Apply Now, Apply on Company Site, or Apply on the company site", () => {
-    const labels = [
-      getApplyLabel(undefined, "Northwind"),
-      getApplyLabel(null, "Northwind"),
-      getApplyLabel("", "Northwind"),
-      getApplyLabel("other", "Northwind"),
-      getApplyLabel("workgraph", "Northwind"),
-      getApplyLabel("company", "Northwind"),
-      getApplyLabel("unknown-board", "Northwind", "https://jobs.example.com/role"),
-      getApplyLabel("other", "Northwind", "https://careers.acme.com/role"),
-    ];
-    for (const label of labels) {
-      assert.equal(label.includes("Apply Now"), false);
-      assert.equal(/company site/i.test(label), false);
-      assert.match(label, /^Apply on /);
-    }
-    assert.equal(getApplyLabel("unknown-board", "Northwind", "https://jobs.example.com/role"), "Apply on Unknown Board");
-    assert.equal(getApplyLabel("other", "Northwind", "https://careers.acme.com/role"), "Apply on acme.com");
+  it("names the board, the employer on their own site, or the apply host", () => {
+    assert.equal(jobSourceName("lever", "Acme"), "Lever");
+    assert.equal(jobSourceName("workgraph", "Firstwork"), "Firstwork");
+    assert.equal(jobSourceName("other", "Firstwork", "https://boards.greenhouse.io/firstwork/jobs/1"), "greenhouse.io");
   });
 });
 
@@ -109,5 +82,12 @@ describe("matchReason", () => {
   it("states how many profile skills overlapped", () => {
     assert.equal(matchReason(4, 9), "Matches 4 of 9 skills");
     assert.equal(matchReason(0, 9), "Matches 0 of 9 skills");
+  });
+});
+
+describe("textLines", () => {
+  it("keeps paragraphs, list items and the source's field lines apart", () => {
+    const raw = "Tags: IT\n\nTypes: Full Time\n\n<h2>Company\nOverview</h2><p>We deliver   food.</p><ul><li>Fix things</li></ul>";
+    assert.deepEqual(textLines(raw), ["Tags: IT", "Types: Full Time", "Company Overview", "We deliver food.", "• Fix things"]);
   });
 });

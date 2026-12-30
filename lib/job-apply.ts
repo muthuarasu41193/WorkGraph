@@ -1,5 +1,8 @@
 import type { JobFeedSource } from "./job-dashboard";
 
+/** The same word for every source; "via {source}" beside it says where it leads. */
+export const APPLY_LABEL = "Apply";
+
 const SOURCE_NAMES: Record<string, string> = {
   greenhouse: "Greenhouse",
   lever: "Lever",
@@ -69,7 +72,7 @@ function employerName(company?: string | null): string | null {
 }
 
 /**
- * Name used in both "via {source}" and "Apply on {source}".
+ * Name used in "via {source}".
  * A known board keeps its board name. An employer careers site uses the employer.
  * An unknown source uses the apply URL hostname, for example greenhouse.io.
  */
@@ -85,22 +88,4 @@ export function jobSourceName(
   }
   if (!UNKNOWN_SOURCES.has(key)) return titleCaseSource(key);
   return applyHostName(applyUrl) ?? "the listing";
-}
-
-export function getApplyLabel(
-  source?: JobFeedSource | string | null,
-  company?: string | null,
-  applyUrl?: string | null,
-): string {
-  return `Apply on ${jobSourceName(source, company, applyUrl)}`;
-}
-
-/** @deprecated Use getApplyLabel — external apply only, no Easy Apply. */
-export function applyButtonLabel(
-  source?: JobFeedSource,
-  companyOrLegacyFlag?: string | boolean | null,
-  _isEasyApply?: boolean,
-): string {
-  const company = typeof companyOrLegacyFlag === "string" ? companyOrLegacyFlag : null;
-  return getApplyLabel(source, company);
 }

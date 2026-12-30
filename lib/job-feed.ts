@@ -3,7 +3,7 @@ import type { MatchScoreProps } from "@/components/product/MatchScore"
 import type { SalaryFigure } from "@/components/product/SalaryDisplay"
 import type { SourceAttributionProps } from "@/components/product/SourceAttribution"
 import type { TrustIndicatorProps } from "@/components/product/TrustIndicator"
-import { getApplyLabel, jobSourceName } from "@/lib/job-apply"
+import { APPLY_LABEL, jobSourceName } from "@/lib/job-apply"
 import type { RecommendedJobCard } from "@/lib/job-dashboard"
 import { riskFlags, visibleRiskFlags, type JobRiskInput } from "@/lib/job-risk"
 import { isMaybeClosed, STALE_AFTER_DAYS, postedAgeDays as ageInDays } from "@/lib/job-staleness"
@@ -70,15 +70,6 @@ export function remotePolicy(location: string): string {
   return "Listed location"
 }
 
-/** Same "Apply on {source}" string as the logged-in card. */
-export function namedApplyLabel(
-  source: string | null | undefined,
-  applyUrl?: string | null,
-  company?: string | null,
-): string {
-  return getApplyLabel(source, company, applyUrl)
-}
-
 export function relaxQuery(query: string): string | null {
   const trimmed = query.trim()
   if (trimmed.length < 4) return null
@@ -139,7 +130,7 @@ export function jobCardView(job: RecommendedJobCard, now = Date.now()): JobCardV
     match,
     source: { source: jobSourceName(job.source, job.company, job.applyUrl), href: job.applyUrl || undefined },
     trust,
-    applyLabel: namedApplyLabel(job.source, job.applyUrl, job.company),
+    applyLabel: APPLY_LABEL,
     stale,
   }
 }

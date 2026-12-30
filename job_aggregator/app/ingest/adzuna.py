@@ -11,7 +11,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any
 
-from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex, strip_html_to_text
+from app.utils import LOG, canonical_job_text, http_get_json, sha256_hex, clean_description
 
 
 def _parse_created(value: Any) -> datetime | None:
@@ -138,7 +138,7 @@ def fetch_adzuna_jobs() -> list[dict[str, Any]]:
                         location = str(loc.get("display_name") or "").strip()
 
                     raw_desc = job.get("description")
-                    description = strip_html_to_text(str(raw_desc or ""))
+                    description = clean_description(str(raw_desc or ""))
 
                     meta_bits: list[str] = []
                     cat = job.get("category")

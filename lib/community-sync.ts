@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { textLines } from "./job-summary";
 import { createClient } from "@supabase/supabase-js";
 
 const COMMUNITY_SOURCE_DEFAULTS = ["remoteok", "arbeitnow", "remotejobs", "reddit", "rss", "hackernews"] as const;
@@ -161,13 +162,9 @@ function compactText(...parts: Array<string | null | undefined>): string {
     .trim();
 }
 
-function stripHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+/** Feed markup as plain text that keeps its paragraphs and list items. */
+function plainText(html: string): string {
+  return textLines(html).join("\n");
 }
 
 function canonicalJobText(title: string, company: string, location: string, description: string): string {
@@ -243,7 +240,7 @@ function buildRow(input: {
   const title = input.title.trim() || "Untitled role";
   const company = input.company.trim() || `Employer via ${input.source}`;
   const location = (input.location || "").trim();
-  const description = stripHtml(input.description || "");
+  const description = plainText(input.description || "");
   const classification =
     input.classification || classifyCommunityItem(compactText(title, company, location, description), input.kind);
   return {
@@ -431,7 +428,7 @@ async function fetchHackerNewsRows(): Promise<CommunitySyncRow[]> {
       if (seen.has(applyUrl)) continue;
       const description = compactText(
         hit.story_text || "",
-        stripHtml(hit.comment_text || ""),
+        plainText(hit.comment_text || ""),
         hit.author ? `Author: ${hit.author}` : "",
         hit.points != null ? `Points: ${String(hit.points)}` : ""
       );
@@ -461,7 +458,7 @@ function rssTag(xml: string, tag: string): string {
   const re = new RegExp(`<${tag}[^>]*>([\\s\\S]*?)<\\/${tag}>`, "i");
   const match = xml.match(re);
   if (!match) return "";
-  return stripHtml(match[1] || "");
+  return plainText(match[1] || "");
 }
 
 function rssLink(xml: string): string {
