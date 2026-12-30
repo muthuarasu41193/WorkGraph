@@ -4,6 +4,7 @@
  */
 import { z } from "zod";
 
+import { dateBounds, validDay } from "./period";
 import { failureOf, run } from "./store-supabase";
 import type { Result } from "./store";
 
@@ -14,6 +15,8 @@ export const SUBSCRIPTION_SECTION_CAP = 50;
 const paymentQuerySchema = z.object({
   status: z.enum(PAYMENT_STATUSES).optional(),
   page: z.coerce.number().int().min(1).max(1000).default(1),
+  from: z.string().optional(),
+  to: z.string().optional(),
 });
 
 export type PaymentListQuery = z.infer<typeof paymentQuerySchema>;
@@ -26,7 +29,8 @@ export function parsePaymentQuery(params: Record<string, string | string[] | und
   };
   const status = paymentQuerySchema.shape.status.safeParse(pick("status"));
   const page = paymentQuerySchema.shape.page.safeParse(pick("page"));
-  return { status: status.success ? status.data : undefined, page: page.success ? page.data : 1 };
+  const [from, to] = [validDay(pick("from")), validDay(pick("to"))];
+  return { status: status.success ? status.data : undefined, page: page.success ? page.data : 1, ...(from ? { from } : {}), ...(to ? { to } : {}) };
 }
 
 export type PaymentItem = {
@@ -63,6 +67,9 @@ async function emailsFor(admin: Admin, ids: string[]): Promise<Map<string, strin
 function pageRows(admin: Admin, columns: string, query: PaymentListQuery) {
   let builder = admin.from("payments").select(columns, { count: "exact" }).order("created_at", { ascending: false });
   if (query.status) builder = builder.eq("status", query.status);
+  const { gte, lt } = dateBounds(query);
+  if (gte) builder = builder.gte("created_at", gte);
+  if (lt) builder = builder.lt("created_at", lt);
   const from = (query.page - 1) * PAYMENTS_PAGE_SIZE;
   return builder.range(from, from + PAYMENTS_PAGE_SIZE - 1);
 }

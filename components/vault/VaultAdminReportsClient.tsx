@@ -26,10 +26,12 @@ type ReportRow = {
 };
 
 type Props = {
+  /** A status or date filter is on, so an empty list is not the whole story. */
+  filtered?: boolean;
   initialReports: ReportRow[];
 };
 
-export default function VaultAdminReportsClient({ initialReports }: Props) {
+export default function VaultAdminReportsClient({ initialReports, filtered }: Props) {
   const [reports, setReports] = useState(initialReports);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<Record<string, string>>({});
@@ -76,7 +78,7 @@ export default function VaultAdminReportsClient({ initialReports }: Props) {
   if (reports.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-6 text-sm text-muted-foreground" role="status">
-        No reports yet.
+        {filtered ? "No reports match these filters." : "No reports yet."}
       </p>
     );
   }

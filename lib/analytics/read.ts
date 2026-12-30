@@ -100,10 +100,10 @@ export function readPayments(now: Date): Promise<Result<PaymentsRead>> {
 // ---------------------------------------------------------------- signups, activity
 export type SignupsRead = { createdAts: string[]; capped: boolean; total: number | null };
 
-export function readSignups(now: Date): Promise<Result<SignupsRead>> {
+export function readSignups(now: Date, days: number = SIGNUP_WINDOW_DAYS): Promise<Result<SignupsRead>> {
   return run("analytics-signups", async (admin) => {
     const [rowsResult, totalResult] = await Promise.all([
-      pagedRows(admin, "profiles", "created_at", (q) => q.gte("created_at", sinceIso(now, SIGNUP_WINDOW_DAYS)), ROW_CAPS.signups),
+      pagedRows(admin, "profiles", "created_at", (q) => q.gte("created_at", sinceIso(now, days)), ROW_CAPS.signups),
       admin.from("profiles").select("*", { count: "exact", head: true }),
     ]);
     if (rowsResult.error) return failureOf("analytics-signups", rowsResult.error);
@@ -112,22 +112,22 @@ export function readSignups(now: Date): Promise<Result<SignupsRead>> {
   });
 }
 
-export const readEvents = (now: Date) =>
-  section<EventRow>("analytics-events", "product_events", "user_id, event, created_at", ROW_CAPS.events, (q) => q.gte("created_at", sinceIso(now, ACTIVITY_WINDOW_DAYS)), (r) => ({
+export const readEvents = (now: Date, days: number = ACTIVITY_WINDOW_DAYS) =>
+  section<EventRow>("analytics-events", "product_events", "user_id, event, created_at", ROW_CAPS.events, (q) => q.gte("created_at", sinceIso(now, days)), (r) => ({
     userId: str(r.user_id),
     event: String(r.event ?? ""),
     createdAt: String(r.created_at ?? ""),
   }));
 
-export const readUsage = (now: Date) =>
-  section<UsageRow>("analytics-usage", "feature_usage", "user_id, feature, created_at", ROW_CAPS.usage, (q) => q.gte("created_at", sinceIso(now, ACTIVITY_WINDOW_DAYS)), (r) => ({
+export const readUsage = (now: Date, days: number = ACTIVITY_WINDOW_DAYS) =>
+  section<UsageRow>("analytics-usage", "feature_usage", "user_id, feature, created_at", ROW_CAPS.usage, (q) => q.gte("created_at", sinceIso(now, days)), (r) => ({
     userId: str(r.user_id),
     feature: String(r.feature ?? ""),
     createdAt: String(r.created_at ?? ""),
   }));
 
-export const readAi = (now: Date) =>
-  section<AiRow>("analytics-ai", "ai_usage", "user_id, feature, estimated_cost_usd, cost_is_estimate, status, error_code, created_at", ROW_CAPS.ai, (q) => q.neq("model", "quota").gte("created_at", sinceIso(now, AI_WINDOW_DAYS)), (r) => ({
+export const readAi = (now: Date, days: number = AI_WINDOW_DAYS) =>
+  section<AiRow>("analytics-ai", "ai_usage", "user_id, feature, estimated_cost_usd, cost_is_estimate, status, error_code, created_at", ROW_CAPS.ai, (q) => q.neq("model", "quota").gte("created_at", sinceIso(now, days)), (r) => ({
     userId: str(r.user_id),
     feature: String(r.feature ?? ""),
     costUsd: num(r.estimated_cost_usd),

@@ -2,10 +2,12 @@ import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { PeriodFilter } from "@/components/admin/PeriodFilter";
 import { LoadNotice, PageHeader, SetupNotice, formatDate } from "@/components/admin/AdminBits";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireStaffPage } from "@/lib/access/require-staff";
+import { listDates } from "@/lib/admin/period";
 import { AUDIT_PAGE_SIZE, listAudit } from "@/lib/admin/read-lists";
 import { formFieldClasses } from "@/lib/form-field-styles";
 
@@ -19,18 +21,22 @@ export default async function AdminAuditPage({ searchParams }: { searchParams: P
   const params = await searchParams;
   const q = first(params.q);
   const page = Math.min(1000, Math.max(1, Number.parseInt(first(params.page), 10) || 1));
-  const result = await listAudit({ q: q || undefined, page });
-  const href = (n: number) => `/admin/audit?${new URLSearchParams({ ...(q ? { q } : {}), page: String(n) })}`;
+  const dates = listDates(params, new Date());
+  const range = { ...(dates?.from ? { from: dates.from } : {}), ...(dates?.to ? { to: dates.to } : {}) };
+  const result = await listAudit({ q: q || undefined, page, ...range });
+  const href = (n: number) => `/admin/audit?${new URLSearchParams({ ...(q ? { q } : {}), ...range, page: String(n) })}`;
 
   return (
     <main id="main-content">
       <PageContainer gap="none" className="py-8">
         <PageHeader title="Audit log" intro="Every admin change, newest first. Entries cannot be edited or removed. Search by action (for example user.suspend) or by a user id." />
+        <PeriodFilter path="/admin/audit" period={dates} allLabel="All time" keep={{ q: q || undefined }} />
         <form method="get" action="/admin/audit" role="search" aria-label="Search the audit log" className="mb-6 flex flex-wrap items-end gap-3">
           <div className="flex min-w-64 flex-1 flex-col gap-1">
             <label htmlFor="au-q" className="text-role-caption text-fg-secondary">Action or user id</label>
             <input id="au-q" name="q" defaultValue={q} maxLength={100} className={formFieldClasses} />
           </div>
+          {Object.entries(range).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
           <Button type="submit">Search</Button>
         </form>
         {result.kind === "missing" ? <SetupNotice what="The audit log" /> : null}

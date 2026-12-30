@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import type { DailyView, Metric } from "@/lib/analytics/daily-load";
+import type { DailyView, DayRow, Metric } from "@/lib/analytics/daily-load";
 import { formatInrPaise } from "@/lib/billing/inr";
 import { cn } from "@/lib/utils";
 
@@ -63,20 +63,20 @@ function change(now: number, before: number): string {
   return pct === 0 ? "No change" : `${pct > 0 ? "Up" : "Down"} ${Math.abs(pct)}%`;
 }
 
-/** On a phone only Today, 7 days and 30 days are shown, so the table never scrolls sideways. */
-const WIDE = "hidden md:table-cell";
-const COLUMNS = [{ label: "Today" }, { label: "Yesterday", wide: WIDE }, { label: "7 days" }, { label: "Change", wide: WIDE }, { label: "30 days" }];
 const TIGHT = "px-1.5 text-role-body-small sm:px-4 sm:text-role-body";
+const HEAD = "px-1.5 text-right sm:px-4";
 
-export function Scorecard({ metrics }: { metrics: Metric[] }) {
+export function Scorecard({ metrics, label, previous }: { metrics: Metric[]; label: string; previous: string }) {
   return (
-    <Panel id="scorecard" title="Your numbers" note="Days start at midnight in India. The change column compares the last 7 days with the 7 before.">
+    <Panel id="scorecard" title={`Your numbers: ${label}`} note={`Compared with ${previous}. Days start at midnight in India, and today is still running.`}>
       <div className="rounded-control border border-hairline bg-surface-raised">
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead scope="col" className="px-1.5 sm:px-4">Measure</TableHead>
-              {COLUMNS.map((c) => <TableHead key={c.label} scope="col" className={cn("px-1.5 text-right sm:px-4", c.wide)}>{c.label}</TableHead>)}
+              <TableHead scope="col" className={HEAD}>Chosen dates</TableHead>
+              <TableHead scope="col" className={HEAD}>Before</TableHead>
+              <TableHead scope="col" className={HEAD}>Change</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -85,20 +85,67 @@ export function Scorecard({ metrics }: { metrics: Metric[] }) {
                 <TableHead scope="row" className={cn(TIGHT, "whitespace-normal font-medium text-fg-primary")}>{m.label}</TableHead>
                 {m.row ? (
                   <>
-                    <TableCell className={cn(TIGHT, "text-right font-semibold tabular-nums md:text-role-title")}>{show(m, m.row.today)}</TableCell>
-                    <TableCell className={cn("text-right tabular-nums", WIDE)}>{show(m, m.row.yesterday)}</TableCell>
-                    <TableCell className={cn(TIGHT, "text-right tabular-nums")}>{show(m, m.row.d7)}</TableCell>
-                    <TableCell className={cn("text-right text-fg-secondary", WIDE)}>{change(m.row.d7, m.row.prev7)}</TableCell>
-                    <TableCell className={cn(TIGHT, "text-right tabular-nums")}>{show(m, m.row.d30)}</TableCell>
+                    <TableCell className={cn(TIGHT, "text-right font-semibold tabular-nums md:text-role-title")}>{show(m, m.row.current)}</TableCell>
+                    <TableCell className={cn(TIGHT, "text-right tabular-nums")}>{show(m, m.row.previous)}</TableCell>
+                    <TableCell className={cn(TIGHT, "text-right text-fg-secondary")}>{change(m.row.current, m.row.previous)}</TableCell>
                   </>
                 ) : (
-                  <TableCell colSpan={5} className="text-fg-secondary">{m.unavailable ?? "Not available"}</TableCell>
+                  <TableCell colSpan={3} className="text-fg-secondary">{m.unavailable ?? "Not available"}</TableCell>
                 )}
               </TableRow>
             ))}
           </TableBody>
         </Table>
       </div>
+    </Panel>
+  );
+}
+
+/** On a phone only visits, signups and money are shown, so the table never scrolls sideways. */
+const WIDE = "hidden md:table-cell";
+const DAYS_SHOWN = 14;
+const DAY_NAME = new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" });
+const cell = (value: number | null) => (value === null ? "-" : value.toLocaleString("en-IN"));
+
+export function DailyProgress({ rows, capped }: { rows: DayRow[]; capped: boolean }) {
+  const columns = [
+    { label: "Visits", value: (r: DayRow) => cell(r.visits) },
+    { label: "Signups", value: (r: DayRow) => cell(r.signups) },
+    { label: "Active", value: (r: DayRow) => cell(r.active), wide: WIDE },
+    { label: "Checkouts", value: (r: DayRow) => cell(r.checkouts), wide: WIDE },
+    { label: "Purchases", value: (r: DayRow) => cell(r.purchases), wide: WIDE },
+    { label: "Money", value: (r: DayRow) => (r.collectedPaise === null ? "-" : formatInrPaise(r.collectedPaise)) },
+  ];
+  const table = (list: DayRow[]) => (
+    <div className="rounded-control border border-hairline bg-surface-raised">
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col" className="px-1.5 sm:px-4">Date</TableHead>
+            {columns.map((c) => <TableHead key={c.label} scope="col" className={cn(HEAD, c.wide)}>{c.label}</TableHead>)}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {list.map((row) => (
+            <TableRow key={row.day}>
+              <TableHead scope="row" className={cn(TIGHT, "font-medium text-fg-primary")}>{DAY_NAME.format(new Date(`${row.day}T00:00:00Z`))}</TableHead>
+              {columns.map((c) => <TableCell key={c.label} className={cn(TIGHT, "text-right tabular-nums", c.wide)}>{c.value(row)}</TableCell>)}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </div>
+  );
+  const earlier = rows.slice(DAYS_SHOWN);
+  return (
+    <Panel id="daily" title="Day by day" note={capped ? "Some sources hit their row limit, so the oldest days may read low." : "Newest first."}>
+      {table(rows.slice(0, DAYS_SHOWN))}
+      {earlier.length > 0 ? (
+        <details className="mt-3">
+          <summary className="min-h-11 cursor-pointer py-2 text-role-body-small text-accent">Show {earlier.length} earlier days</summary>
+          {table(earlier)}
+        </details>
+      ) : null}
     </Panel>
   );
 }
