@@ -3,7 +3,7 @@
 import { ExternalLink } from "lucide-react";
 import type { JobFeedSource } from "@/lib/job-dashboard";
 import { trackEvent } from "@/lib/analytics";
-import { getApplyLabel } from "@/lib/job-apply";
+import { APPLY_LABEL } from "@/lib/job-apply";
 import { useApplyFollowupStore } from "@/stores/apply-followup-store";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +29,6 @@ export default function JobApplyButton({
   followupDelayMs = 45_000,
 }: Props) {
   const scheduleFollowup = useApplyFollowupStore((s) => s.schedule);
-  const label = getApplyLabel(source, company, applyUrl);
 
   function handleClick(event: React.MouseEvent<HTMLButtonElement>) {
     event.stopPropagation();
@@ -64,7 +63,7 @@ export default function JobApplyButton({
       onClick={handleClick}
       className={cn("apply-btn wg-touch-target active:scale-[0.98]", className)}
     >
-      <span>{label}</span>
+      <span>{APPLY_LABEL}</span>
       <ExternalLink className="ml-1.5 size-3.5 shrink-0" aria-hidden />
     </button>
   );

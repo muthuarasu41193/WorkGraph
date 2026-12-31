@@ -1,5 +1,5 @@
 import { Text } from "@/components/ui/text"
-import { parseJobSections, type Block } from "@/lib/job-sections"
+import { parseJobPosting, type Block } from "@/lib/job-sections"
 
 /** Bullets that follow each other are one list. */
 function groups(blocks: Block[]) {
@@ -14,10 +14,20 @@ function groups(blocks: Block[]) {
 
 /** A posting's text under its own headings. Used by the list's side panel and the full job page. */
 export function JobDescription({ raw, empty }: { raw: string; empty: string }) {
-  const sections = parseJobSections(raw)
-  if (!sections.length) return <Text role="body" className="mt-2">{empty}</Text>
+  const { details, sections } = parseJobPosting(raw)
+  if (!sections.length && !details.length) return <Text role="body" className="mt-2">{empty}</Text>
   return (
     <div className="mt-2 space-y-4 break-words">
+      {details.length ? (
+        <dl className="grid gap-x-4 gap-y-2 rounded-card bg-surface-sunken p-3 sm:grid-cols-[auto_1fr]">
+          {details.map((detail, index) => (
+            <div key={index} className="contents">
+              <dt className="text-role-body-small text-ink-muted">{detail.label}</dt>
+              <dd className="text-role-body-small text-ink">{detail.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
       {sections.map((section, index) => (
         <div key={index} className="space-y-2">
           {section.title ? <p className="text-role-body font-semibold text-ink">{section.title}</p> : null}

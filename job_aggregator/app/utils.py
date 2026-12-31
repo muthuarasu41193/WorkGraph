@@ -24,20 +24,10 @@ def configure_logging(level: int = logging.INFO) -> None:
         )
 
 
-def strip_html_to_text(html: str) -> str:
-    """Cheap HTML tag stripper — avoids extra deps (no BeautifulSoup)."""
-    if not html:
-        return ""
-    text = re.sub(r"<script[\s\S]*?</script>", " ", html, flags=re.I)
-    text = re.sub(r"<style[\s\S]*?</style>", " ", text, flags=re.I)
-    text = re.sub(r"<[^>]+>", " ", text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
-
-
 MAX_DESCRIPTION_CHARS = 12_000
 
 
+_ANY_TAG = re.compile(r"</?[a-z][^<>]*>", re.I)
 _LIST_ITEM = re.compile(r"<li\b[^>]*>", re.I)
 _BLOCK_TAG = re.compile(r"</?(?:p|div|br|h[1-6]|ul|ol|li|tr|table|section|article|header|footer|blockquote)\b[^>]*>", re.I)
 # These sit inside a sentence, so they leave no space behind.
@@ -51,8 +41,10 @@ def clean_description(raw: str) -> str:
     """
     text = html.unescape(raw or "")
     text = re.sub(r"<(script|style)[\s\S]*?</\1>", " ", text, flags=re.I)
-    # Line breaks in the source are only layout; the tags say where a line ends.
-    text = re.sub(r"\s+", " ", text)
+    # In HTML a single line break is only layout; the tags say where a line ends. A blank line is a real
+    # break (compact_text joins header lines that way). Text without tags keeps the breaks it has.
+    if _ANY_TAG.search(text):
+        text = "\n".join(" ".join(part.split()) for part in re.split(r"\n[ \t\r]*\n", text))
     text = _BLOCK_TAG.sub("\n", _LIST_ITEM.sub("\n• ", text))
     text = html.unescape(re.sub(r"<[^>]+>", " ", _INLINE_TAG.sub("", text)))
 

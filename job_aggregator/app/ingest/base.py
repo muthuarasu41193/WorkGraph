@@ -18,7 +18,7 @@ from xml.etree import ElementTree as ET
 import requests
 
 from app.config import HTTP_MAX_RETRIES, HTTP_TIMEOUT_SECONDS
-from app.utils import LOG, canonical_job_text, sha256_hex, strip_html_to_text
+from app.utils import LOG, canonical_job_text, clean_description, sha256_hex
 
 
 def env_int(name: str, default: int, *, min_value: int | None = None, max_value: int | None = None) -> int:
@@ -159,7 +159,7 @@ def rss_item_text(item: ET.Element, *names: str) -> str:
             continue
         text = "".join(child.itertext()).strip()
         if text:
-            return strip_html_to_text(text)
+            return clean_description(text)
     return ""
 
 
@@ -209,15 +209,15 @@ def normalize_job(
     clean_title = str(title or "").strip() or "Untitled role"
     clean_company = str(company or "").strip() or f"Employer via {source.title()}"
     clean_location = str(location or "").strip()
-    clean_description = strip_html_to_text(str(description or "").strip())
-    canon = canonical_job_text(clean_title, clean_company, clean_location, clean_description)
+    body = clean_description(str(description or "").strip())
+    canon = canonical_job_text(clean_title, clean_company, clean_location, body)
 
     return {
         "external_id": str(external_id).strip(),
         "title": clean_title,
         "company": clean_company,
         "location": clean_location,
-        "description": clean_description,
+        "description": body,
         "apply_url": normalized_url,
         "posted_at": posted_at,
         "source": source,

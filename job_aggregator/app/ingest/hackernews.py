@@ -12,7 +12,7 @@ import re
 from typing import Any
 
 from app.ingest.base import compact_text, env_int, host_label, normalize_job, parse_datetime
-from app.utils import LOG, http_get_json, strip_html_to_text
+from app.utils import LOG, http_get_json, clean_description
 
 _TITLE_RE = re.compile(
     r"\b(hiring|who is hiring|engineer|developer|designer|remote|job|jobs|career|opening|role)\b",
@@ -54,7 +54,7 @@ def fetch_hackernews_jobs() -> list[dict[str, Any]]:
 
         description = compact_text(
             str(hit.get("story_text") or "").strip(),
-            strip_html_to_text(str(hit.get("comment_text") or "").strip()),
+            clean_description(str(hit.get("comment_text") or "").strip()),
             f"Points: {hit.get('points')}" if hit.get("points") is not None else "",
             f"Author: {hit.get('author')}" if hit.get("author") else "",
         )

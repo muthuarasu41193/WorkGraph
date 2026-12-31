@@ -62,12 +62,17 @@ function dropFieldLabels(value: string): string {
   return text;
 }
 
+const ANY_TAG = /<\/?[a-z][^<>]*>/i;
 const BLOCK_TAG = /<\/?(?:p|div|br|h[1-6]|ul|ol|li|tr|table|section|article|header|footer|blockquote)\b[^<>]*>/gi;
 const INLINE_TAG = /<\/?(?:a|b|i|u|em|strong|span|font|sup|sub|small|mark|code)\b[^<>]*>/gi;
 
-/** The same listing as separate lines, with list items starting "•". The result is only ever shown as text. */
-export function descriptionLines(raw: string): string[] {
+/** Markup as separate lines, with list items starting "•". The result is only ever shown as text. */
+export function textLines(raw: string): string[] {
   let text = raw;
+  // In HTML a single line break is only layout; a blank line is a real break.
+  if (ANY_TAG.test(decodeEntities(text))) {
+    text = text.split(/\n[ \t\r]*\n/).map(normalize).join("\n");
+  }
   for (let pass = 0; pass < DECODE_PASSES; pass += 1) {
     text = decodeEntities(text)
       .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, " ")
@@ -86,6 +91,12 @@ export function descriptionLines(raw: string): string[] {
       bullet = false;
     }
   }
+  return lines;
+}
+
+/** The same listing without the feed's leading "Tags: …" lines. */
+export function descriptionLines(raw: string): string[] {
+  const lines = textLines(raw);
   while (lines.length > 1 && lines[0].length <= TAG_LINE_MAX && STARTS_WITH_FIELD.test(lines[0])) lines.shift();
   return lines;
 }

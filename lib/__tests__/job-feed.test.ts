@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 
 import { salaryText } from "../../components/product/SalaryDisplay"
-import { jobCardView, namedApplyLabel, parseMatchPercent, relaxQuery, remotePolicy, sortFeedJobs } from "../job-feed"
+import { jobCardView, parseMatchPercent, relaxQuery, remotePolicy, sortFeedJobs } from "../job-feed"
 import type { RecommendedJobCard } from "../job-dashboard"
 
 function job(partial: Partial<RecommendedJobCard> & Pick<RecommendedJobCard, "id" | "matchLabel">): RecommendedJobCard {
@@ -28,30 +28,12 @@ describe("job feed helpers", () => {
     assert.equal(parseMatchPercent("Acme · via greenhouse"), null)
   })
 
-  it("names the apply destination from the source, matching via {source}", () => {
-    assert.equal(namedApplyLabel("greenhouse", "https://boards.greenhouse.io/acme"), "Apply on Greenhouse")
-    assert.equal(namedApplyLabel("greenhouse", null), "Apply on Greenhouse")
-    assert.equal(namedApplyLabel("workgraph", null, "Acme"), "Apply on Acme")
-    assert.equal(
-      namedApplyLabel("other", "https://boards.greenhouse.io/acme/jobs/1", "Acme"),
-      "Apply on greenhouse.io",
-    )
+  it("says Apply on the button and keeps the source beside it", () => {
     const view = jobCardView(
-      job({
-        id: "host",
-        matchLabel: "10% match · a",
-        source: "other",
-        company: "Acme",
-        applyUrl: "https://www.greenhouse.io/acme",
-      }),
+      job({ id: "host", matchLabel: "10% match · a", source: "other", applyUrl: "https://www.greenhouse.io/acme" }),
     )
-    assert.equal(view.applyLabel, "Apply on greenhouse.io")
+    assert.equal(view.applyLabel, "Apply")
     assert.equal(view.source.source, "greenhouse.io")
-    assert.equal(view.applyLabel, `Apply on ${view.source.source}`)
-    for (const label of [view.applyLabel, namedApplyLabel("other", null, "Acme"), namedApplyLabel("company", null, "Acme")]) {
-      assert.equal(label.includes("Apply Now"), false)
-      assert.equal(/company site/i.test(label), false)
-    }
   })
 
   it("relaxes a query by one token or one character", () => {

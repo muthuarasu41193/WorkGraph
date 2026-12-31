@@ -100,7 +100,7 @@ export function clearbitLogoUrl(company: string, applyUrl?: string | null): stri
   return `https://logo.clearbit.com/${slug}.com`;
 }
 
-export { getApplyLabel, applyButtonLabel } from "./job-apply";
+export { APPLY_LABEL } from "./job-apply";
 
 const CURRENCY_SYMBOLS: Record<string, string> = {
   USD: "$",

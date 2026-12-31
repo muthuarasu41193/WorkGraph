@@ -64,7 +64,7 @@ export function ProductJobCard({
   onSave,
   onDismiss,
   onApply,
-  applyLabel = "Apply on the listing",
+  applyLabel = "Apply",
   statusNote,
   onIntent,
   tailorHref,
