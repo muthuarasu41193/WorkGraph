@@ -3,7 +3,9 @@ import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import VaultAdminRefundsClient from "@/components/vault/VaultAdminRefundsClient";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { requireStaffPage } from "@/lib/access/require-staff";
+import { dateBounds, listDates } from "@/lib/admin/period";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import {
   VAULT_REFUND_POLICY_PLACEHOLDER,
@@ -28,9 +30,12 @@ type RefundRow = {
   created_at: string;
 };
 
-export default async function AdminVaultRefundsPage() {
+export default async function AdminVaultRefundsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaffPage("admin");
 
+  const params = await searchParams;
+  const dates = listDates(params, new Date());
+  const status = Object.keys(VAULT_REFUND_STATUS_LABELS).find((key) => key === params.status);
   const admin = createSupabaseAdminClient();
   let refunds: RefundRow[] = [];
   let loadError: string | null = null;
@@ -38,11 +43,16 @@ export default async function AdminVaultRefundsPage() {
   if (!admin) {
     loadError = "Admin tools are unavailable (missing service role).";
   } else {
-    const { data, error } = await admin
+    let query = admin
       .from("vault_refund_requests")
       .select("id, experience_id, reason, details, status, contributor_response, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
+    if (status) query = query.eq("status", status);
+    const { gte, lt } = dateBounds(dates ?? {});
+    if (gte) query = query.gte("created_at", gte);
+    if (lt) query = query.lt("created_at", lt);
+    const { data, error } = await query;
     if (error) {
       loadError = "Could not load refund requests.";
     } else {
@@ -65,12 +75,16 @@ export default async function AdminVaultRefundsPage() {
           />
           <p className="text-xs text-muted-foreground">{VAULT_REFUND_POLICY_PLACEHOLDER}</p>
         </div>
+        <ListFilters path="/admin/vault-refunds" dates={dates} status={status} statuses={VAULT_REFUND_STATUS_LABELS} />
         {loadError ? (
           <p className="text-sm text-destructive" role="alert">
             {loadError}
           </p>
         ) : (
           <VaultAdminRefundsClient
+            filtered={Boolean(status || dates)}
+            // A new filter must reset the list the client holds.
+            key={`${status ?? ""}:${dates?.from ?? ""}:${dates?.to ?? ""}`}
             initialRefunds={refunds.map((row) => ({
               ...row,
               reasonLabel:

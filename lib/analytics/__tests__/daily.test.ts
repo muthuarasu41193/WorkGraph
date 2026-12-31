@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import { DEFAULT_ASSUMPTIONS } from "../assumptions.ts";
 import type { PaymentRow } from "../compute.ts";
-import { countPasses, istDay, moneyBreakdown, scorecardRow } from "../daily.ts";
+import { countPasses, istDay, moneyBreakdown, periodRow } from "../daily.ts";
 
 // 30 Dec 2026, 02:00 in India (29 Dec 20:30 UTC).
 const NOW = new Date("2026-12-29T20:30:00Z");
@@ -21,10 +21,10 @@ describe("India days", () => {
   });
 });
 
-describe("scorecardRow", () => {
-  it("adds today, yesterday, 7 days, the 7 before and 30 days", () => {
-    const byDay = new Map([["2026-12-30", 2], ["2026-12-29", 3], ["2026-12-24", 4], ["2026-12-23", 5], ["2026-11-01", 99]]);
-    assert.deepEqual(scorecardRow(byDay, NOW), { today: 2, yesterday: 3, d7: 9, prev7: 5, d30: 14 });
+describe("periodRow", () => {
+  it("adds the chosen days and the same number of days before them", () => {
+    const byDay = new Map([["2026-12-30", 2], ["2026-12-29", 3], ["2026-12-28", 4], ["2026-11-01", 99]]);
+    assert.deepEqual(periodRow(byDay, { days: ["2026-12-29", "2026-12-30"], prevDays: ["2026-12-27", "2026-12-28"] }), { current: 5, previous: 4 });
   });
 });
 

@@ -29,22 +29,31 @@ export function sumByDay<T>(rows: readonly T[], dayOf: (row: T) => string, value
   return out;
 }
 
-/** Distinct people per India day or window: one person active on three days counts once in a window. */
-export function distinctRow(rows: readonly { userId: string | null; createdAt: string }[], now: Date): Scorecard {
-  const days = istDays(now, 30);
-  const count = (from: number, to: number) => {
-    const wanted = new Set(days.slice(from, to));
-    return new Set(rows.filter((r) => r.userId && wanted.has(istDay(r.createdAt))).map((r) => r.userId)).size;
-  };
-  return { today: count(29, 30), yesterday: count(28, 29), d7: count(23, 30), prev7: count(16, 23), d30: count(0, 30) };
+/** The chosen days against the same number of days before them. */
+export type Compared = { current: number; previous: number };
+export type Days = { days: readonly string[]; prevDays: readonly string[] };
+
+export function periodRow(byDay: ReadonlyMap<string, number>, { days, prevDays }: Days): Compared {
+  const sum = (list: readonly string[]) => list.reduce((n, day) => n + (byDay.get(day) ?? 0), 0);
+  return { current: sum(days), previous: sum(prevDays) };
 }
 
-export type Scorecard = { today: number; yesterday: number; d7: number; prev7: number; d30: number };
+type Activity = { userId: string | null; createdAt: string };
 
-export function scorecardRow(byDay: ReadonlyMap<string, number>, now: Date): Scorecard {
-  const days = istDays(now, 30);
-  const sum = (from: number, to: number) => days.slice(from, to).reduce((n, day) => n + (byDay.get(day) ?? 0), 0);
-  return { today: sum(29, 30), yesterday: sum(28, 29), d7: sum(23, 30), prev7: sum(16, 23), d30: sum(0, 30) };
+/** Distinct people in the given days: one person active on three of them counts once. */
+export function distinctPeople(rows: readonly Activity[], days: readonly string[]): number {
+  const wanted = new Set(days);
+  return new Set(rows.filter((r) => r.userId && wanted.has(istDay(r.createdAt))).map((r) => r.userId)).size;
+}
+
+export function distinctByDay(rows: readonly Activity[]): Map<string, number> {
+  const people = new Map<string, Set<string>>();
+  for (const row of rows) {
+    if (!row.userId) continue;
+    const day = istDay(row.createdAt);
+    people.set(day, (people.get(day) ?? new Set<string>()).add(row.userId));
+  }
+  return new Map([...people].map(([day, ids]) => [day, ids.size]));
 }
 
 export type Money = {
@@ -55,7 +64,7 @@ export type Money = {
   aiPaise: number;
   sellerPaise: number;
   keptPaise: number;
-  /** Last 30 days of Pass sales, after GST and refunds. Passes are one-time, so this is a run rate, not MRR. */
+  /** Pass sales of the chosen days, after GST and refunds. Over the last 30 days this is the monthly run rate, not MRR. */
   runRatePaise: number;
 };
 
@@ -65,15 +74,16 @@ const GST_SINCE = Date.parse("2026-12-18T00:00:00Z");
 const gstIn = (paise: number, orderedAt: string): number =>
   Date.parse(orderedAt) < GST_SINCE ? 0 : paise - Math.round((paise * 100) / (100 + GST_RATE_PERCENT));
 
-/** Estimated money left from the last 30 India days. Leaves out hosting and other fixed bills. */
+/** Estimated money left from the given India days (the last 30 when none are given). Leaves out hosting and other fixed bills. */
 export function moneyBreakdown(
   payments: readonly PaymentRow[],
   aiCostUsd: number,
   assumptions: Assumptions,
   platformFeeRate: number,
   now: Date,
+  chosen: readonly string[] = istDays(now, 30),
 ): Money {
-  const days = new Set(istDays(now, 30));
+  const days = new Set(chosen);
   let collected = 0, refunds = 0, gst = 0, fee = 0, seller = 0, passNet = 0;
   for (const row of payments) {
     if (!isCollected(row)) continue;

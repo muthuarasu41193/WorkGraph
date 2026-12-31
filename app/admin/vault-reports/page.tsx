@@ -3,7 +3,9 @@ import { PageContainer } from "@/components/ui/page-container";
 import type { Metadata } from "next";
 
 import VaultAdminReportsClient from "@/components/vault/VaultAdminReportsClient";
+import { ListFilters } from "@/components/admin/ListFilters";
 import { requireStaffPage } from "@/lib/access/require-staff";
+import { dateBounds, listDates } from "@/lib/admin/period";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { VAULT_REPORT_REASON_LABELS, VAULT_REPORT_STATUS_LABELS } from "@/lib/vault/reports";
 
@@ -23,9 +25,12 @@ type ReportRow = {
   created_at: string;
 };
 
-export default async function AdminVaultReportsPage() {
+export default async function AdminVaultReportsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireStaffPage("admin");
 
+  const params = await searchParams;
+  const dates = listDates(params, new Date());
+  const status = Object.keys(VAULT_REPORT_STATUS_LABELS).find((key) => key === params.status);
   const admin = createSupabaseAdminClient();
   let reports: ReportRow[] = [];
   let loadError: string | null = null;
@@ -33,11 +38,16 @@ export default async function AdminVaultReportsPage() {
   if (!admin) {
     loadError = "Admin tools are unavailable (missing service role).";
   } else {
-    const { data, error } = await admin
+    let query = admin
       .from("vault_guide_reports")
       .select("id, experience_id, reason, details, status, created_at")
       .order("created_at", { ascending: false })
       .limit(100);
+    if (status) query = query.eq("status", status);
+    const { gte, lt } = dateBounds(dates ?? {});
+    if (gte) query = query.gte("created_at", gte);
+    if (lt) query = query.lt("created_at", lt);
+    const { data, error } = await query;
     if (error) {
       loadError = "Could not load reports.";
     } else {
@@ -57,12 +67,16 @@ export default async function AdminVaultReportsPage() {
           </>
         }
       />
+        <ListFilters path="/admin/vault-reports" dates={dates} status={status} statuses={VAULT_REPORT_STATUS_LABELS} />
         {loadError ? (
           <p className="text-sm text-destructive" role="alert">
             {loadError}
           </p>
         ) : (
           <VaultAdminReportsClient
+            filtered={Boolean(status || dates)}
+            // A new filter must reset the list the client holds.
+            key={`${status ?? ""}:${dates?.from ?? ""}:${dates?.to ?? ""}`}
             initialReports={reports.map((row) => ({
               ...row,
               reasonLabel:

@@ -44,9 +44,7 @@ export function UserFilters({ query, canExport }: { query: UserListQuery; canExp
             <option value="suspended">Suspended</option>
           </select>
         </Field>
-        <Field id="f-since" label="Signed up since">
-          <input id="f-since" type="date" name="since" defaultValue={query.since ?? ""} className={cn(formFieldClasses, "h-10")} />
-        </Field>
+        {(["from", "to"] as const).map(hidden)}
         <Field id="f-sort" label="Sort">
           <select id="f-sort" name="sort" defaultValue={query.sort} className={cn(formFieldClasses, "h-10")}>
             {USER_SORTS.map((s) => <option key={s} value={s}>{SORT_LABEL[s]}</option>)}
@@ -56,7 +54,7 @@ export function UserFilters({ query, canExport }: { query: UserListQuery; canExp
       </form>
       {canExport ? (
         <form method="post" action="/api/admin/users/export" aria-label="Export users" className="flex flex-wrap items-center gap-3">
-          {(["q", "plan", "role", "status", "since", "sort"] as const).map(hidden)}
+          {(["q", "plan", "role", "status", "from", "to", "sort"] as const).map(hidden)}
           <Button type="submit" variant="outline">Download CSV (up to 2,000 users)</Button>
           <span className="text-role-caption text-fg-secondary">Metadata only: id, email, name, signup date, plan state, status. The download is logged.</span>
         </form>

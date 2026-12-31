@@ -2,6 +2,7 @@
 import type { StaffRole } from "@/lib/access/types";
 import { uuidSchema } from "@/lib/validation/primitives";
 
+import { dateBounds } from "./period";
 import { sanitizeSearchTerm } from "./schemas";
 import { failureOf, run } from "./store-supabase";
 import type { Result } from "./store";
@@ -22,12 +23,15 @@ async function labelsFor(admin: Parameters<Parameters<typeof run>[1]>[0], ids: s
   return labels;
 }
 
-export function listAudit(params: { q?: string; page: number }): Promise<Result<{ rows: AuditRow[]; total: number }>> {
+export function listAudit(params: { q?: string; page: number; from?: string; to?: string }): Promise<Result<{ rows: AuditRow[]; total: number }>> {
   return run("audit-list", async (admin) => {
     let query = admin
       .from("admin_audit_log")
       .select("id, actor_id, action, target_user_id, details, created_at", { count: "exact" })
       .order("created_at", { ascending: false });
+    const { gte, lt } = dateBounds(params);
+    if (gte) query = query.gte("created_at", gte);
+    if (lt) query = query.lt("created_at", lt);
     const term = params.q?.trim();
     if (term) {
       if (uuidSchema.safeParse(term).success) query = query.or(`actor_id.eq.${term},target_user_id.eq.${term}`);

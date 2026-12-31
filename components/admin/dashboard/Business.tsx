@@ -16,7 +16,7 @@ function Chart({ title, points, label }: { title: string; points: Point[] | null
     <div className="min-w-0 rounded-control border border-hairline bg-surface-raised p-4">
       <h3 className="mb-2 text-role-body font-medium">{title}</h3>
       {points ? (
-        <AnalyticsChart data={points} valueLabel={label} height={200} summary={`${title}, last 30 days. Total ${total(points).toLocaleString("en-IN")}. Today ${points.at(-1)?.value ?? 0}.`} />
+        <AnalyticsChart data={points} valueLabel={label} height={200} summary={`${title}. Total ${total(points).toLocaleString("en-IN")}. Latest day ${points.at(-1)?.value ?? 0}.`} />
       ) : (
         <p className="text-role-body-small text-fg-secondary">Not recording yet. See tracking below.</p>
       )}
@@ -33,10 +33,10 @@ function Line({ label, value, strong }: { label: string; value: string; strong?:
   );
 }
 
-export function MoneyPanel({ view }: { view: DailyView }) {
+export function MoneyPanel({ view, label }: { view: DailyView; label: string }) {
   const m = view.money;
   return (
-    <Panel id="money" title="Money, last 30 days" note="An estimate of what is left after tax, fees, AI and sellers. Hosting, database and other bills are not taken out.">
+    <Panel id="money" title={`Money: ${label}`} note="An estimate of what is left after tax, fees, AI and sellers. Hosting, database and other bills are not taken out.">
       {m ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <dl className="divide-y divide-hairline self-start rounded-control border border-hairline bg-surface-raised">
@@ -48,15 +48,15 @@ export function MoneyPanel({ view }: { view: DailyView }) {
             <Line label="Vault sellers' share" value={signed(-m.sellerPaise)} />
             <Line label="Left for you" value={signed(m.keptPaise)} strong />
           </dl>
-          <Chart title="Money collected per day (₹)" points={view.revenueByDay} label="Rupees" />
+          <Chart title={view.chartsPadded ? "Money collected per day (₹), the 7 days to the last chosen date" : "Money collected per day (₹)"} points={view.revenueByDay} label="Rupees" />
         </div>
       ) : (
         <p className="text-role-body text-fg-secondary">Payments could not be read.</p>
       )}
-      {m ? (
+      {view.runRatePaise !== null ? (
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Stat label="Monthly run rate" value={formatInrPaise(m.runRatePaise)} note="Pass sales of the last 30 days, without GST. Passes are one-time, so this is not MRR." />
-          <Stat label="Yearly run rate" value={formatInrPaise(m.runRatePaise * 12)} note="The monthly figure × 12" />
+          <Stat label="Monthly run rate" value={formatInrPaise(view.runRatePaise)} note="Pass sales of the last 30 days, without GST. Passes are one-time, so this is not MRR." />
+          <Stat label="Yearly run rate" value={formatInrPaise(view.runRatePaise * 12)} note="The monthly figure × 12" />
         </div>
       ) : null}
     </Panel>
@@ -90,16 +90,16 @@ export function GrowthPanel({ view }: { view: DailyView }) {
   return (
     <Panel id="growth" title="Visitors and signups">
       <div className="grid gap-4 lg:grid-cols-2">
-        <Chart title="Visits per day" points={view.visitsByDay} label="Visits" />
-        <Chart title="Signups per day" points={view.signupsByDay} label="Signups" />
-        <Box title="From signup to purchase, 30 days">
+        <Chart title={view.chartsPadded ? "Visits per day, the 7 days to the last chosen date" : "Visits per day"} points={view.visitsByDay} label="Visits" />
+        <Chart title={view.chartsPadded ? "Signups per day, the 7 days to the last chosen date" : "Signups per day"} points={view.signupsByDay} label="Signups" />
+        <Box title="From signup to purchase, chosen dates">
           {view.funnel ? (
             <Rows empty="Nothing recorded yet." items={view.funnel.map((s) => ({ key: s.event, left: s.stage, right: s.users.toLocaleString("en-IN") }))} />
           ) : (
             <p className="px-4 py-3 text-role-body-small text-fg-secondary">Not recording yet.</p>
           )}
         </Box>
-        <Box title="Most viewed pages, 30 days">
+        <Box title="Most viewed pages, chosen dates">
           {view.topPages ? (
             <Rows empty="No views counted yet." items={view.topPages.map((p) => ({ key: p.path, left: p.path, right: p.views.toLocaleString("en-IN") }))} />
           ) : (

@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { LoadNotice, PageHeader, PlanBadge, RoleBadge, SetupNotice, formatDate } from "@/components/admin/AdminBits";
+import { PeriodFilter } from "@/components/admin/PeriodFilter";
 import { UserFilters } from "@/components/admin/UserFilters";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireStaffPage } from "@/lib/access/require-staff";
 import { can } from "@/lib/admin/permissions";
+import { listDates } from "@/lib/admin/period";
 import { listUsers } from "@/lib/admin/read-users";
 import { parseUserListQuery, type UserListQuery } from "@/lib/admin/schemas";
 
@@ -24,14 +26,17 @@ function pageHref(query: UserListQuery, page: number): string {
 
 export default async function AdminUsersPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const { role } = await requireStaffPage("support");
-  const query = parseUserListQuery(await searchParams);
+  const params = await searchParams;
+  const dates = listDates(params, new Date());
+  const query = parseUserListQuery({ ...params, from: dates?.from, to: dates?.to });
   const result = await listUsers(query);
   const pageCount = result.kind === "ok" ? Math.max(1, Math.ceil(result.value.total / result.value.pageSize)) : 1;
 
   return (
     <main id="main-content">
       <PageContainer gap="none" className="py-8">
-        <PageHeader title="Users" intro="Search by name, email or user id. Account metadata only." />
+        <PageHeader title="Users" intro="Search by name, email or user id. The dates filter by signup day. Account metadata only." />
+        <PeriodFilter path="/admin/users" period={dates} allLabel="All time" keep={{ q: query.q, plan: query.plan, role: query.role, status: query.status, sort: query.sort === "newest" ? undefined : query.sort }} />
         <UserFilters query={query} canExport={can(role, "export")} />
         {result.kind === "missing" ? <SetupNotice what="This filter" /> : null}
         {result.kind === "error" ? <LoadNotice what="users" /> : null}

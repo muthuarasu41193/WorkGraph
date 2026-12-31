@@ -9,12 +9,12 @@ type Query = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE = 1000;
-const CAP = 10_000;
+export const DAILY_ROW_CAP = 10_000;
 const text = (v: unknown): string => (typeof v === "string" ? v : "");
 
 async function allRows(admin: Admin, table: string, columns: string, order: string, tiebreak: string, apply: (q: Query) => Query) {
   const rows: Row[] = [];
-  for (let from = 0; from < CAP; from += PAGE) {
+  for (let from = 0; from < DAILY_ROW_CAP; from += PAGE) {
     const { data, error } = await apply(admin.from(table).select(columns)).order(order, { ascending: false }).order(tiebreak).range(from, from + PAGE - 1);
     if (error) return { rows, error };
     rows.push(...((data ?? []) as Row[]));
@@ -25,9 +25,9 @@ async function allRows(admin: Admin, table: string, columns: string, order: stri
 
 export type VisitRow = { day: string; path: string; views: number; visits: number };
 
-export function readVisits(now: Date): Promise<Result<VisitRow[]>> {
+export function readVisits(now: Date, days = 31): Promise<Result<VisitRow[]>> {
   return run("dash-visits", async (admin) => {
-    const since = new Date(now.getTime() - 31 * DAY_MS).toISOString().slice(0, 10);
+    const since = new Date(now.getTime() - days * DAY_MS).toISOString().slice(0, 10);
     const result = await allRows(admin, "site_visits", "day, path, views, visits", "day", "path", (q) => q.gte("day", since));
     if (result.error) return failureOf("dash-visits", result.error);
     return { kind: "ok", value: result.rows.map((r) => ({ day: text(r.day), path: text(r.path), views: Number(r.views) || 0, visits: Number(r.visits) || 0 })) };
@@ -37,9 +37,9 @@ export function readVisits(now: Date): Promise<Result<VisitRow[]>> {
 export type CheckoutRow = { userId: string | null; createdAt: string; status: string };
 
 /** Pass checkouts from the payments table: every order opened has a row, paid or not. */
-export function readCheckouts(now: Date): Promise<Result<CheckoutRow[]>> {
+export function readCheckouts(now: Date, days = 31): Promise<Result<CheckoutRow[]>> {
   return run("dash-checkouts", async (admin) => {
-    const since = new Date(now.getTime() - 31 * DAY_MS).toISOString();
+    const since = new Date(now.getTime() - days * DAY_MS).toISOString();
     const result = await allRows(admin, "payments", "user_id, plan_id, status, created_at", "created_at", "id", (q) => q.gte("created_at", since));
     if (result.error) return failureOf("dash-checkouts", result.error);
     const rows = result.rows.filter((r) => !/^(vault:|sprint)/.test(text(r.plan_id)));

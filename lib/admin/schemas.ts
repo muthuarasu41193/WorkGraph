@@ -38,7 +38,8 @@ export const userListQuerySchema = z.object({
   plan: z.enum(USER_PLAN_FILTERS).optional(),
   role: z.enum(["founder", "admin", "support"]).optional(),
   status: z.enum(["active", "suspended"]).optional(),
-  since: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   sort: z.enum(USER_SORTS).default("newest"),
   page: z.coerce.number().int().min(1).max(1000).default(1),
 });

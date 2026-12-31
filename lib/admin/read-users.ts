@@ -1,4 +1,5 @@
 /** Server-only user list reads for /admin/users and the CSV export. Capped, paged, indexed columns. */
+import { dateBounds } from "./period";
 import { failureOf, run } from "./store-supabase";
 import { derivePlanState, type PlanState } from "./plan-state";
 import { USERS_PAGE_SIZE, sanitizeSearchTerm, type UserListQuery } from "./schemas";
@@ -98,7 +99,9 @@ async function buildQuery(admin: Admin, query: UserListQuery, now: Date): Promis
       else q = q.or(`email.ilike.${term}%,full_name.ilike.%${term}%`);
     }
   }
-  if (query.since) q = q.gte("created_at", `${query.since}T00:00:00Z`);
+  const { gte, lt } = dateBounds(query);
+  if (gte) q = q.gte("created_at", gte);
+  if (lt) q = q.lt("created_at", lt);
 
   if (query.role) {
     const ids = await idsFrom(admin, "staff_roles", (b: Builder) => b.eq("role", query.role));
