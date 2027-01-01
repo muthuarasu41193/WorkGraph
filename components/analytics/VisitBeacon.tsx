@@ -4,8 +4,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
 import { createHumanGate } from "@/lib/visits/human";
+import { referrerHost } from "@/lib/visits/source";
 
-type View = { path: string; entry: boolean };
+type View = { path: string; entry: boolean; referrer?: string; tag?: string };
 
 function post(view: View): void {
   fetch("/api/visit", {
@@ -20,8 +21,8 @@ function post(view: View): void {
 
 /**
  * Counts page views for the admin dashboard, only once a person has interacted with the page. No cookie,
- * no browser storage, no identifier: it sends the path, and whether this page load came from outside the
- * site (which counts as one visit).
+ * no browser storage, no identifier: it sends the path and whether this page load came from outside the
+ * site (which counts as one visit), with the referring site's host name and the link's utm_source tag.
  */
 export function VisitBeacon() {
   const pathname = usePathname();
@@ -36,7 +37,10 @@ export function VisitBeacon() {
     const fresh = !load || load.type === "navigate";
     const entry = firstLoad && fresh && !document.referrer.startsWith(`${window.location.origin}/`);
     gate.current ??= createHumanGate<View>({ target: window, webdriver: navigator.webdriver === true, send: post });
-    gate.current.count({ path: pathname, entry });
+    const from = entry
+      ? { referrer: referrerHost(document.referrer), tag: new URLSearchParams(window.location.search).get("utm_source") ?? "" }
+      : {};
+    gate.current.count({ path: pathname, entry, ...from });
   }, [pathname]);
 
   return null;
