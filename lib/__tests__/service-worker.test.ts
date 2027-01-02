@@ -46,7 +46,12 @@ describe("service worker update", () => {
     await worker.dispatch("install");
     await worker.dispatch("activate");
 
-    assert.deepEqual([...worker.names].sort(), ["unrelated-cache", "wg-shell-v2"]);
+    assert.deepEqual([...worker.names].sort(), ["unrelated-cache", "wg-shell-v3"]);
+  });
+
+  it("never saves the homepage, which shows a signed-in seller's earnings", () => {
+    const source = readFileSync(new URL("../../public/sw.js", import.meta.url), "utf8");
+    assert.doesNotMatch(source, /["']\/["']/);
   });
 
   it("takes over without waiting for open tabs to close", async () => {

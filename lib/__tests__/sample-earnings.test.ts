@@ -26,7 +26,9 @@ describe("sample earnings dashboard data", () => {
 
   it("is priced in rupees, with no dollar amounts", () => {
     assert.equal(SAMPLE_PAISE_PER_UNLOCK, 35_000);
-    const component = readFileSync("components/marketing/home/EarningsDashboardDemo.tsx", "utf8");
+    const component = ["EarningsDashboardDemo", "earnings-parts"]
+      .map((name) => readFileSync(`components/marketing/home/${name}.tsx`, "utf8"))
+      .join("\n");
     assert.match(component, /formatInr\b/);
     assert.doesNotMatch(component, /usd|cents/i);
   });

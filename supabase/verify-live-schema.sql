@@ -208,6 +208,14 @@ listed_ids as (
                 where schemaname = 'storage' and tablename = 'objects' and cmd in ('SELECT', 'ALL')
                   and qual like '%avatars%' and qual like '%uid()%')
               then 'ok' else 'missing' end
+),
+-- Daily view counts (20270104120000_vault_guide_views_daily.sql).
+guide_views as (
+  select 'daily guide views table' as check_name,
+         case when to_regclass('public.vault_guide_views_daily') is null then 'missing' else 'ok' end as status
+  union all
+  select 'daily guide views function',
+         case when to_regprocedure('public.record_vault_guide_view(uuid)') is null then 'missing' else 'ok' end
 )
 select check_name, status from (
   select check_name, status from t
@@ -221,5 +229,6 @@ select check_name, status from (
   union all select check_name, status from seller_payouts
   union all select check_name, status from seller_id_hidden
   union all select check_name, status from listed_ids
+  union all select check_name, status from guide_views
 ) all_checks
 order by (status = 'ok'), check_name; -- "missing" rows first

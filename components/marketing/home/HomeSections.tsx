@@ -31,7 +31,8 @@ const VAULT_STEPS = [
   },
 ] as const
 
-export function VaultSection() {
+/** `showExample` is off for sellers, who see their own numbers at the top of the page. */
+export function VaultSection({ showExample = true }: { showExample?: boolean }) {
   return (
     <section id="interview-vault" className="scroll-mt-24 bg-vault-surface text-vault-ink">
       <div className={cn(CONTAINER, SECTION_PAD)}>
@@ -53,9 +54,11 @@ export function VaultSection() {
             ))}
           </ol>
         </div>
-        <div className="mt-16">
-          <EarningsDashboardDemo />
-        </div>
+        {showExample ? (
+          <div className="mt-16">
+            <EarningsDashboardDemo />
+          </div>
+        ) : null}
         <p className="mt-16 max-w-[30ch] font-serif text-vault-ink text-[clamp(1.5rem,3.2vw,2.375rem)] font-semibold leading-snug">
           Electricians, welders, plumbers, drivers, nurses, chefs, accountants, teachers, engineers. If you were
           interviewed or tested for a job, you know something.

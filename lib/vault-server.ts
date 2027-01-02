@@ -89,6 +89,7 @@ import { after } from "next/server";
 import { recordEvent, recordGuideEventOnce } from "@/lib/metrics/record";
 import { hasVaultEntitlement } from "@/lib/security/vault-entitlement";
 import { logRouteError } from "@/lib/security/log";
+import { recordGuideView } from "@/lib/vault/seller-dashboard-store";
 import { createServerSupabaseClient } from "@/lib/supabase";
 import { supabaseConfigured } from "@/lib/supabase-enabled";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -340,6 +341,7 @@ export async function incrementViewCount(id: string): Promise<void> {
   const next = Number((data as { view_count: number }).view_count ?? 0) + 1;
   const { error } = await admin.from("vault_experiences").update({ view_count: next }).eq("id", id);
   if (error) logRouteError("vault/view-count", error);
+  await recordGuideView(admin, id).catch((dayError) => logRouteError("vault/view-day", dayError));
 }
 
 export type VaultExperienceView = {
