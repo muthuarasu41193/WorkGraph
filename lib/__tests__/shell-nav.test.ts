@@ -12,9 +12,17 @@ describe("sidebar", () => {
     const vault = (questions: boolean, prep: boolean) =>
       shellDestinations(questions, prep).filter((dest) => dest.group === "vault").map((dest) => dest.label);
     assert.deepEqual(vault(false, false), ["My contributions"]);
-    assert.deepEqual(vault(true, true), ["My preparation", "Interview questions", "My contributions"]);
-    for (const path of ["/questions/abc", "/preparation", "/dashboard"]) {
+    assert.deepEqual(vault(true, true), ["My preparation", "My contributions"]);
+    for (const path of ["/preparation", "/dashboard"]) {
       assert.deepEqual(activeAt(`/interview-vault${path}`), ["Interview vault"]);
+    }
+  });
+
+  it("lists Interview questions in the sidebar once there are questions", () => {
+    const labels = shellDestinations(true).filter((dest) => dest.group === "primary").map((dest) => dest.label);
+    assert.deepEqual(labels.slice(0, 3), ["Dashboard", "Interview vault", "Interview questions"]);
+    for (const path of ["/questions", "/questions/abc", "/questions/for-job"]) {
+      assert.deepEqual(activeAt(`/interview-vault${path}`), ["Interview questions"]);
     }
   });
 
