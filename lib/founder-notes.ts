@@ -20,7 +20,7 @@ export const FOUNDER_NOTES = [
     name: FOUNDER,
     role: "On the Interview Vault",
     quote:
-      "Electricians, nurses, chefs, teachers, engineers: if you were tested for a job, you know something. Write down the rounds and what you wish you had known. Readers buy one entry at a time.",
+      "Developers, network, AI and security engineers: if you were tested for a job, you know something. Write down the rounds and what you wish you had known. Readers buy one entry at a time.",
     highlight: "if you were tested for a job, you know something",
   },
   {

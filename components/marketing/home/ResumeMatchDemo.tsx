@@ -23,7 +23,7 @@ export function ResumeMatchDemo() {
     <div className="overflow-hidden rounded-card border border-hairline bg-surface-raised">
       <div className="flex items-center justify-between gap-4 border-b border-hairline px-6 py-4">
         <div>
-          <b className="font-semibold">Industrial electrician</b>
+          <b className="font-semibold">Backend engineer</b>
           <p className="text-sm text-ink-subtle">Sample posting, fictional company</p>
         </div>
         <b className="tabular-nums" aria-live="polite">

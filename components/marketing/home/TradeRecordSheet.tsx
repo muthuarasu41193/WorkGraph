@@ -8,8 +8,8 @@ import { SAMPLE_ENTRIES } from "./sample-content"
 const PANEL_ID = "sample-entry-panel"
 
 /**
- * One interview, written down. The trade tabs show that the Vault is not only
- * for software roles. Every entry is labelled as a sample.
+ * One interview, written down. The tabs show sample entries for technical
+ * roles. Every entry is labelled as a sample.
  */
 export function TradeRecordSheet() {
   const [index, setIndex] = useState(0)
@@ -33,7 +33,7 @@ export function TradeRecordSheet() {
 
   return (
     <div>
-      <div role="tablist" aria-label="Sample entries by trade" className="flex gap-1 overflow-x-auto px-3 max-md:px-0">
+      <div role="tablist" aria-label="Sample entries by technical role" className="flex gap-1 overflow-x-auto px-3 max-md:px-0">
         {SAMPLE_ENTRIES.map((item, i) => {
           const selected = i === index
           return (
