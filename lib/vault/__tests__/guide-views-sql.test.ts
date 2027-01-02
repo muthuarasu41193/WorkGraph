@@ -7,7 +7,7 @@ import { PGlite } from "@electric-sql/pglite";
 
 const root = join(import.meta.dirname, "../../..");
 const read = (path: string) => readFileSync(join(root, path), "utf8").replace(/\r\n/g, "\n");
-const MIGRATION = "supabase/migrations/20270104120000_vault_guide_views_daily.sql";
+const MIGRATION = "supabase/migrations/20270106120000_vault_guide_views_daily.sql";
 const RUN_NOW = "supabase/vault-views-run-now.sql";
 const GUIDE = "00000000-0000-0000-0000-0000000000e1";
 

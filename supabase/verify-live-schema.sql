@@ -209,7 +209,7 @@ listed_ids as (
                   and qual like '%avatars%' and qual like '%uid()%')
               then 'ok' else 'missing' end
 ),
--- Daily view counts (20270104120000_vault_guide_views_daily.sql).
+-- Daily view counts (20270106120000_vault_guide_views_daily.sql).
 guide_views as (
   select 'daily guide views table' as check_name,
          case when to_regclass('public.vault_guide_views_daily') is null then 'missing' else 'ok' end as status
