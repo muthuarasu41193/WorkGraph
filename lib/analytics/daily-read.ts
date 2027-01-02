@@ -34,6 +34,17 @@ export function readVisits(now: Date, days = 31): Promise<Result<VisitRow[]>> {
   });
 }
 
+export type VisitSourceRow = { day: string; source: string; visits: number };
+
+export function readVisitSources(now: Date, days = 31): Promise<Result<VisitSourceRow[]>> {
+  return run("dash-visit-sources", async (admin) => {
+    const since = new Date(now.getTime() - days * DAY_MS).toISOString().slice(0, 10);
+    const result = await allRows(admin, "site_visit_sources", "day, source, visits", "day", "source", (q) => q.gte("day", since));
+    if (result.error) return failureOf("dash-visit-sources", result.error);
+    return { kind: "ok", value: result.rows.map((r) => ({ day: text(r.day), source: text(r.source), visits: Number(r.visits) || 0 })) };
+  });
+}
+
 export type CheckoutRow = { userId: string | null; createdAt: string; status: string };
 
 /** Pass checkouts from the payments table: every order opened has a row, paid or not. */

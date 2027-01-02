@@ -92,6 +92,17 @@ export function GrowthPanel({ view }: { view: DailyView }) {
       <div className="grid gap-4 lg:grid-cols-2">
         <Chart title={view.chartsPadded ? "Visits per day, the 7 days to the last chosen date" : "Visits per day"} points={view.visitsByDay} label="Visits" />
         <Chart title={view.chartsPadded ? "Signups per day, the 7 days to the last chosen date" : "Signups per day"} points={view.signupsByDay} label="Signups" />
+        <Box title="Where visitors came from, chosen dates">
+          {view.visitSources ? (
+            <Rows empty="No visits from a source counted yet." items={view.visitSources.map((s) => ({ key: s.source, left: s.source, right: s.visits.toLocaleString("en-IN") }))} />
+          ) : (
+            <p className="px-4 py-3 text-role-body-small text-fg-secondary">Not recording yet.</p>
+          )}
+          <p className="border-t border-hairline px-4 py-3 text-role-body-small text-fg-secondary">
+            WhatsApp and many apps do not say where a click came from, so those show as Direct. Add a tag to links you share to name them:
+            getworkgraph.com/?utm_source=whatsapp
+          </p>
+        </Box>
         <Box title="From signup to purchase, chosen dates">
           {view.funnel ? (
             <Rows empty="Nothing recorded yet." items={view.funnel.map((s) => ({ key: s.event, left: s.stage, right: s.users.toLocaleString("en-IN") }))} />
