@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Suspense } from "react"
 import Contact from "@/components/sections/Contact"
 import Testimonials from "@/components/sections/Testimonials"
 import { HeroSearch } from "@/components/marketing/HeroSearch"
@@ -13,6 +14,11 @@ import {
   VaultSection,
 } from "@/components/marketing/home/HomeSections"
 import { ResumeMatchDemo } from "@/components/marketing/home/ResumeMatchDemo"
+import {
+  SellerHomeDashboard,
+  SellerHomeDashboardLoading,
+  loadHomeSellerGuides,
+} from "@/components/marketing/home/SellerHomeDashboard"
 import { TradeRecordSheet } from "@/components/marketing/home/TradeRecordSheet"
 import { buttonVariants } from "@/components/ui/button"
 import { Text } from "@/components/ui/text"
@@ -54,11 +60,15 @@ export default async function HomePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [raw, stats, session] = await Promise.all([
+  const [raw, stats, { session, sellerGuides }] = await Promise.all([
     searchParams,
     getIndexStats(),
-    getSessionUser(),
+    getSessionUser().then(async (user) => ({
+      session: user,
+      sellerGuides: user ? await loadHomeSellerGuides(user.id) : [],
+    })),
   ])
+  const isSeller = sellerGuides.length > 0
   const accountDeleted = raw.accountDeleted === "1"
   const countedAt = new Date().toISOString()
 
@@ -70,6 +80,12 @@ export default async function HomePage({
             <Text role="body">{accountDataRights().deletedBanner}</Text>
           </div>
         </section>
+      ) : null}
+
+      {session && isSeller ? (
+        <Suspense fallback={<SellerHomeDashboardLoading />}>
+          <SellerHomeDashboard sellerId={session.id} guides={sellerGuides} />
+        </Suspense>
       ) : null}
 
       <section className={cn(CONTAINER, "pb-24 pt-10 md:pb-[6.5rem] md:pt-[4.5rem]")}>
@@ -125,7 +141,7 @@ export default async function HomePage({
         </div>
       </section>
 
-      <VaultSection />
+      <VaultSection showExample={!isSeller} />
 
       <section id="features" className={cn(CONTAINER, SECTION_PAD, "scroll-mt-24", "grid gap-10 grid-cols-[minmax(0,1fr)] md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] md:gap-[4.5rem]")}>
         <div>

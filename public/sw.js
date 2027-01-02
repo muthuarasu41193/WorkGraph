@@ -1,12 +1,11 @@
 // Bump the number when a file under /brand/ changes: those are served from this cache first.
-const SHELL = "wg-shell-v2"
-const PUBLIC_PAGES = new Set(["/", "/jobs", "/pricing", "/sources", "/login", "/signup"])
+const SHELL = "wg-shell-v3"
+// The homepage is left out: it shows a signed-in seller their earnings, and a saved copy would outlive sign-out.
+const PUBLIC_PAGES = new Set(["/jobs", "/pricing", "/sources", "/login", "/signup"])
 
 self.addEventListener("install", (event) => {
   self.skipWaiting()
-  event.waitUntil(
-    caches.open(SHELL).then((cache) => cache.addAll(["/", "/brand/workgraph-icon-1024.png"])),
-  )
+  event.waitUntil(caches.open(SHELL).then((cache) => cache.addAll(["/brand/workgraph-icon-1024.png"])))
 })
 
 self.addEventListener("activate", (event) => {
