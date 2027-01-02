@@ -13,7 +13,7 @@ Keep decisions in this file (or link out). Do not put secrets here.
   - `RAZORPAY_WEBHOOK_SECRET` — secret you choose when creating the webhook
 - [ ] Webhook URL (live mode):  
   `https://getworkgraph.com/api/billing/razorpay/webhook`  
-  Subscribe at least to `payment.captured` and `order.paid`.
+  Subscribe to `payment.captured`, `order.paid`, `payment.failed` and `refund.processed`.
 - [ ] Confirm Preview still uses **test** keys; Production uses **live** keys only after a Preview payment succeeds.
 - [ ] Fill the refund policy TODO in `app/legal/terms/page.tsx` (`payments-and-refunds`) before the first live charge.
 - [ ] Note the GST decision (inclusive / exclusive / not registered yet) in `lib/billing/plans.ts` (`PASS_TAX_WORDING_TODO`) and on `/pricing`.

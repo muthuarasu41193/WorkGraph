@@ -329,6 +329,7 @@ describe("grantVault idempotency", () => {
       {
         getSessionUser: async () => ({ id: BUYER }),
         keySecret: () => KEY_SECRET,
+        confirmCapture: async () => {},
         grant: (input) => grantVault(input, store.deps),
       },
     );
